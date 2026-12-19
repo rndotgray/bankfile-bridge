@@ -668,7 +668,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.4' };
+  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.6' };
 });
 
 /*
@@ -937,7 +937,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         : [r.date, q(r.desc), r.check, r.amount, r.balance].join(','))).join('\n') + '\n';
     if (!end && rows.length) warnings.push('Statement period not found; dates without a year may be wrong.');
     const iso = d => d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
-    return { rows, csv, warnings, periodEnd: end, periodStartISO: iso(start), periodEndISO: iso(end), dateOrder: order, dateOrderSure: orderSure };
+    return { rows, csv, warnings, periodEnd: end, periodStartISO: iso(start), periodEndISO: iso(end), dateOrder: order, dateOrderSure: orderSure, statementBalance: statementBalance(allLines) };
+  }
+
+  // "New Balance $1,234.56" / "Ending balance 3,853.43" / "Closing balance (12.00)" from the statement summary.
+  // Returned as printed (no sign guessing): the page shows it and the user decides whether to use it.
+  function statementBalance(allLines) {
+    const label = /\b(?<!daily\s+)(new|ending|closing)\s+balance\b/i;
+    const money = /\(?-?\$?\s?\d{1,3}(?:,\d{3})*\.\d{2}\)?(?:\s?(?:CR|DR)\b)?/;
+    for (const ls of allLines) for (const l of ls) {
+      const t = String(l.text), m = t.match(label);
+      if (!m) continue;
+      const v = t.slice(m.index + m[0].length).match(money);
+      if (v) return { label: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() + ' balance', text: v[0].replace(/\s+/g, ' ').trim() };
+    }
+    return null;
   }
 
   // Helper for browsers / Node: turn a pdf.js document into pages of items
@@ -951,7 +965,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return pages;
   }
 
-  return { extract, itemsFromPdf, groupLines, periodEnd, periodStart, readDate };
+  return { extract, itemsFromPdf, groupLines, periodEnd, periodStart, readDate, statementBalance };
 });
 
 </script>
@@ -959,7 +973,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 (function () {
   const FREE_LIMIT = 10;
   const $ = id => document.getElementById(id);
-  let text = null, fileName = 'statement', last = null, analysis = null, pdfPages = null, pdfInfo = '', pdfPeriod = null, pdfOrder = null;
+  let text = null, fileName = 'statement', last = null, analysis = null, pdfPages = null, pdfInfo = '', pdfPeriod = null, pdfOrder = null, pdfBalance = null;
   const KINDS = [['date', 'Date'], ['desc', 'Description'], ['amount', 'Amount (signed)'], ['debit', 'Money out'], ['credit', 'Money in'], ['memo', 'Memo'], ['checknum', 'Check number'], ['balance', 'Balance']];
   let userMap = {};
   $('ver').textContent = BFB.version;
@@ -982,6 +996,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     pdfPeriod = { start: ex.periodStartISO, end: ex.periodEndISO };
     pdfOrder = ex.dateOrderSure ? ex.dateOrder : null; // month-name dates say nothing about day/month order
     pdfInfo = ` · PDF: ${ex.rows.length} transaction lines found` + (ex.warnings.length ? ' · ' + ex.warnings.join(' ') : '');
+    pdfBalance = ex.statementBalance || null;
   }
   async function loadPdf(f) {
     try {
@@ -1058,11 +1073,18 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       (m.periodStart !== m.start || m.periodEnd !== m.end ? (m.truncated ? `<div>Converted period (first ${m.count} transactions)<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>` : `<div>Statement period<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>`) : '') + `` +
       (m.endingBalance !== null ? `<div>Ending balance<b>${BFB.fmtAmount(m.endingBalance, m.digits)}</b></div>` : '');
     const notes = last.warnings.slice();
+    if ($('acctType').value === 'CREDITCARD' && !$('invert').checked && !notes.some(w => /Flip signs/.test(w))) {
+      const tx = last.transactions, pos = tx.filter(t => t.amount > 0).length;
+      if (tx.length && pos * 2 > tx.length)
+        notes.push(`Check the signs: ${pos} of ${tx.length} amounts are positive. On a credit card, purchases should be negative and payments positive. Some card exports (for example Amex) list purchases as positive; if so, turn on "Flip signs".`);
+    }
     const fmt = $('format').value;
     if ((fmt === 'qbo' || fmt === 'qfx') && (($('acctId').value || '0000') === '0000' || (($('bankId').value || '000000000') === '000000000' && $('acctType').value !== 'CREDITCARD')))
       notes.push('Account number and bank ID are still placeholders. QuickBooks and Quicken use them to pick the account, so enter the last 4 digits of your account in "Account number" (and your routing number under Advanced for bank accounts). If QuickBooks Desktop says the bank is not supported, change INTU.BID under Advanced.');
     if (fmt !== 'qbocsv' && m.endingBalance === null && !$('endBal').value.trim())
       notes.push('This file has no balance column, so the ending balance in the file will be 0.00. QuickBooks and Quicken may show that as the bank balance. Enter the real ending balance under Advanced if you want it to match.');
+    if (fmt !== 'qbocsv' && m.endingBalance === null && !$('endBal').value.trim() && pdfPages && pdfBalance)
+      notes.push(`The statement shows "${pdfBalance.label} ${pdfBalance.text}". To use it, enter it under Advanced as Ending balance. For a credit card, enter the amount you owe as a negative number.`);
     $('msgs').innerHTML = notes.map(w => `<div class="warn">${esc(w)}</div>`).join('');
     const rows = last.transactions.slice(0, 20).map(t => `<tr><td>${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)}</td><td>${esc(t.desc)}${t.memo ? '<br><span class="limit">' + esc(t.memo) + '</span>' : ''}</td><td class="num ${t.amount < 0 ? 'neg' : ''}">${BFB.fmtAmount(t.amount, m.digits)}</td></tr>`);
     $('preview').innerHTML = `<tr><th>Date</th><th>Description</th><th class="num">Amount</th></tr>${rows.join('')}` +

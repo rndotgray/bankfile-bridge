@@ -3,7 +3,7 @@
 Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and QuickBooks Online CSV files, in your browser, offline.
 
 - One HTML file. Download it, open it in Chrome or Edge, drop in a statement.
-- Nothing is uploaded. The page is blocked from making network connections (Content-Security-Policy `default-src 'none'`).
+- Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`), and the page has no external links.
 - No account, no install.
 
 ## Free version and paid version
@@ -17,6 +17,25 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 
 The free version lets you check that your own statement converts correctly before you buy.
 Paid version: https://payhip.com/b/xcP1b (14-day refund).
+
+## Try it in two minutes
+
+1. Download `bankfile-bridge-free.html` and the `samples` folder.
+2. Open the HTML file in Chrome or Edge and drop in `samples/checking-us.csv`.
+3. The preview should show Transactions 5, From 2026-12-01, To 2026-12-16 and Ending balance 3853.43.
+4. Choose your format and download. To check an import without touching your real books, import into a new test account or a sample company file.
+
+`samples/` has three made-up statements in different layouts and the QFX each one converts to. `samples/README.md` lists the expected results.
+
+## Where it has been tested
+
+| Checked | Not yet checked |
+|---|---|
+| Conversion and preview in current Chrome and Edge on Windows (v0.2.2; later versions by automated tests) | Importing into Quicken (Windows or Mac) |
+| QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
+| Synthetic CSV and text-PDF statements | Real statements from most banks, Safari, Firefox |
+
+If you try it somewhere in the right-hand column, an issue saying what worked or failed (without attaching a real statement) helps a lot.
 
 ## Download
 
