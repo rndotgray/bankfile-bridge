@@ -88,10 +88,10 @@
     <details style="margin-top:8px"><summary>Advanced (bank IDs)</summary>
       <div class="grid" style="margin-top:10px">
         <div><label for="bankId">Routing / bank ID</label><input type="text" id="bankId" value="000000000"></div>
-        <div><label for="intuBid">QuickBooks/Quicken bank ID (INTU.BID)</label><input type="text" id="intuBid" value="3000"></div>
+        <div><label for="intuBid">QuickBooks/Quicken bank ID (INTU.BID)</label><input type="text" id="intuBid" value="3000" list="bidList"><datalist id="bidList"><option value="3000">3000 (default, used by many converters)</option><option value="10898">10898 (Chase)</option></datalist></div>
         <div><label for="endBal">Ending balance (optional)</label><input type="text" id="endBal" placeholder="from file if present"></div>
       </div>
-      <p class="limit">QuickBooks Desktop checks INTU.BID against its list of banks. If QuickBooks says your bank is not supported, enter the ID of a bank it does support. Quicken uses the same field.</p>
+      <p class="limit">Quicken and QuickBooks Desktop check INTU.BID against their list of banks that support Web Connect, so the ID does not have to be your own bank's. If you see "unable to verify the financial institution" or "bank not supported", convert again with 10898 or another bank that still supports Web Connect. Quicken also won't import a Web Connect file into an account that downloads from the bank directly: import into a new account, or turn off online services for that account first.</p>
     </details>
   </div>
 
@@ -611,7 +611,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
    * acct: { type: 'CHECKING'|'SAVINGS'|'CREDITCARD'|'MONEYMRKT'|'CREDITLINE', id, bankId, org, fid, intuBid, currency, endingBalance }
    */
   function toOFX(result, format, acct, now) {
-    acct = Object.assign({ type: 'CHECKING', id: '0000', bankId: '000000000', currency: 'USD', org: 'BankFileBridge', fid: '1001', intuBid: '3000' }, acct || {});
+    acct = Object.assign({ type: 'CHECKING', id: '0000', bankId: '000000000', currency: 'USD', org: 'BankFileBridge', intuBid: '3000' }, acct || {});
+    // FID follows INTU.BID unless given, as Quicken users do when they fix a QFX by hand.
+    if (!acct.fid) acct.fid = acct.intuBid;
     const cc = acct.type === 'CREDITCARD';
     const digits = minorDigitsFor(acct.currency);
     const t = result.transactions;
@@ -666,7 +668,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.3' };
+  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.4' };
 });
 
 /*

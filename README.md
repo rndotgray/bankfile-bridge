@@ -22,6 +22,10 @@ Paid version: https://payhip.com/b/xcP1b (14-day refund).
 
 Download `bankfile-bridge-free.html` from this repository. `SHA256SUMS.txt` lists its SHA-256 checksum.
 
+## Bank stopped offering QFX or QBO downloads?
+
+Download the CSV (or text PDF) from your bank instead and convert it here. Step-by-step instructions for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
+
 ## Limits
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
