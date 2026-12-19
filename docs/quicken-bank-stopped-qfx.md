@@ -1,0 +1,23 @@
+# Your bank stopped Quicken (QFX) downloads? Import the CSV instead
+
+Several banks now offer only CSV or PDF downloads, and Quicken users report Web Connect (QFX) files that no longer import. Recent examples discussed on the Quicken Community include Navy Federal, Capital One (including Discover cards moved to Capital One), U.S. Bank, Target and E*Trade.
+
+If your bank still lets you download a CSV (or a text-based PDF statement), you can turn it into a QFX file and import that.
+
+## Steps
+
+1. Download the transactions from your bank's website as CSV. If CSV isn't offered, download the statement PDF (it must contain selectable text, not a scan).
+2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in. Check the preview: dates, amounts and the number of transactions.
+3. Choose **Quicken (.qfx)** and download the file.
+4. In Quicken for Windows: File > File Import > Web Connect (.QFX) File. In Quicken for Mac: File > Import > Bank or Brokerage File (OFX, QFX).
+5. Import into a new account, or into an account whose online services are turned off. Quicken won't import a Web Connect file into an account that downloads from the bank directly.
+
+## If Quicken says it is "unable to verify the financial institution"
+
+Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of banks that support Web Connect. The ID doesn't have to be your own bank's. Open Advanced (bank IDs), change the QuickBooks/Quicken bank ID from 3000 to 10898, convert again and import the new file.
+
+## Notes
+
+- Nothing is uploaded: the page blocks network requests, so your statement stays on your computer.
+- The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- Scanned and password-protected PDFs can't be read.
