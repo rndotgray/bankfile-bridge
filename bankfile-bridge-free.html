@@ -670,7 +670,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.7' };
+  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.8' };
 });
 
 /*
@@ -956,18 +956,195 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return null;
   }
 
-  // Helper for browsers / Node: turn a pdf.js document into pages of items
-  async function itemsFromPdf(pdf) {
+  // ---- Text that is in the PDF but not visible on the page
+  // Statements sometimes carry text nobody can see: white text on a white page, invisible text
+  // (render mode 3, as in scanned PDFs with a text layer), text covered by a box or a picture,
+  // text outside the page, or tiny text. It must not become transactions. pdf.js getTextContent
+  // gives no colour or render mode, so the operator list is replayed to find, for each text
+  // item, how it was drawn and what was painted over it.
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  function boxOf(m, x0, y0, x1, y1) {
+    const pts = [apply(m, x0, y0), apply(m, x1, y0), apply(m, x0, y1), apply(m, x1, y1)];
+    return { x0: Math.min(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), x1: Math.max(...pts.map(p => p[0])), y1: Math.max(...pts.map(p => p[1])) };
+  }
+  // Fill colour as [r, g, b] 0-255 (pdf.js gives bytes or a "#rrggbb" string), or null when unknown
+  function rgb(args) {
+    const a = args && (typeof args[0] === 'string' || (args.length === 1 && args[0] && args[0].length >= 3)) ? args[0] : args;
+    if (typeof a === 'string') { const h = a.replace('#', ''); return h.length === 6 ? [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16)) : null; }
+    if (!a || a.length < 3) return null;
+    const v = [a[0], a[1], a[2]].map(Number);
+    return a.BYTES_PER_ELEMENT !== 1 && v.every(n => n <= 1) ? v.map(n => Math.round(n * 255)) : v;
+  }
+  // Walk the operator list. Returns text-drawing events and painted areas (filled paths, pictures), in drawing order.
+  function replay(opList, OPS) {
+    const texts = [], paints = [];
+    let st = { ctm: [1, 0, 0, 1, 0, 0], fill: [0, 0, 0], alpha: 1, mode: 0, size: 0, cs: 0, ws: 0, hs: 1 };
+    const stack = [];
+    let tm = [1, 0, 0, 1, 0, 0], tlm = tm, leading = 0, path = null;
+    const IMG = new Set(['paintImageXObject', 'paintInlineImageXObject', 'paintImageXObjectRepeat', 'paintInlineImageXObjectGroup', 'paintJpegXObject'].map(k => OPS[k]).filter(v => v !== undefined));
+    const FILL = new Set(['fill', 'eoFill', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke'].map(k => OPS[k]).filter(v => v !== undefined));
+    const show = (i, glyphs) => {
+      const o = apply(st.ctm, tm[4], tm[5]);
+      texts.push({ i, x: o[0], y: o[1], mode: st.mode, fill: st.fill, alpha: st.alpha });
+      let adv = 0;
+      for (const g of glyphs || []) {
+        if (typeof g === 'number') adv -= g / 1000 * st.size * st.hs;
+        else if (g) adv += ((g.width || 0) / 1000 * st.size + st.cs + (g.isSpace ? st.ws : 0)) * st.hs;
+      }
+      tm = mul(tm, [1, 0, 0, 1, adv, 0]);
+    };
+    const move = (tx, ty) => { tlm = mul(tlm, [1, 0, 0, 1, tx, ty]); tm = tlm; };
+    const { fnArray, argsArray } = opList;
+    for (let i = 0; i < fnArray.length; i++) {
+      const fn = fnArray[i], a = argsArray[i] || [];
+      switch (fn) {
+        case OPS.save: stack.push(st); st = Object.assign({}, st); break;
+        case OPS.restore: if (stack.length) st = stack.pop(); break;
+        case OPS.transform: st.ctm = mul(st.ctm, a); break;
+        case OPS.paintFormXObjectBegin: stack.push(st); st = Object.assign({}, st); if (a[0]) st.ctm = mul(st.ctm, a[0]); break;
+        case OPS.paintFormXObjectEnd: if (stack.length) st = stack.pop(); break;
+        case OPS.setFillRGBColor: st.fill = rgb(a); break;
+        case OPS.setFillGray: st.fill = [a[0], a[0], a[0]].map(n => Math.round(n * 255)); break;
+        case OPS.setFillColorN: case OPS.setFillColor: st.fill = null; break; // pattern or unknown colour
+        case OPS.setGState: for (const [k, v] of a[0] || []) if (k === 'ca') st.alpha = v; break;
+        case OPS.setTextRenderingMode: st.mode = a[0]; break;
+        case OPS.setFont: st.size = Math.abs(a[1] || 0); break;
+        case OPS.setCharSpacing: st.cs = a[0] || 0; break;
+        case OPS.setWordSpacing: st.ws = a[0] || 0; break;
+        case OPS.setHScale: st.hs = (a[0] === undefined ? 100 : a[0]) / 100; break;
+        case OPS.setLeading: leading = a[0] || 0; break;
+        case OPS.beginText: tm = tlm = [1, 0, 0, 1, 0, 0]; break;
+        case OPS.setTextMatrix: tm = tlm = Array.from(a.length === 6 ? a : a[0] || [1, 0, 0, 1, 0, 0]); break;
+        case OPS.moveText: move(a[0], a[1]); break;
+        case OPS.setLeadingMoveText: leading = -a[1]; move(a[0], a[1]); break;
+        case OPS.nextLine: move(0, -leading); break;
+        case OPS.showText: case OPS.showSpacedText: show(i, a[0]); break;
+        case OPS.nextLineShowText: move(0, -leading); show(i, a[0]); break;
+        case OPS.nextLineSetSpacingShowText: st.ws = a[0]; st.cs = a[1]; move(0, -leading); show(i, a[2]); break;
+        case OPS.constructPath: {
+          const mm = a[2];
+          path = mm && mm.length >= 4 && isFinite(mm[0]) ? boxOf(st.ctm, mm[0], mm[1], mm[2], mm[3]) : null;
+          break;
+        }
+        default:
+          if (FILL.has(fn) && path) { paints.push({ i, kind: 'box', box: path, fill: st.fill, alpha: st.alpha }); path = null; }
+          else if (IMG.has(fn)) paints.push({ i, kind: 'picture', box: boxOf(st.ctm, 0, 0, 1, 1), fill: null, alpha: st.alpha, name: typeof a[0] === 'string' ? a[0] : null });
+          else if (fn === OPS.endPath) path = null;
+      }
+    }
+    return { texts, paints };
+  }
+  const inside = (b, x, y) => x >= b.x0 - 0.5 && x <= b.x1 + 0.5 && y >= b.y0 - 0.5 && y <= b.y1 + 0.5;
+  const near = (c1, c2) => c1 && c2 && Math.abs(c1[0] - c2[0]) + Math.abs(c1[1] - c2[1]) + Math.abs(c1[2] - c2[2]) < 40;
+
+  // items: pdf.js text items ({ str, transform, width, height }); view: page.view [x0, y0, x1, y1].
+  // Returns { items: visible items as { str, x, y, w }, hidden: { reason: count }, pictures: [box] }
+  function visibleItems(items, opList, OPS, view) {
+    const { texts, paints } = opList && OPS ? replay(opList, OPS) : { texts: [], paints: [] };
+    const page = view ? { x0: view[0], y0: view[1], x1: view[2], y1: view[3] } : null;
+    const hidden = {}, out = [], kept = [];
+    const hide = r => { hidden[r] = (hidden[r] || 0) + 1; };
+    let j = -1;
+    for (const it of items) {
+      if (!('str' in it)) continue;
+      const t = it.transform, x = t[4], y = t[5], w = it.width || 0;
+      const h = Math.hypot(t[2], t[3]) || it.height || 0;
+      if (!it.str.trim()) { out.push({ str: it.str, x, y, w }); continue; }
+      // which drawing event made this item: the next one that starts where the item starts
+      for (let k = j + 1; k < Math.min(texts.length, j + 60); k++) if (Math.abs(texts[k].x - x) < 1 && Math.abs(texts[k].y - y) < 1) { j = k; break; }
+      const ev = j >= 0 ? texts[j] : null;
+      const cx = x + w / 2, cy = y + h * 0.35;
+      let why = null;
+      if (page && (x + w < page.x0 || x > page.x1 || y + h < page.y0 || y > page.y1)) why = 'outside the page';
+      else if (h > 0 && h < 1.5) why = 'too small to read';
+      else if (ev && (ev.mode === 3 || ev.mode === 7)) why = 'invisible';
+      else if (ev && ev.alpha === 0) why = 'invisible';
+      else if (ev) {
+        let bg = null;
+        for (const p of paints) if (p.i < ev.i && inside(p.box, cx, cy)) bg = p;
+        const bgFill = bg ? (bg.kind === 'box' && bg.alpha >= 0.99 ? bg.fill : undefined) : [255, 255, 255];
+        if (bgFill && near(ev.fill, bgFill)) why = 'the same colour as the background';
+        else if (paints.some(p => p.i > ev.i && p.alpha >= 0.99 && inside(p.box, x + Math.min(2, w / 2), cy) && inside(p.box, x + w - Math.min(2, w / 2), cy)))
+          why = 'covered by a box or picture';
+      }
+      if (why) { hide(why); continue; }
+      // the same text drawn twice in the same place (to look bold) is one piece of text
+      if (kept.some(k => k.str === it.str && Math.abs(k.x - x) < 0.6 && Math.abs(k.y - y) < 0.6)) { hide('drawn twice in the same place'); continue; }
+      const v = { str: it.str, x, y, w };
+      kept.push(v); out.push(v);
+    }
+    // pictures with no visible text on them may hold transactions that cannot be read
+    const pictures = paints.filter(p => p.kind === 'picture' && p.box.x1 - p.box.x0 >= 60 && p.box.y1 - p.box.y0 >= 6 &&
+      (!page || (p.box.x1 > page.x0 && p.box.x0 < page.x1 && p.box.y1 > page.y0 && p.box.y0 < page.y1)) &&
+      !kept.some(k => inside(p.box, k.x + k.w / 2, k.y + 2))).map(p => Object.assign({ name: p.name }, p.box));
+    return { items: out, hidden, pictures };
+  }
+
+  // Helper for browsers / Node: turn a pdf.js document into pages of items.
+  // With OPS (pdfjsLib.OPS), text that is not visible is left out; each page array then has
+  // .hidden ({ reason: count }) and .pictures (boxes of pictures without text on them).
+  async function itemsFromPdf(pdf, OPS) {
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
       const tc = await page.getTextContent();
-      pages.push(tc.items.filter(i => 'str' in i).map(i => ({ str: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
+      const ops = OPS ? await page.getOperatorList() : null;
+      const v = visibleItems(tc.items, ops, OPS, page.view);
+      const arr = v.items;
+      arr.hidden = v.hidden;
+      arr.pictures = [];
+      for (const b of v.pictures) if (!blankPicture(page, b.name)) arr.pictures.push(b);
+      pages.push(arr);
     }
     return pages;
   }
 
-  return { extract, itemsFromPdf, groupLines, periodEnd, periodStart, readDate, statementBalance };
+  // A picture of one flat colour (for example a white patch laid over text) holds no transactions.
+  // Reads the decoded picture from pdf.js when it is available; when it is not, the picture counts.
+  function blankPicture(page, name) {
+    try {
+      if (!name || !page.objs || !page.objs.has(name)) return false;
+      const img = page.objs.get(name);
+      let px = null, step = 4;
+      if (img && img.bitmap && typeof OffscreenCanvas !== 'undefined') {
+        const c = new OffscreenCanvas(img.bitmap.width, img.bitmap.height), g = c.getContext('2d');
+        g.drawImage(img.bitmap, 0, 0);
+        px = g.getImageData(0, 0, c.width, c.height).data;
+      } else if (img && img.data && img.width && img.height) {
+        px = img.data; step = img.data.length / (img.width * img.height);
+        if (step !== 3 && step !== 4) return false;
+      }
+      if (!px || !px.length) return false;
+      const n = px.length / step, every = Math.max(1, Math.floor(n / 4000));
+      for (let k = every; k < n; k += every) for (let c = 0; c < 3; c++) if (Math.abs(px[k * step + c] - px[c]) > 8) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // Notes for the page about text left out and pictures in the transaction table
+  function pdfNotes(pages) {
+    const notes = [];
+    const reasons = {};
+    for (const p of pages) for (const [k, n] of Object.entries(p.hidden || {})) reasons[k] = (reasons[k] || 0) + n;
+    const total = Object.values(reasons).reduce((a, b) => a + b, 0);
+    if (total) notes.push(`Left out ${total} piece(s) of text that are in the PDF but not visible on the page (${Object.entries(reasons).map(([k, n]) => `${n} ${k}`).join(', ')}). Only text you can see becomes transactions.`);
+    const lines = pages.map(groupLines);
+    const first = lines.findIndex(ls => findHeader(ls));
+    const pics = [];
+    pages.forEach((p, i) => {
+      if (first < 0 || i < first) return;
+      const h = i === first ? findHeader(lines[i]) : null;
+      const top = h ? lines[i][h.index].y : Infinity;
+      const n = (p.pictures || []).filter(b => b.y1 <= top + 2).length;
+      if (n) pics.push(`page ${i + 1}: ${n}`);
+    });
+    if (pics.length) notes.push(`The transaction table has picture(s) (${pics.join(', ')}). BankFile Bridge reads text only, so any transaction shown as a picture is not included. Compare the number of transactions with your statement and add missing ones by hand after importing.`);
+    return notes;
+  }
+
+  return { extract, itemsFromPdf, visibleItems, pdfNotes, groupLines, periodEnd, periodStart, readDate, statementBalance };
 });
 
 </script>
@@ -975,7 +1152,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 (function () {
   const FREE_LIMIT = 10;
   const $ = id => document.getElementById(id);
-  let text = null, fileName = 'statement', last = null, analysis = null, pdfPages = null, pdfInfo = '', pdfPeriod = null, pdfOrder = null, pdfBalance = null;
+  let text = null, fileName = 'statement', last = null, analysis = null, pdfPages = null, pdfInfo = '', pdfPeriod = null, pdfOrder = null, pdfBalance = null, pdfNotes = [];
   const KINDS = [['date', 'Date'], ['desc', 'Description'], ['amount', 'Amount (signed)'], ['debit', 'Money out'], ['credit', 'Money in'], ['memo', 'Memo'], ['checknum', 'Check number'], ['balance', 'Balance']];
   let userMap = {};
   $('ver').textContent = BFB.version;
@@ -999,14 +1176,17 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     pdfOrder = ex.dateOrderSure ? ex.dateOrder : null; // month-name dates say nothing about day/month order
     pdfInfo = ` · PDF: ${ex.rows.length} transaction lines found` + (ex.warnings.length ? ' · ' + ex.warnings.join(' ') : '');
     pdfBalance = ex.statementBalance || null;
+    pdfNotes = BFBPDF.pdfNotes(pdfPages);
   }
   async function loadPdf(f) {
     try {
       if (!window.pdfjsLib) throw new Error('The PDF reader is not included in this copy.');
       const data = new Uint8Array(await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsArrayBuffer(f); }));
       const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false, verbosity: 0 }).promise;
-      pdfPages = await BFBPDF.itemsFromPdf(pdf);
-      if (!pdfPages.some(p => p.length)) throw new Error('This PDF has no text layer (it is probably a scan or photo). Download the CSV from your bank instead.');
+      pdfPages = await BFBPDF.itemsFromPdf(pdf, pdfjsLib.OPS);
+      if (!pdfPages.some(p => p.some(i => i.str.trim()))) throw new Error(pdfPages.some(p => Object.keys(p.hidden || {}).length)
+        ? 'The text in this PDF is not visible on the page (it is probably a scan or photo with a hidden text layer). BankFile Bridge reads only visible text. Download the CSV from your bank instead.'
+        : 'This PDF has no text layer (it is probably a scan or photo). Download the CSV from your bank instead.');
       pdfToText();
       userMap = {};
       $('fileInfo').textContent = `${f.name} · ${(f.size / 1024).toFixed(1)} KB · ${pdf.numPages} page(s)` + pdfInfo;
@@ -1075,6 +1255,18 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       (m.periodStart !== m.start || m.periodEnd !== m.end ? (m.truncated ? `<div>Converted period (first ${m.count} transactions)<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>` : `<div>Statement period<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>`) : '') + `` +
       (m.endingBalance !== null ? `<div>Ending balance<b>${BFB.fmtAmount(m.endingBalance, m.digits)}</b></div>` : '');
     const notes = last.warnings.slice();
+    if (pdfPages) {
+      // In a PDF, a repeated line can be the same text placed twice (for example hidden text): name the lines
+      const groups = {};
+      for (const t of last.transactions) { const k = `${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)} ${BFB.fmtAmount(t.amount, m.digits)} ${t.desc}`; groups[k] = (groups[k] || 0) + 1; }
+      const dups = Object.entries(groups).filter(([, n]) => n > 1);
+      if (dups.length) {
+        const i = notes.findIndex(w => /identical transactions/.test(w));
+        if (i >= 0) notes.splice(i, 1);
+        notes.push(`Check these lines: each appears ${dups.length > 1 ? 'more than once' : dups[0][1] + ' times'} with the same date, amount and description: ${dups.slice(0, 3).map(([k, n]) => `${k} (${n} times)`).join('; ')}${dups.length > 3 ? `; and ${dups.length - 3} more` : ''}. If your statement shows it only once, the PDF repeats it; delete the extra one after importing.`);
+      }
+      notes.push(...pdfNotes);
+    }
     if ($('acctType').value === 'CREDITCARD' && !$('invert').checked && !notes.some(w => /Flip signs/.test(w))) {
       const tx = last.transactions, pos = tx.filter(t => t.amount > 0).length;
       if (tx.length && pos * 2 > tx.length)
