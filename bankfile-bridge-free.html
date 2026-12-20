@@ -712,7 +712,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.11' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.12' };
 });
 
 /*
@@ -912,7 +912,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (!dmy && !mdy) order = /\b(\d{1,2})\.(\d{1,2})\.\d{2,4}\b/.test(allLines.flat().map(l => l.text).join(' ')) ? 'DMY' : 'MDY';
     }
     const firstHeader = allLines.map(findHeader).find(Boolean);
-    if (!firstHeader) throw new Error('Could not find a transaction table (a header row with Date and Amount, or Withdrawals/Deposits). Is this a scanned PDF?');
+    if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with English column names, such as Date and Amount, Withdrawals and Deposits, or Paid out and Paid in. Column names in other languages are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
     // period end from all text before the first table header on the page where it is found
     const headPageIdx = allLines.findIndex(ls => findHeader(ls));
     const preText = allLines.slice(0, headPageIdx + 1).map((ls, pi) => ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index).map(l => l.text).join(' ')).join(' ');
