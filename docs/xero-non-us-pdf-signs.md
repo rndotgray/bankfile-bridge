@@ -25,13 +25,13 @@ We tested made-up statements, not real ones:
 
 - A UK-style statement with "Paid out" and "Paid in" columns and dates like "02 Jul 26".
 - A statement with one Amount column, "2,400.00 CR" and "86.40 DR", and a balance with "CR" after it.
+- Two Spanish-style statements with decimal commas ("2.400,00"): one with "Cargo" and "Abono" columns, one with a single signed "Importe" column.
 
-Both came out with the right signs and the right closing balance in the OFX file. We have not imported these files into a Xero organisation ourselves.
+All of them came out with the right signs and the right closing balance in the OFX file. We have not imported these files into a Xero organisation ourselves.
 
 ## What doesn't work yet
 
-- The PDF reader only knows English column names. A statement with headings such as "Cargo / Abono", "Débit / Crédit" or "Soll / Haben" is refused with "Could not find a transaction table". If your bank also offers a CSV download, use that instead: you can pick the columns by hand under **Columns (change if something was read wrong)**.
-- Amounts written with a decimal comma (`1.234,56`) in a PDF have not been tested.
+- The PDF reader knows English column names and, from version 0.2.13, the Spanish "Fecha", "Concepto", "Cargo", "Abono", "Importe" and "Saldo". A statement with other headings, such as "Débit / Crédit" or "Soll / Haben", is refused with "Could not find a transaction table". If your bank also offers a CSV download, use that instead: you can pick the columns by hand under **Columns (change if something was read wrong)**.
 - A statement that marks money out only with a minus sign in a separate column has not been tested.
 
 If your statement doesn't convert correctly in the free version, please open an issue saying which country and which part went wrong (no account numbers or real amounts, please).

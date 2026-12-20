@@ -9,7 +9,9 @@ Needs reportlab and Pillow. The PDFs are in the repository, so running the tests
 04-shaded-visible.pdf  visible text only, with a background picture, striped bands, grey text and a see-through highlight: every row must be read
 05-uk-paid-out-in.pdf  UK layout with "Paid out" and "Paid in" columns
 06-amount-cr-dr.pdf    one Amount column with CR / DR after each number
-07-es-cargo-abono.pdf  Spanish column names, which the reader does not know: must be refused with a clear message
+07-es-cargo-abono.pdf  Spanish column names (Cargo / Abono), decimal commas
+08-es-importe.pdf      Spanish, one signed Importe column and a "Saldo anterior" line
+09-de-soll-haben.pdf   German column names, which the PDF reader does not know: must be refused with a clear message
 """
 import io
 import pathlib
@@ -255,7 +257,7 @@ def amount_cr_dr():
 
 
 def es_cargo_abono():
-    # Spanish column names (Cargo / Abono): the reader knows English column names only, so this one is refused
+    # Spanish column names (Cargo / Abono), decimal commas
     c = new("07-es-cargo-abono.pdf", title="Banco de Ejemplo")
     y = H - 120
     header_names(c, y, ["Fecha", "Concepto", "Cargo", "Abono", "Saldo"])
@@ -264,6 +266,37 @@ def es_cargo_abono():
                                    ("05/07/2026", "TIENDA 118", "86,40", "", "3.313,60"),
                                    ("12/07/2026", "RECIBO LUZ", "112,35", "", "3.201,25"),
                                    ("20/07/2026", "DEVOLUCION TIENDA", "", "15,00", "3.216,25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+
+def es_importe():
+    # Spanish, one signed Importe column (money out is negative), decimal commas, an opening-balance line
+    c = new("08-es-importe.pdf", title="Banco de Ejemplo")
+    y = H - 120
+    header_names(c, y, ["Fecha", "Concepto", "", "Importe", "Saldo"])
+    y -= 20
+    c.drawString(COLS["desc"], y, "Saldo anterior")
+    c.drawRightString(COLS["bal"], y, "1.000,00")
+    y -= 16
+    for d, desc, amt, bal in [("02/07/2026", "NOMINA EJEMPLO SL", "2.400,00", "3.400,00"),
+                              ("05/07/2026", "TIENDA 118", "-86,40", "3.313,60"),
+                              ("12/07/2026", "RECIBO LUZ", "-112,35", "3.201,25"),
+                              ("20/07/2026", "DEVOLUCION TIENDA", "15,00", "3.216,25")]:
+        row(c, y, d, desc, "", amt, bal)
+        y -= 16
+    c.save()
+
+
+def de_soll_haben():
+    # German column names (Soll / Haben): not known to the PDF reader yet, so it must be refused with a clear message
+    c = new("09-de-soll-haben.pdf", title="Beispielbank")
+    y = H - 120
+    header_names(c, y, ["Buchungstag", "Verwendungszweck", "Soll", "Haben", "Saldo"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02.07.2026", "GEHALT BEISPIEL GMBH", "", "2.400,00", "3.400,00"),
+                                   ("05.07.2026", "LADEN 118", "86,40", "", "3.313,60")]:
         row(c, y, d, desc, out, inn, bal)
         y -= 16
     c.save()
@@ -278,4 +311,6 @@ if __name__ == "__main__":
     uk_paid_out_in()
     amount_cr_dr()
     es_cargo_abono()
+    es_importe()
+    de_soll_haben()
     print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))
