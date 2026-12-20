@@ -14,6 +14,7 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 | PDF and CSV input | Yes | Yes |
 | QBO, QFX, OFX, QuickBooks Online CSV | Yes | Yes |
 | Combine several CSV statements of one account into one file | No (one file at a time) | Yes |
+| Check the running balance column, and the opening and ending balances you enter | Yes | Yes |
 | Updates | This repository | 1 year of free updates |
 
 The free version lets you check that your own statement converts correctly before you buy.
@@ -40,11 +41,15 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 
 ## Download
 
-Download `bankfile-bridge-free.html` from this repository. `SHA256SUMS.txt` lists its SHA-256 checksum.
+Download `bankfile-bridge-free.html` from this repository. `SHA256SUMS.txt` lists its SHA-256 checksum and that of `import-checker.html`.
 
 ## Bank stopped offering QFX or QBO downloads?
 
 Download the CSV (or text PDF) from your bank instead and convert it here. Step-by-step instructions for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
+
+## Check a bank CSV before you upload it
+
+`import-checker.html` lists the lines of a bank CSV that QuickBooks Online or Xero are likely to reject or misread, and what to change. It runs offline like the converter and is free. It only checks the file; to make a clean file, use `bankfile-bridge-free.html`.
 
 ## Guides
 
@@ -53,6 +58,9 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 - [Your bank only gives PDF statements: get them into Quicken, QuickBooks or Xero](docs/pdf-only-bank-statement.md)
 - [QuickBooks Online shows 01/01/1970 dates or "Error Importing" after a CSV upload](docs/quickbooks-online-csv-1970-dates.md)
 - [Xero and a bank PDF from outside the US: money in and money out come out reversed](docs/xero-non-us-pdf-signs.md)
+- [Xero bank statement CSV: dates come in with day and month swapped](docs/xero-csv-dates-swapped.md)
+- [Which rows of your CSV will QuickBooks Online reject? A row-by-row check](docs/quickbooks-online-csv-rejected-rows.md)
+- [Bank statements from Spain or Latin America in Xero or QuickBooks Online](docs/spanish-latin-american-bank-statements.md)
 
 ## Limits
 

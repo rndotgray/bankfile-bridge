@@ -302,6 +302,161 @@ def de_soll_haben():
     c.save()
 
 
+def fr_debit_credit():
+    # French column names (Débit / Crédit), decimal commas, an "Ancien solde" line
+    c = new("10-fr-debit-credit.pdf", title="Banque Exemple")
+    y = H - 120
+    header_names(c, y, ["Date", "Libellé", "Débit", "Crédit", "Solde"])
+    y -= 20
+    c.drawString(COLS["desc"], y, "Ancien solde")
+    c.drawRightString(COLS["bal"], y, "1 000,00")
+    y -= 16
+    for d, desc, out, inn, bal in [("02/07/2026", "VIR SALAIRE EXEMPLE SA", "", "2 400,00", "3 400,00"),
+                                   ("05/07/2026", "CB BOULANGERIE 118", "86,40", "", "3 313,60"),
+                                   ("12/07/2026", "PRLV ELECTRICITE", "112,35", "", "3 201,25"),
+                                   ("20/07/2026", "REMBOURSEMENT BOUTIQUE", "", "15,00", "3 216,25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+
+def it_dare_avere():
+    # Italian column names (Dare / Avere), decimal commas, a "Saldo iniziale" line
+    c = new("11-it-dare-avere.pdf", title="Banca Esempio")
+    y = H - 120
+    header_names(c, y, ["Data", "Descrizione", "Dare", "Avere", "Saldo"])
+    y -= 20
+    c.drawString(COLS["desc"], y, "Saldo iniziale")
+    c.drawRightString(COLS["bal"], y, "1.000,00")
+    y -= 16
+    for d, desc, out, inn, bal in [("02/07/2026", "STIPENDIO ESEMPIO SRL", "", "2.400,00", "3.400,00"),
+                                   ("05/07/2026", "NEGOZIO 118", "86,40", "", "3.313,60"),
+                                   ("12/07/2026", "BOLLETTA LUCE", "112,35", "", "3.201,25"),
+                                   ("20/07/2026", "RIMBORSO NEGOZIO", "", "15,00", "3.216,25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+
+def mx_retiros_depositos():
+    # Column names common in Latin America (Retiros / Depósitos), decimal points, day-first dates
+    c = new("12-mx-retiros-depositos.pdf", title="Banco de Ejemplo")
+    y = H - 120
+    header_names(c, y, ["Fecha", "Descripción", "Retiros", "Depósitos", "Saldo"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02/07/2026", "DEPOSITO NOMINA", "", "2,400.00", "3,400.00"),
+                                   ("05/07/2026", "TIENDA 118", "86.40", "", "3,313.60"),
+                                   ("12/07/2026", "PAGO SERVICIO LUZ", "112.35", "", "3,201.25"),
+                                   ("20/07/2026", "DEVOLUCION TIENDA", "", "15.00", "3,216.25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+def de_buchungstag_touching():
+    # German heading "Buchungstag" touching the next heading "Verwendungszweck" (no gap)
+    c = new("13-de-buchungstag.pdf", title="Beispielbank")
+    y = H - 120
+    header_names(c, y, ["Buchungstag", "Verwendungszweck", "Soll", "Haben", "Saldo"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02.07.2026", "GEHALT BEISPIEL GMBH", "", "2.400,00", "3.400,00"),
+                                   ("05.07.2026", "LADEN 118", "86,40", "", "3.313,60")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+def nl_af_bij():
+    # Dutch column names (Af / Bij), decimal commas, day-first dates (dd-mm-yyyy)
+    c = new("14-nl-af-bij.pdf", title="Voorbeeldbank")
+    y = H - 120
+    header_names(c, y, ["Datum", "Omschrijving", "Af", "Bij", "Saldo"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02-07-2026", "SALARIS VOORBEELD BV", "", "2.400,00", "3.400,00"),
+                                   ("05-07-2026", "WINKEL 118", "86,40", "", "3.313,60"),
+                                   ("12-07-2026", "ENERGIE VOORBEELD", "112,35", "", "3.201,25"),
+                                   ("20-07-2026", "TERUGBETALING WINKEL", "", "15,00", "3.216,25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+def br_debito_credito():
+    # Brazilian column names (Data / Histórico / Débito / Crédito), decimal commas
+    c = new("15-br-debito-credito.pdf", title="Banco Exemplo")
+    y = H - 120
+    header_names(c, y, ["Data", "Histórico", "Débito", "Crédito", "Saldo"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02/07/2026", "SALARIO EXEMPLO LTDA", "", "2.400,00", "3.400,00"),
+                                   ("05/07/2026", "LOJA 118", "86,40", "", "3.313,60"),
+                                   ("12/07/2026", "CONTA DE LUZ", "112,35", "", "3.201,25"),
+                                   ("20/07/2026", "ESTORNO LOJA", "", "15,00", "3.216,25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+def pl_obciazenia_uznania():
+    # Polish column names (Obciazenia / Uznania, letters missing from the standard PDF font left out): not read yet, used to check the message
+    c = new("16-pl-obciazenia-uznania.pdf", title="Bank Przykladowy")
+    y = H - 120
+    header_names(c, y, ["Data", "Opis", "Obciazenia", "Uznania", "Saldo"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02.07.2026", "WYNAGRODZENIE PRZYKLAD", "", "2 400,00", "3 400,00"),
+                                   ("05.07.2026", "SKLEP 118", "86,40", "", "3 313,60")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+
+def month_names(name, title, heads, dates):
+    # Month-name dates (Italian, French, German). The dates are long, so the description column moves right
+    old = COLS["desc"]
+    COLS["desc"] = 130
+    try:
+        c = new(name, title=title)
+        y = H - 120
+        header_names(c, y, heads)
+        y -= 20
+        for d, (desc, out, inn, bal) in zip(dates, [("ENTRATA ESEMPIO", "", "2.400,00", "3.400,00"),
+                                                     ("SHOP 118", "86,40", "", "3.313,60"),
+                                                     ("ENERGIA", "112,35", "", "3.201,25"),
+                                                     ("RIMBORSO SHOP", "", "15,00", "3.216,25")]):
+            row(c, y, d, desc, out, inn, bal)
+            y -= 16
+        c.save()
+    finally:
+        COLS["desc"] = old
+
+
+def month_name_samples():
+    month_names("17-it-month-names.pdf", "Banca Esempio", ["Data", "Descrizione", "Dare", "Avere", "Saldo"],
+                ["02 LUG 2026", "05 lug 2026", "12 luglio 2026", "20 LUG 2026"])
+    month_names("18-fr-month-names.pdf", "Banque Exemple", ["Date", "Libellé", "Débit", "Crédit", "Solde"],
+                ["02 juil. 2026", "05 JUIL 2026", "12 juillet 2026", "20 juil. 2026"])
+    month_names("19-de-month-names.pdf", "Beispielbank", ["Datum", "Verwendungszweck", "Soll", "Haben", "Saldo"],
+                ["2. Juli 2026", "5. Juli 2026", "12. Juli 2026", "20. Juli 2026"])
+
+
+def date_touching():
+    # The date's right edge touches the description (narrow columns). pdf.js returns the date and description as one string
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    for name, dates, gap in [("20-date-touching.pdf", ["07/02/2026", "07/05/2026", "07/12/2026", "07/20/2026"], 0),
+                             ("21-date-touching-month.pdf", ["02 Jul 2026", "05 Jul 2026", "12 Jul 2026", "20 Jul 2026"], 1)]:
+        old = COLS["desc"]
+        COLS["desc"] = COLS["date"] + max(stringWidth(d, "Helvetica", 9) for d in dates) + gap
+        try:
+            c = new(name)
+            y = H - 120
+            header(c, y)
+            y -= 20
+            for d, (desc, out, inn, bal) in zip(dates, [("PAYROLL EXAMPLE CO", "", "2,400.00", "3,400.00"),
+                                                         ("07/04 CARD PURCHASE SHOP 118", "86.40", "", "3,313.60"),
+                                                         ("ELECTRIC", "112.35", "", "3,201.25"),
+                                                         ("REFUND SHOP", "", "15.00", "3,216.25")]):
+                row(c, y, d, desc, out, inn, bal)
+                y -= 16
+            c.save()
+        finally:
+            COLS["desc"] = old
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     hidden_text()
@@ -313,4 +468,13 @@ if __name__ == "__main__":
     es_cargo_abono()
     es_importe()
     de_soll_haben()
+    fr_debit_credit()
+    it_dare_avere()
+    mx_retiros_depositos()
+    de_buchungstag_touching()
+    nl_af_bij()
+    br_debito_credito()
+    pl_obciazenia_uznania()
+    month_name_samples()
+    date_touching()
     print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))
