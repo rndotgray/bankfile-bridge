@@ -1,0 +1,45 @@
+# U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")
+
+**Short answer:** download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. The new file carries a different bank ID, which is the part Quicken is currently rejecting.
+
+## What is happening
+
+Since late November 2026, Quicken users report that Web Connect (QFX) files downloaded from U.S. Bank fail with:
+
+> Quicken is currently unable to verify financial institution information for download.
+
+On the Quicken Community, Quicken staff marked the issue "ONGOING" on December 8, 2026, with no date for a fix (thread checked on December 20, 2026). Some users edit the QFX file by hand in a text editor. The steps below avoid that.
+
+## Steps
+
+1. On the U.S. Bank website, download the same date range as **CSV** (spreadsheet) instead of Quicken/QFX.
+2. Open `bankfile-bridge-free.html` from this repository in Chrome or Edge and drop the CSV in.
+3. Check the **Preview**: the dates, the amounts and the number of transactions should match what U.S. Bank shows. Money out should be negative.
+4. Under **Make a file for**, choose **Quicken (.qfx)**.
+5. Open **Advanced (bank IDs)** and change **QuickBooks/Quicken bank ID (INTU.BID)** from 3000 to 10898. Then click **Download**.
+6. In Quicken for Windows: File > File Import > Web Connect (.QFX) File. Import into the account you use for U.S. Bank, or into a new account if Quicken asks.
+
+A short example of what goes in and what comes out (made-up data):
+
+```
+Date,Description,Amount
+12/01/2026,PAYROLL ACME CO,2150.00
+12/03/2026,CITY WATER UTILITY,-48.17
+12/04/2026,GROCERY MART 0412,-63.90
+```
+
+## If it still doesn't import
+
+- **The same error again:** convert once more with the bank ID left at 3000, and import that file.
+- **"This account is already set up for online services":** Quicken won't take a Web Connect file into an account that downloads directly from the bank. Import into a new account, or turn off online services for that account first.
+- **Transactions appear twice:** each transaction gets the same ID every time you convert the same CSV, so Quicken skips ones it has already seen. If you edited the CSV between conversions, delete the duplicates in Quicken.
+- **Amounts have the wrong sign:** turn on **Flip signs** and download again.
+
+We have not yet confirmed this import in our own copy of Quicken. If it fails for you, please open an issue with the exact Quicken message (no account numbers, please).
+
+## Notes
+
+- Nothing is uploaded. The page blocks all network connections, so your statement stays on your computer.
+- The free version converts the first 10 transactions of each file, enough to check that Quicken accepts it. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+
+_Last checked: December 20, 2026._
