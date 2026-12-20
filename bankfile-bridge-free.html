@@ -112,10 +112,10 @@
       <li><b>Quicken (.qfx):</b> File &gt; File Import &gt; Web Connect (.QFX) File.</li>
       <li><b>Xero, Wave, GnuCash and others (.ofx):</b> use the bank statement import of your software and pick the .ofx file.</li>
       <li><b>PDF statements:</b> use the PDF you downloaded from your bank's website. Scanned or photographed statements have no text and can't be read; download the CSV from your bank instead.</li>
-      <li><b>Something looks wrong?</b> Check the preview: you can change the columns, the date order and the sign before you download. Importing the same statement twice won't create duplicates, because each transaction keeps the same ID.</li>
+      <li><b>Something looks wrong?</b> Check the preview: you can change the columns, the date order and the sign before you download. Each transaction gets the same ID every time you convert the same statement, so Quicken and QuickBooks Desktop skip ones they already have. The QuickBooks Online CSV has no IDs, so don't upload the same file twice.</li>
     </ul>
   </details>
-  <footer>BankFile Bridge v<span id="ver"></span> · works in Chrome, Edge, Firefox and Safari · no account, no upload · PDF reading uses pdf.js by Mozilla (Apache License 2.0).</footer>
+  <footer>BankFile Bridge v<span id="ver"></span> · tested in Chrome and Edge · no account, no upload · PDF reading uses pdf.js by Mozilla (Apache License 2.0).</footer>
 </main>
 <script>/* pdf.js 4.10.38 worker, Apache License 2.0, https://github.com/mozilla/pdf.js */
 (function(){
@@ -670,7 +670,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.8' };
+  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.9' };
 });
 
 /*
