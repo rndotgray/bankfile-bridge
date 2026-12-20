@@ -40,6 +40,6 @@ Date,Description,Amount
 
 - Nothing is uploaded. The page blocks all network connections, so your statement stays on your computer.
 - The free version converts the first 10 transactions of each file, enough to check that Quicken accepts it. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
-- QFX Repair ($15, https://payhip.com/b/vDV7F) fixes other QFX import errors offline, but it can't fix this U.S. Bank problem yet. Quicken users report that U.S. Bank files downloaded since November 24, 2026 put the sign-on block (SIGNONMSGSRSV1) at the end of the file, and the current QFX Repair doesn't move it. A fix is planned. Until then, follow the steps above.
+- If you already have a U.S. Bank QFX file, QFX Repair ($15, https://payhip.com/b/vDV7F) can fix it offline instead. Quicken users report that U.S. Bank files downloaded since November 24, 2026 put the sign-on block (SIGNONMSGSRSV1) at the end of the file. QFX Repair 0.1.1 moves it to the top and tells you it did. We've tested this on a made-up file with the same layout, not on a real U.S. Bank download, so import into a test account first.
 
 _Last checked: December 20, 2026._
