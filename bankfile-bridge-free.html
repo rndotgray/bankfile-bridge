@@ -553,22 +553,72 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
    * A transaction found in more than one file (overlapping date ranges) is kept once: its FITID is
    * the same in both files. Identical transactions inside one file stay separate, as in convert().
    */
-  function mergeResults(results, names) {
+  // Descriptions written differently for the same transaction in two downloads: compare the words left
+  // after dropping case, punctuation, reference numbers and words banks add in front.
+  const NOISE = new Set(['POS', 'PURCHASE', 'DEBIT', 'CREDIT', 'CARD', 'ACH', 'ID', 'REF', 'REFERENCE', 'TRN', 'TXN', 'PPD', 'WEB', 'CCD',
+    'CHECKCARD', 'VISA', 'MC', 'DBT', 'CRD', 'PMT', 'PAYMENT', 'RECURRING', 'PENDING', 'POSTED', 'ONLINE', 'FROM', 'TO', 'ON', 'AT']);
+  function descWords(s) {
+    return String(s).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ')
+      .filter(w => w && !NOISE.has(w) && !/^\d+$/.test(w) && !/\d{4,}/.test(w) && !/^X+\d*$/.test(w));
+  }
+  // 2 = the same words; 1 = probably the same (cut short, or most words shared); 0 = different
+  function descMatch(a, b) {
+    const x = descWords(a), y = descWords(b);
+    if (!x.length || !y.length) return 0;
+    const jx = x.join(' '), jy = y.join(' ');
+    if (jx === jy) return 2;
+    const [short, long] = jx.length <= jy.length ? [jx, jy] : [jy, jx];
+    if (short.length >= 6 && long.startsWith(short)) return 1; // cut short: "AMAZON MARKETPLACE SEA"
+    const sx = new Set(x), sy = new Set(y);
+    const common = [...sx].filter(w => sy.has(w));
+    if (!common.some(w => w.length >= 3)) return 0;
+    return common.length / Math.min(sx.size, sy.size) >= 0.6 ? 1 : 0;
+  }
+  const sameDesc = (a, b) => descMatch(a, b) > 0;
+
+  function mergeResults(results, names, opts) {
+    opts = opts || {};
     if (!results.length) throw new Error('No files to combine.');
     const digits = results[0].meta.digits;
     results.forEach((r, i) => { if (r.meta.digits !== digits) throw new Error(`${names[i]} uses a different number of decimal places from ${names[0]}.`); });
-    const byId = new Map();
+    const byId = new Map(), exactFrom = new Map(); // exactFrom: fitid → files whose copy was matched exactly
     let repeated = 0;
     results.forEach((r, i) => {
       for (const t of r.transactions) {
-        if (byId.has(t.fitid)) { repeated++; continue; }
+        if (byId.has(t.fitid)) { repeated++; (exactFrom.get(t.fitid) || exactFrom.set(t.fitid, []).get(t.fitid)).push(i); continue; }
         byId.set(t.fitid, Object.assign({}, t, { source: names[i] }));
       }
     });
+    // second pass (opts.similar): same date and amount, from another file, inside the dates both files cover,
+    // and a description that sameDesc() accepts. Each kept transaction absorbs at most one per file.
+    const similar = [];
+    if (opts.similar) {
+      const range = results.map(r => [r.meta.start, r.meta.end]);
+      const kept = [...byId.values()], fileOf = t => names.indexOf(t.source);
+      const taken = new Set(), absorbed = new Map();
+      for (const t of kept) {
+        const ft = fileOf(t);
+        if (ft === 0 || taken.has(t)) continue;
+        const d = ymd(t.date);
+        const open = (u, f) => u !== t && !taken.has(u) && u.amount === t.amount && ymd(u.date) === d && f(fileOf(u)) &&
+          !(absorbed.get(u) || []).includes(ft) && !(exactFrom.get(u.fitid) || []).includes(ft);
+        const cands = kept.filter(u => open(u, f => f < ft) && d >= range[fileOf(u)][0] && d <= range[fileOf(u)][1] && d >= range[ft][0] && d <= range[ft][1]);
+        // a weaker match counts only when nothing else on either side has this date and amount
+        const rivals = kept.filter(u => open(u, f => f === ft)).length; // other leftovers of the same file with this date and amount
+        let match = cands.find(u => descMatch(u.desc, t.desc) === 2);
+        if (!match && rivals === 0) { const weak = cands.filter(u => descMatch(u.desc, t.desc) === 1); if (weak.length === 1 && cands.length === 1) match = weak[0]; }
+        if (!match) continue;
+        taken.add(t); absorbed.set(match, (absorbed.get(match) || []).concat(ft));
+        similar.push({ kept: match.desc, keptFile: match.source, dropped: t.desc, droppedFile: t.source, date: d, amount: t.amount });
+        byId.delete(t.fitid);
+      }
+    }
     const txns = [...byId.values()].map((t, k) => [t, k]).sort((a, b) => ymd(a[0].date).localeCompare(ymd(b[0].date)) || a[1] - b[1]).map(x => x[0]);
     const warnings = [];
     results.forEach((r, i) => { for (const w of r.warnings) warnings.push(`${names[i]}: ${w}`); });
     if (repeated) warnings.push(`${repeated} transaction(s) appeared in more than one file and were included once.`);
+    if (similar.length) warnings.push(`${similar.length} transaction(s) with the same date and amount but a differently written description were treated as the same transaction and included once: ` +
+      similar.slice(0, 5).map(x => `"${x.dropped}" (${x.droppedFile}) = "${x.kept}" (${x.keptFile})`).join('; ') + (similar.length > 5 ? '; …' : '') + '. Check these if one of them is a separate transaction.');
     const total = txns.reduce((x, t) => x + t.amount, 0);
     const dates = txns.map(t => ymd(t.date)).sort();
     const pick = (f, cmp) => results.map(r => r.meta[f]).filter(Boolean).sort(cmp)[0];
@@ -580,7 +630,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return {
       transactions: txns, skipped, warnings,
       meta: Object.assign({}, results[0].meta, { count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1],
-        endingBalance: endBal, periodStart, periodEnd, truncated: false, files: names.length, repeated }),
+        endingBalance: endBal, periodStart, periodEnd, truncated: false, files: names.length, repeated, similar }),
     };
   }
 
@@ -712,7 +762,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.13' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.14' };
 });
 
 /*
@@ -1331,7 +1381,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (odd.length) throw new Error(`${odd.join(', ')} ${odd.length > 1 ? 'have' : 'has'} different columns from ${batch[0].name}. Combine only statements downloaded the same way from the same account.`);
     const o = options();
     const results = batch.map(b => { try { return BFB.convert(b.text, o); } catch (e) { throw new Error(`${b.name}: ${e.message}`); } });
-    const merged = BFB.mergeResults(results, batch.map(b => b.name));
+    const merged = BFB.mergeResults(results, batch.map(b => b.name), { similar: true });
     return merged;
   }
 
