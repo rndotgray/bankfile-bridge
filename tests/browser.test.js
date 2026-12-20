@@ -37,3 +37,37 @@ test('the page converts the 5 CSVs to the expected QFX files', { skip: !chromium
     assert.deepEqual(errors, [], 'no script errors');
   } finally { await browser.close(); }
 });
+
+// The 4 made-up bank PDFs (made by tests/make_pdf_samples.py): hidden text, picture rows, repeated lines
+const PDFS = [
+  { file: '01-hidden-text.pdf', count: 4, total: '2196.50', notes: [/Left out 19 piece\(s\) of text/, /4 the same colour as the background/, /3 invisible/, /8 covered by a box or picture/, /4 too small to read/], none: [/picture\(s\) \(page/, /HIDDEN/] },
+  { file: '02-picture-rows.pdf', count: 3, total: '2282.90', notes: [/transaction table has picture\(s\) \(page 1: 2\)/], none: [/Left out/] },
+  { file: '03-duplicate-lines.pdf', count: 5, total: '1016.90', notes: [/2026-07-20 -80\.00 ATM WITHDRAWAL MAIN ST \(2 times\)/, /4 drawn twice in the same place/], none: [/identical transactions/, /picture\(s\) \(page/] },
+  { file: '04-shaded-visible.pdf', count: 4, total: '2196.50', notes: [], none: [/Left out/, /picture\(s\) \(page/, /Check these lines/] },
+];
+
+test('the page reads the 4 PDFs, leaves out hidden text and reports picture rows and repeated lines', { skip: !chromium && 'playwright is not installed' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const requests = [], errors = [];
+    page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('blob:') && !r.url().startsWith('data:')) requests.push(r.url()); });
+    page.on('pageerror', e => errors.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto('file://' + HTML);
+    for (const c of PDFS) {
+      await page.evaluate(() => { document.querySelector('#result').classList.add('hidden'); document.querySelector('#error').textContent = ''; });
+      await page.setInputFiles('#file', path.join(FIX, 'pdf', c.file));
+      await page.waitForFunction(() => !document.querySelector('#result').classList.contains('hidden') || document.querySelector('#error').textContent);
+      assert.equal(await page.textContent('#error'), '', c.file);
+      const stats = await page.innerText('#stats');
+      assert.match(stats, new RegExp(`Transactions\\s+${c.count}\\b`), `${c.file}: ${stats}`);
+      assert.match(stats, new RegExp(`Net total\\s+${c.total.replace('.', '\\.')} USD`), `${c.file}: ${stats}`);
+      const shown = (await page.innerText('#msgs')) + '\n' + (await page.innerText('#preview'));
+      for (const re of c.notes) assert.match(shown, re, c.file);
+      for (const re of c.none) assert.doesNotMatch(shown, re, c.file);
+    }
+    assert.deepEqual(requests, [], 'no network requests');
+    assert.deepEqual(errors, [], 'no script errors');
+  } finally { await browser.close(); }
+});
