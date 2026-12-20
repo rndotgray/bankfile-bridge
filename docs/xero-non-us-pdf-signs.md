@@ -1,0 +1,46 @@
+# Xero and a bank PDF from outside the US: money in and money out come out reversed
+
+If Xero shows your salary as spent money and your shop payments as received, the signs were lost between the statement and the import. It can happen with statements that don't use "Withdrawals" and "Deposits", such as UK statements with "Paid out" and "Paid in", or statements that put one amount on each line with "CR" or "DR" after it.
+
+This guide turns a text PDF statement into an OFX file. In OFX every amount carries its own sign (money out is negative), so Xero doesn't have to guess.
+
+## Why the signs flip
+
+A CSV made by copying a PDF into a spreadsheet usually keeps the numbers and drops what made them money in or money out: which column they were in, or the CR/DR after them. Xero then reads every amount as the same kind. Card statements are different again: many list purchases as positive numbers.
+
+Guides by bookkeepers and posts on Xero Community say Xero expects money out as a negative amount in a CSV and has no setting to reverse the signs after import. We did not find this on Xero's own help pages.
+
+## Steps
+
+1. Check that the PDF has selectable text (you can highlight a word in it). Scans can't be read.
+2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in.
+3. Check the **Preview**. Money in should be positive and money out negative. The statement's opening balance plus the net total should equal its closing balance.
+4. If every sign is the wrong way round (common on credit cards), turn on **Flip signs**.
+5. Under **Make a file for**, choose **Xero, Wave, GnuCash, others (.ofx)** and click **Download**.
+6. In Xero, open the bank account and import the statement file.
+
+## What we tested
+
+We tested made-up statements, not real ones:
+
+- A UK-style statement with "Paid out" and "Paid in" columns and dates like "02 Jul 26".
+- A statement with one Amount column, "2,400.00 CR" and "86.40 DR", and a balance with "CR" after it.
+
+Both came out with the right signs and the right closing balance in the OFX file. We have not imported these files into a Xero organisation ourselves.
+
+## What doesn't work yet
+
+- The PDF reader only knows English column names. A statement with headings such as "Cargo / Abono", "Débit / Crédit" or "Soll / Haben" is refused with "Could not find a transaction table". If your bank also offers a CSV download, use that instead: you can pick the columns by hand under **Columns (change if something was read wrong)**.
+- Amounts written with a decimal comma (`1.234,56`) in a PDF have not been tested.
+- A statement that marks money out only with a minus sign in a separate column has not been tested.
+
+If your statement doesn't convert correctly in the free version, please open an issue saying which country and which part went wrong (no account numbers or real amounts, please).
+
+For PDF statements in general, see [Your bank only gives PDF statements](pdf-only-bank-statement.md).
+
+## Notes
+
+- Nothing is uploaded. The page blocks all network connections, so the statement stays on your computer.
+- The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+
+_Last checked: December 20, 2026._
