@@ -1,6 +1,6 @@
 # U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")
 
-Download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. The new file carries a different bank ID, which is the part Quicken is currently rejecting.
+Download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. Users report that recent U.S. Bank QFX files put the sign-on block (SIGNONMSGSRSV1) after the transactions, and Quicken rejects that. The file made here always puts the sign-on block first.
 
 We have not yet confirmed this import in our own copy of Quicken. If it fails for you, please open an issue with the exact Quicken message (no account numbers, please).
 
@@ -17,9 +17,8 @@ On the Quicken Community, Quicken staff marked the issue "ONGOING" on December 8
 1. On the U.S. Bank website, download the same date range as **CSV** (spreadsheet) instead of Quicken/QFX.
 2. Download `bankfile-bridge-free.html` from this repository (open the file on GitHub and use **Download raw file**). Open the saved copy in Chrome or Edge and drop the CSV in.
 3. Check the **Preview**: the dates, the amounts and the number of transactions should match what U.S. Bank shows. Money out should be negative.
-4. Under **Make a file for**, choose **Quicken (.qfx)**.
-5. Open **Advanced (bank IDs)** and change **QuickBooks/Quicken bank ID (INTU.BID)** from 3000 to 10898. Then click **Download**.
-6. In Quicken for Windows: File > File Import > Web Connect (.QFX) File. Import into the account you use for U.S. Bank, or into a new account if Quicken asks.
+4. Under **Make a file for**, choose **Quicken (.qfx)**, then click **Download**. Leave the bank IDs under **Advanced** as they are.
+5. In Quicken for Windows: File > File Import > Web Connect (.QFX) File. Import into the account you use for U.S. Bank, or into a new account if Quicken asks.
 
 A short example of what goes in and what comes out (made-up data):
 
@@ -32,7 +31,7 @@ Date,Description,Amount
 
 ## If it still doesn't import
 
-- If you get the same error again, convert once more with the bank ID left at 3000, and import that file.
+- Some posts suggest changing the bank ID (INTU.BID) to 10898. That doesn't change where the sign-on block sits, and one user reported a wrong balance after doing it, so we don't recommend it.
 - If Quicken says "This account is already set up for online services", it won't take a Web Connect file into that account, because the account downloads directly from the bank. Import into a new account, or turn off online services for that account first.
 - If transactions appear twice: each transaction gets the same ID every time you convert the same CSV, so Quicken skips ones it has already seen. If you edited the CSV between conversions, delete the duplicates in Quicken.
 - If amounts have the wrong sign, turn on **Flip signs** and download again.
