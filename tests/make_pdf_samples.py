@@ -7,6 +7,9 @@ Needs reportlab and Pillow. The PDFs are in the repository, so running the tests
 02-picture-rows.pdf    some transaction rows are pictures
 03-duplicate-lines.pdf two lines with the same date, amount and description; one line drawn twice in the same place to look bold
 04-shaded-visible.pdf  visible text only, with a background picture, striped bands, grey text and a see-through highlight: every row must be read
+05-uk-paid-out-in.pdf  UK layout with "Paid out" and "Paid in" columns
+06-amount-cr-dr.pdf    one Amount column with CR / DR after each number
+07-es-cargo-abono.pdf  Spanish column names, which the reader does not know: must be refused with a clear message
 """
 import io
 import pathlib
@@ -206,10 +209,73 @@ def shaded_visible():
     c.save()
 
 
+
+def header_names(c, y, names):
+    """Same look as header(), with other column names (statements from outside the US)"""
+    c.setFillColorRGB(*NAVY)
+    c.rect(35, y - 4, W - 70, 16, stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(COLS["date"], y, names[0])
+    c.drawString(COLS["desc"], y, names[1])
+    for key, name in zip(("out", "in", "bal"), names[2:]):
+        if name:
+            c.drawRightString(COLS[key], y, name)
+    c.setFillColorRGB(0, 0, 0)
+
+
+def uk_paid_out_in():
+    # UK layout: "Paid out" and "Paid in" columns, dates like "02 Jul 26", no £ sign
+    c = new("05-uk-paid-out-in.pdf", title="Example High Street Bank")
+    y = H - 120
+    header_names(c, y, ["Date", "Description", "Paid out", "Paid in", "Balance"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02 Jul 26", "SALARY EXAMPLE LTD", "", "2,400.00", "3,400.00"),
+                                   ("05 Jul 26", "CORNER SHOP 118", "86.40", "", "3,313.60"),
+                                   ("12 Jul 26", "ELECTRIC CO DD", "112.35", "", "3,201.25"),
+                                   ("20 Jul 26", "REFUND ONLINE SHOP", "", "15.00", "3,216.25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+
+def amount_cr_dr():
+    # One Amount column with CR / DR after the number, and CR after the balance
+    c = new("06-amount-cr-dr.pdf", title="Example Harbour Bank")
+    y = H - 120
+    header_names(c, y, ["Date", "Transaction details", "", "Amount", "Balance"])
+    y -= 20
+    for d, desc, amt, bal in [("02/07/2026", "SALARY EXAMPLE PTY LTD", "2,400.00 CR", "3,400.00 CR"),
+                              ("05/07/2026", "CORNER STORE 118", "86.40 DR", "3,313.60 CR"),
+                              ("12/07/2026", "ELECTRICITY DIRECT DEBIT", "112.35 DR", "3,201.25 CR"),
+                              ("20/07/2026", "REFUND ONLINE STORE", "15.00 CR", "3,216.25 CR")]:
+        row(c, y, d, desc, "", amt, bal)
+        y -= 16
+    c.save()
+
+
+def es_cargo_abono():
+    # Spanish column names (Cargo / Abono): the reader knows English column names only, so this one is refused
+    c = new("07-es-cargo-abono.pdf", title="Banco de Ejemplo")
+    y = H - 120
+    header_names(c, y, ["Fecha", "Concepto", "Cargo", "Abono", "Saldo"])
+    y -= 20
+    for d, desc, out, inn, bal in [("02/07/2026", "NOMINA EJEMPLO SL", "", "2.400,00", "3.400,00"),
+                                   ("05/07/2026", "TIENDA 118", "86,40", "", "3.313,60"),
+                                   ("12/07/2026", "RECIBO LUZ", "112,35", "", "3.201,25"),
+                                   ("20/07/2026", "DEVOLUCION TIENDA", "", "15,00", "3.216,25")]:
+        row(c, y, d, desc, out, inn, bal)
+        y -= 16
+    c.save()
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     hidden_text()
     picture_rows()
     duplicate_lines()
     shaded_visible()
+    uk_paid_out_in()
+    amount_cr_dr()
+    es_cargo_abono()
     print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))
