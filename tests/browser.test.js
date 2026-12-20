@@ -46,6 +46,8 @@ const PDFS = [
   { file: '04-shaded-visible.pdf', count: 4, total: '2196.50', notes: [], none: [/Left out/, /picture\(s\) \(page/, /Check these lines/] },
   { file: '05-uk-paid-out-in.pdf', count: 4, total: '2216.25', notes: [], none: [/Left out/] },
   { file: '06-amount-cr-dr.pdf', count: 4, total: '2216.25', notes: [], none: [/Left out/] },
+  { file: '07-es-cargo-abono.pdf', count: 4, total: '2216.25', notes: [], none: [/Left out/] },
+  { file: '08-es-importe.pdf', count: 4, total: '2216.25', notes: [], none: [/Left out/, /Saldo anterior/i] },
 ];
 
 test('the page reads the made-up PDFs, leaves out hidden text and reports picture rows and repeated lines', { skip: !chromium && 'playwright is not installed' }, async () => {
@@ -74,15 +76,15 @@ test('the page reads the made-up PDFs, leaves out hidden text and reports pictur
   } finally { await browser.close(); }
 });
 
-test('a PDF with column names in another language is refused with a message that says why, not "scanned"', { skip: !chromium && 'playwright is not installed' }, async () => {
+test('a PDF with column names the reader does not know (German) is refused with a message that says why, not "scanned"', { skip: !chromium && 'playwright is not installed' }, async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
     await page.goto('file://' + HTML);
-    await page.setInputFiles('#file', path.join(FIX, 'pdf', '07-es-cargo-abono.pdf'));
+    await page.setInputFiles('#file', path.join(FIX, 'pdf', '09-de-soll-haben.pdf'));
     await page.waitForFunction(() => document.querySelector('#error').textContent);
     const err = await page.textContent('#error');
-    assert.match(err, /Could not find a transaction table\. .*English column names.*not recognized yet.*CSV download/);
+    assert.match(err, /Could not find a transaction table\. .*Fecha, Cargo and Abono\. Other column names are not recognized yet\..*CSV download/);
     assert.doesNotMatch(err, /scanned/i);
     assert.ok(await page.locator('#result').evaluate(e => e.classList.contains('hidden')));
   } finally { await browser.close(); }

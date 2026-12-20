@@ -712,7 +712,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.12' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.13' };
 });
 
 /*
@@ -730,15 +730,15 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
     ene: 1, abr: 4, ago: 8, set: 9, dic: 12 }; // Spanish: ENE ABR AGO SET DIC (the rest match English)
   const HEAD = [
-    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha)$/i],
+    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor))$/i],
     ['checknum', /^(check ?no\.?|check number|check #|cheque no\.?|number)$/i],
-    ['desc', /^(description|details|transaction details|payment type and details|transaction|particulars|narrative|merchant|payee|transaction description)$/i],
-    ['debit', /^(withdrawals?|debits?|paid out|money out|payments? and other debits|charges|withdrawals? \/ debits|debit amount)$/i],
-    ['credit', /^(deposits?|credits?|paid in|money in|deposits? and other credits|deposits? \/ credits|credit amount)$/i],
-    ['amount', /^(amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\))$/i],
-    ['balance', /^(balance|running balance|daily balance|balance \(\$\))$/i],
+    ['desc', /^(description|details|transaction details|payment type and details|transaction|particulars|narrative|merchant|payee|transaction description|concepto|descripci[oó]n|movimiento)$/i],
+    ['debit', /^(withdrawals?|debits?|paid out|money out|payments? and other debits|charges|withdrawals? \/ debits|debit amount|cargos?)$/i],
+    ['credit', /^(deposits?|credits?|paid in|money in|deposits? and other credits|deposits? \/ credits|credit amount|abonos?)$/i],
+    ['amount', /^(amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\)|importe|importe \(eur\)|importe \(€\))$/i],
+    ['balance', /^(balance|running balance|daily balance|balance \(\$\)|saldo|saldo \(eur\)|saldo \(€\))$/i],
   ];
-  const SKIP = /(balance (brought|carried) forward|beginning balance|ending balance|opening balance|closing balance|previous balance|new balance|^total|subtotal|continued)/i;
+  const SKIP = /(balance (brought|carried) forward|beginning balance|ending balance|opening balance|closing balance|previous balance|new balance|^total|subtotal|continued|saldo (anterior|inicial|final)|suma y sigue)/i;
   const MONEY = /^[-−(]?\s*[$£€]?\s*[-−]?\d{1,3}(?:[,.\s]\d{3})*(?:[.,]\d{2})\)?\s*(?:CR|DR|-)?$/i;
 
   function headKind(s) { s = String(s).trim().replace(/\s+/g, ' '); for (const [k, re] of HEAD) if (re.test(s)) return k; return null; }
@@ -912,7 +912,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (!dmy && !mdy) order = /\b(\d{1,2})\.(\d{1,2})\.\d{2,4}\b/.test(allLines.flat().map(l => l.text).join(' ')) ? 'DMY' : 'MDY';
     }
     const firstHeader = allLines.map(findHeader).find(Boolean);
-    if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with English column names, such as Date and Amount, Withdrawals and Deposits, or Paid out and Paid in. Column names in other languages are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
+    if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with column names such as Date and Amount, Withdrawals and Deposits, Paid out and Paid in, or the Spanish Fecha, Cargo and Abono. Other column names are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
     // period end from all text before the first table header on the page where it is found
     const headPageIdx = allLines.findIndex(ls => findHeader(ls));
     const preText = allLines.slice(0, headPageIdx + 1).map((ls, pi) => ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index).map(l => l.text).join(' ')).join(' ');
