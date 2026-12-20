@@ -52,6 +52,7 @@ function validateQfx(input) {
 
   const ofx = kid(root, 'OFX');
   need(ofx && root.kids.length === 1, 'the file must have exactly one <OFX> element');
+  need(ofx && ofx.kids && ofx.kids[0] && ofx.kids[0].name === 'SIGNONMSGSRSV1', 'SIGNONMSGSRSV1 must be the first block inside <OFX> (Quicken rejects files where it comes later)');
   const sonrs = kid(kid(ofx, 'SIGNONMSGSRSV1'), 'SONRS');
   need(sonrs, 'SONRS missing');
   need(val(kid(sonrs, 'STATUS'), 'CODE') === '0', 'sign-on STATUS CODE is not 0');
