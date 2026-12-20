@@ -60,6 +60,7 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 - [Xero and a bank PDF from outside the US: money in and money out come out reversed](docs/xero-non-us-pdf-signs.md)
 - [Xero bank statement CSV: dates come in with day and month swapped](docs/xero-csv-dates-swapped.md)
 - [Which rows of your CSV will QuickBooks Online reject? A row-by-row check](docs/quickbooks-online-csv-rejected-rows.md)
+- [QuickBooks Online shows the CSV preview but the import fails](docs/quickbooks-online-csv-preview-ok-import-fails.md)
 - [Bank statements from Spain or Latin America in Xero or QuickBooks Online](docs/spanish-latin-american-bank-statements.md)
 
 ## Limits
