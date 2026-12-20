@@ -235,18 +235,18 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   const KW = {
     postdate: ['posting date', 'post date', 'posted date', 'booking date', 'buchungstag', 'date posted', 'settlement date'],
     txdate: ['transaction date', 'trans. date', 'trans date', 'date', 'datum', 'fecha', 'data', 'value date', 'valuta', 'valutadatum', '日付', '取引日'],
-    desc: ['description', 'transaction description', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', '摘要', '内容', 'お取引内容'],
+    desc: ['description', 'transaction description', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', '摘要', '内容', 'お取引内容'],
     memo: ['memo', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info'],
     amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)'],
-    debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', '出金', 'お引出し', '支払'],
-    credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', '入金', 'お預入れ', '預入'],
-    balance: ['balance', 'running bal.', 'running balance', 'saldo', 'kontostand', '残高'],
+    debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', '出金', 'お引出し', '支払'],
+    credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', '入金', 'お預入れ', '預入'],
+    balance: ['balance', 'running bal.', 'running balance', 'saldo', 'kontostand', 'solde', '残高'],
     checknum: ['check number', 'check #', 'check or slip #', 'cheque number', 'check no', 'chk #', 'num'],
     indicator: ['dr/cr', 'cr/dr', 'debit/credit', 'credit/debit indicator', 'indicator'],
     currency: ['currency', 'währung', 'waehrung', 'moneda', 'devise'],
   };
 
-  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').trim(); }
 
   // returns {kind, rank}; lower rank = more specific keyword
   function matchKind(cell) {
@@ -306,11 +306,12 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // Decide MDY vs DMY vs YMD for a column of date strings.
   function detectDateOrder(values, hint) {
-    let a12 = false, b12 = false, ymd = false, parsed = 0, dots = 0;
+    let a12 = false, b12 = false, ymd = false, parsed = 0, dots = 0, numeric = 0;
     for (const v of values) {
       if (/^\s*\d{1,2}\.\d{1,2}\.\d{2,4}\s*$/.test(String(v || ''))) dots++;
       const d = dateTokens(v); if (!d) continue; parsed++;
       if (d.kind !== 'num') continue;
+      numeric++;
       if (d.t[0].length === 4) { ymd = true; continue; }
       if (+d.t[0] > 12) a12 = true;
       if (+d.t[1] > 12) b12 = true;
@@ -319,7 +320,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (dots && dots === parsed && !b12) return { order: 'DMY', ambiguous: false }; // dd.mm.yyyy is day-first by convention
     if (a12 && !b12) return { order: 'DMY', ambiguous: false };
     if (b12 && !a12) return { order: 'MDY', ambiguous: false };
-    return { order: hint || 'MDY', ambiguous: parsed > 0 && !(a12 && b12) };
+    // month names (05-Jan-2026) are never ambiguous: only numeric dates can be
+    return { order: hint || 'MDY', ambiguous: numeric > 0 && !(a12 && b12) };
   }
 
   function parseDate(s, order) {
@@ -668,7 +670,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.6' };
+  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.7' };
 });
 
 /*

@@ -1,0 +1,9 @@
+﻿Kontoinhaber;Erika Musterfrau (fiktiv)
+Zeitraum;01.03.2026 - 31.03.2026
+
+Buchungstag;Valutadatum;Auftraggeber/Empfänger;Verwendungszweck;Betrag;Saldo
+02.03.2026;02.03.2026;Stadtwerke Beispielstadt;Strom März;-84,20;4.915,80
+05.03.2026;05.03.2026;Muster GmbH;Gehalt März;3.250,00;8.165,80
+13.03.2026;13.03.2026;Bäckerei Krümel;Kartenzahlung;-12,45;8.153,35
+20.03.2026;20.03.2026;Hausverwaltung Nord;Miete April;1.150,00-;7.003,35
+31.03.2026;31.03.2026;Beispielbank;Kontoführung;-4,90;6.998,45
