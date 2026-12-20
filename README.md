@@ -35,7 +35,7 @@ Paid version: https://payhip.com/b/xcP1b (14-day refund).
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
 | Synthetic CSV and text-PDF statements | Real statements from most banks, Safari, Firefox |
 
-If you try it somewhere in the right-hand column, an issue saying what worked or failed (without attaching a real statement) helps a lot.
+If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
 
 ## Download
 

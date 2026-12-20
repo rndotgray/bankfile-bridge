@@ -1,6 +1,6 @@
 # QuickBooks Online won't accept your bank CSV: make a clean 3-column file
 
-**Short answer:** QuickBooks Online reads bank uploads best as a CSV with exactly three columns, **Date, Description, Amount**, one date format for every row, and money out as negative numbers. Most bank CSVs have extra columns, summary rows at the top, or separate debit and credit columns, and that is where uploads fail.
+QuickBooks Online accepts a bank CSV with three columns (Date, Description, Amount) or four columns (Date, Description, Credit, Debit). This guide makes the 3-column file: one date format for every row, and money out as negative numbers. Most bank CSVs have extra columns, summary rows at the top, or separate debit and credit columns, and that is where uploads fail.
 
 ## Why your file is rejected
 
@@ -34,9 +34,9 @@ There is one header row, no balance column, no thousands separators and no 0.00 
 
 ## If it still fails
 
-- **Credit card account:** choose the credit card account in QuickBooks, not a bank account. Card CSVs often list purchases as positive numbers. If the preview shows purchases as positive, turn on **Flip signs** before downloading.
-- **Date error:** make sure the date format you choose in QuickBooks matches the file. Files from a non-US bank (day first) are written day first.
-- **Zero amounts:** the converter already leaves out 0.00 transactions and lists them under the preview, because QuickBooks rejects them.
+- For a credit card, choose the credit card account in QuickBooks, not a bank account. Card CSVs often list purchases as positive numbers. If the preview shows purchases as positive, turn on **Flip signs** before downloading.
+- If you get a date error, make sure the date format you choose in QuickBooks matches the file. Files from a non-US bank (day first) are written day first.
+- Zero amounts aren't a problem: the converter already leaves out 0.00 transactions and lists them under the preview, because QuickBooks rejects them.
 
 We have not yet confirmed this upload in our own QuickBooks Online company. If it fails, please open an issue with the exact message.
 

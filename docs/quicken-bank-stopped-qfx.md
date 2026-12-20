@@ -7,7 +7,7 @@ If your bank still lets you download a CSV (or a text-based PDF statement), you 
 ## Steps
 
 1. Download the transactions from your bank's website as CSV. If CSV isn't offered, download the statement PDF (it must contain selectable text, not a scan).
-2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in. Check the preview: dates, amounts and the number of transactions.
+2. Download `bankfile-bridge-free.html` from this repository (open the file on GitHub and use **Download raw file**), open the saved copy in Chrome or Edge, and drop the bank file in. Check the preview: dates, amounts and the number of transactions.
 3. Choose **Quicken (.qfx)** and download the file.
 4. In Quicken for Windows: File > File Import > Web Connect (.QFX) File. In Quicken for Mac: File > Import > Bank or Brokerage File (OFX, QFX).
 5. Import into a new account, or into an account whose online services are turned off. Quicken won't import a Web Connect file into an account that downloads from the bank directly.

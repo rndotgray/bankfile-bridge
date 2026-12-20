@@ -1,6 +1,8 @@
 # U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")
 
-**Short answer:** download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. The new file carries a different bank ID, which is the part Quicken is currently rejecting.
+Download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. The new file carries a different bank ID, which is the part Quicken is currently rejecting.
+
+We have not yet confirmed this import in our own copy of Quicken. If it fails for you, please open an issue with the exact Quicken message (no account numbers, please).
 
 ## What is happening
 
@@ -13,7 +15,7 @@ On the Quicken Community, Quicken staff marked the issue "ONGOING" on December 8
 ## Steps
 
 1. On the U.S. Bank website, download the same date range as **CSV** (spreadsheet) instead of Quicken/QFX.
-2. Open `bankfile-bridge-free.html` from this repository in Chrome or Edge and drop the CSV in.
+2. Download `bankfile-bridge-free.html` from this repository (open the file on GitHub and use **Download raw file**). Open the saved copy in Chrome or Edge and drop the CSV in.
 3. Check the **Preview**: the dates, the amounts and the number of transactions should match what U.S. Bank shows. Money out should be negative.
 4. Under **Make a file for**, choose **Quicken (.qfx)**.
 5. Open **Advanced (bank IDs)** and change **QuickBooks/Quicken bank ID (INTU.BID)** from 3000 to 10898. Then click **Download**.
@@ -30,12 +32,10 @@ Date,Description,Amount
 
 ## If it still doesn't import
 
-- **The same error again:** convert once more with the bank ID left at 3000, and import that file.
-- **"This account is already set up for online services":** Quicken won't take a Web Connect file into an account that downloads directly from the bank. Import into a new account, or turn off online services for that account first.
-- **Transactions appear twice:** each transaction gets the same ID every time you convert the same CSV, so Quicken skips ones it has already seen. If you edited the CSV between conversions, delete the duplicates in Quicken.
-- **Amounts have the wrong sign:** turn on **Flip signs** and download again.
-
-We have not yet confirmed this import in our own copy of Quicken. If it fails for you, please open an issue with the exact Quicken message (no account numbers, please).
+- If you get the same error again, convert once more with the bank ID left at 3000, and import that file.
+- If Quicken says "This account is already set up for online services", it won't take a Web Connect file into that account, because the account downloads directly from the bank. Import into a new account, or turn off online services for that account first.
+- If transactions appear twice: each transaction gets the same ID every time you convert the same CSV, so Quicken skips ones it has already seen. If you edited the CSV between conversions, delete the duplicates in Quicken.
+- If amounts have the wrong sign, turn on **Flip signs** and download again.
 
 ## Notes
 
