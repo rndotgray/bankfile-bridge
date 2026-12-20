@@ -26,12 +26,15 @@ We tested made-up statements, not real ones:
 - A UK-style statement with "Paid out" and "Paid in" columns and dates like "02 Jul 26".
 - A statement with one Amount column, "2,400.00 CR" and "86.40 DR", and a balance with "CR" after it.
 - Two Spanish-style statements with decimal commas ("2.400,00"): one with "Cargo" and "Abono" columns, one with a single signed "Importe" column.
+- A French-style statement with "Débit" and "Crédit" columns and an "Ancien solde" line, and a German-style one with "Soll" and "Haben".
+- A Mexican-style statement with "Retiros" and "Depósitos" columns and decimal points ("2,400.00").
+- A Brazilian-style statement with "Débito" and "Crédito", an Italian-style one with "Dare" and "Avere" and a "Saldo iniziale" line, and a Dutch-style one with "Af" and "Bij".
 
 All of them came out with the right signs and the right closing balance in the OFX file. We have not imported these files into a Xero organisation ourselves.
 
 ## What doesn't work yet
 
-- The PDF reader knows English column names and, from version 0.2.13, the Spanish "Fecha", "Concepto", "Cargo", "Abono", "Importe" and "Saldo". A statement with other headings, such as "Débit / Crédit" or "Soll / Haben", is refused with "Could not find a transaction table". If your bank also offers a CSV download, use that instead: you can pick the columns by hand under **Columns (change if something was read wrong)**.
+- The PDF reader knows English column names, the Spanish "Fecha", "Concepto", "Cargo", "Abono", "Importe" and "Saldo" (from version 0.2.13) and, from version 0.2.15, "Retiros", "Depósitos" and common Portuguese, German, French, Italian and Dutch ones ("Débito", "Crédito", "Soll", "Haben", "Betrag", "Libellé", "Débit", "Crédit", "Montant", "Solde", "Descrizione", "Dare", "Avere", "Importo", "Omschrijving", "Af", "Bij", "Bedrag"). A statement with other headings, such as the Polish "Obciążenia / Uznania", is refused with "Could not find a transaction table". If your bank also offers a CSV download, use that instead: you can pick the columns by hand under **Columns (change if something was read wrong)**.
 - A statement that marks money out only with a minus sign in a separate column has not been tested.
 
 If your statement doesn't convert correctly in the free version, please open an issue saying which country and which part went wrong (no account numbers or real amounts, please).

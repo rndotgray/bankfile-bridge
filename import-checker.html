@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank CSV import checker (QuickBooks Online and Xero)</title>
+<style>
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1b2430; background: #f6f7f9; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #555; margin: 0 0 16px; }
+  #drop { border: 2px dashed #8a99ad; border-radius: 8px; background: #fff; padding: 28px; text-align: center; cursor: pointer; }
+  #drop.over { background: #eef4ff; border-color: #2a5bd7; }
+  .hidden { display: none; }
+  .err { color: #a11; margin: 12px 0; }
+  .summary { margin: 16px 0; padding: 12px 14px; background: #fff; border-radius: 8px; border: 1px solid #dde2e8; }
+  .summary b { font-size: 18px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid #dde2e8; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #eef1f5; }
+  td.raw { font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; max-width: 280px; }
+  .tag { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 4px; background: #e6ebf2; margin-right: 4px; white-space: nowrap; }
+  .tag.unconfirmed { background: #fff1cc; }
+  .note { color: #555; font-size: 13px; }
+  label { margin-right: 14px; }
+  footer { margin-top: 28px; color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bank CSV import checker</h1>
+  <p class="sub">Finds the lines of a bank CSV that QuickBooks Online or Xero are likely to reject or misread, before you upload it. The file stays on your computer: this page blocks all network connections.</p>
+
+  <div id="drop">Drop a CSV file here, or click to choose one
+    <input type="file" id="file" accept=".csv,.txt,text/csv" class="hidden">
+  </div>
+  <p>
+    Check for:
+    <label><input type="checkbox" id="forQbo" checked> QuickBooks Online</label>
+    <label><input type="checkbox" id="forXero" checked> Xero</label>
+  </p>
+  <div id="error" class="err"></div>
+
+  <div id="result" class="hidden">
+    <div class="summary" id="summary"></div>
+    <table>
+      <thead><tr><th>Line</th><th>Problem</th><th>What to do</th><th>Affects</th><th>The line</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="note">Rules marked <span class="tag">Intuit help</span> come from Intuit's help article on CSV import errors, which is about QuickBooks Online only.
+      Rules marked <span class="tag unconfirmed">not confirmed</span> come from community posts and third-party guides; we have not confirmed them with Intuit or Xero.
+      A file with no problems listed can still be rejected for reasons this page doesn't know about.</p>
+  </div>
+
+  <footer>Bank CSV import checker, prototype <span id="ver"></span>. Made-up test files only so far.</footer>
+</main>
+
+<script>
+/* Import checker core: no DOM, so the tests can run it in Node */
+(function (root) {
+  'use strict';
+  const VERSION = '0.0.5';
+
+  function detectDelimiter(text) {
+    const lines = text.split(/\r?\n/).filter(l => l.trim()).slice(0, 30);
+    let best = ',', bestScore = -1;
+    for (const d of [',', ';', '\t', '|']) {
+      const counts = lines.map(l => splitLine(l, d).length);
+      const freq = {};
+      counts.forEach(c => { if (c > 1) freq[c] = (freq[c] || 0) + 1; });
+      const top = Math.max(0, ...Object.values(freq));
+      if (top > bestScore || (top === bestScore && d === ',')) { if (top > bestScore) { best = d; bestScore = top; } }
+    }
+    return best;
+  }
+
+  // the whole file into records: a cell in quotes may hold the delimiter and line breaks.
+  // Each record keeps the number of the line it starts on and its text as it is in the file.
+  function records(text, d) {
+    const out = [];
+    const lines = text.split(/\r?\n/);
+    if (lines.length && lines[lines.length - 1] === '') lines.pop();
+    for (let i = 0; i < lines.length; i++) {
+      let raw = lines[i];
+      const start = i + 1;
+      while ((raw.match(/"/g) || []).length % 2 === 1 && i + 1 < lines.length) raw += '\n' + lines[++i];
+      out.push({ line: start, raw, cells: splitLine(raw, d) });
+    }
+    return out;
+  }
+
+  // one record into cells; quotes may contain the delimiter and line breaks
+  function splitLine(line, d) {
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { out.push(cur); cur = ''; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  const WD = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\b/i;
+  const DATEISH = /^\s*(\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}|\d{1,2}[\s\-.\/][A-Za-zéû]{3,9}\.?[\s\-.\/,]*\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}|\d{8})\b/;
+  const MONEYISH = /^\s*[-−+(]?\s*[$£€¥₹]?\s*[-−]?\s*\d[\d,.'\s\u00a0\u202f]*\)?\s*(CR|DR|-)?\s*$/i;
+
+  const isDate = s => DATEISH.test(String(s));
+  const isMoney = s => MONEYISH.test(String(s)) && /\d/.test(String(s));
+  const shape = s => String(s).trim().replace(WD, '').replace(/\s+\d{1,2}:\d{2}(:\d{2})?\s*(am|pm)?/i, '').trim().replace(/\d/g, 'N').replace(/[A-Za-zéû]+/g, 'A');
+
+  const KW = {
+    balance: /^(balance|running bal\.?|running balance|saldo|kontostand|solde|残高)$/i,
+    debit: /^(debit|debits|withdrawals?|paid out|money out|belastung|soll|débit|cargo|cargos|debe|retiros?|d[ée]bito|sa[íi]da|dare|addebiti|uscite|af|charges?|debit amount)$/i,
+    credit: /^(credit|credits|deposits?|paid in|money in|gutschrift|haben|crédit|abono|abonos|haber|dep[óo]sitos?|cr[ée]dito|entrada|avere|accrediti|entrate|bij|credit amount)$/i,
+    amount: /^(amount|betrag|montant|importe|monto|valor|importo|bedrag|value|transaction amount|amount \([a-z]{3}\))$/i,
+    indicator: /^(dr ?\/ ?cr|cr ?\/ ?dr|debit\/credit|credit\/debit indicator|indicator|type|af ?\/? ?bij|bij ?\/? ?af)$/i,
+    date: /date|datum|fecha|^data$|buchungstag|valuta/i,
+  };
+
+  /**
+   * check(text, { qbo: true, xero: true, size: bytes }) → { delimiter, header, findings, rows, columns }
+   * findings: { line (1-based or null for the whole file), code, problem, fix, programs: ['QBO','Xero'], source: 'intuit'|'unconfirmed', raw }
+   */
+  function check(text, opts) {
+    opts = Object.assign({ qbo: true, xero: true, size: null }, opts || {});
+    const out = [];
+    const add = (line, code, problem, fix, programs, source, raw) => {
+      programs = programs.filter(p => (p === 'QBO' && opts.qbo) || (p === 'Xero' && opts.xero));
+      if (source === 'intuit' && !programs.includes('QBO')) source = 'unconfirmed'; // Intuit's help is about QuickBooks only
+      if (programs.length) out.push({ line, code, problem, fix, programs, source, raw: raw === undefined ? null : raw });
+    };
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    if (text.includes('\uFFFD')) add(null, 'encoding', 'The file has characters that could not be read (shown as �).', 'Save the file again as UTF-8 or as a Windows CSV, or download it from the bank again.', ['QBO', 'Xero'], 'unconfirmed');
+    if (opts.size && opts.size > 350 * 1024) add(null, 'size', `The file is ${(opts.size / 1024).toFixed(0)} KB. One regional version of Intuit's help gives 350 KB as the limit.`, 'Split the file by date range.', ['QBO'], 'intuit');
+
+    const d = detectDelimiter(text);
+    const recs = records(text, d);
+    const lines = recs.map(r => r.raw), cells = recs.map(r => r.cells), lineNo = recs.map(r => r.line);
+
+    // the header: the last non-empty line before the first line that starts a run of dated lines
+    let first = -1;
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i].some(isDate) && cells.slice(i, i + 3).filter(c => c.some(isDate)).length >= Math.min(2, cells.length - i)) { first = i; break; }
+    }
+    if (first < 0) return { delimiter: d, header: null, findings: [{ line: null, code: 'nodates', problem: 'No lines with dates were found, so this does not look like a bank statement CSV.', fix: 'Check that you downloaded the transactions as CSV (not a PDF or a summary).', programs: ['QBO', 'Xero'], source: 'unconfirmed', raw: null }], rows: 0, columns: [] };
+    let h = first - 1;
+    while (h >= 0 && !lines[h].trim()) h--;
+    const header = h >= 0 && !cells[h].some(isDate) ? cells[h].map(s => s.trim()) : null;
+    const above = header ? h : first;
+    for (let i = 0; i < above; i++) if (lines[i].trim()) add(lineNo[i], 'above', 'A line above the column headings. It is not a transaction.', 'Delete every line above the headings.', ['QBO', 'Xero'], 'intuit', lines[i]);
+
+    // which column is what
+    const body = [];
+    for (let i = (header ? h + 1 : first); i < cells.length; i++) body.push(i);
+    const width = header ? header.length : cells[first].length;
+    const col = { date: -1, desc: -1, amount: -1, debit: -1, credit: -1, balance: -1, indicator: -1 };
+    const dated = body.filter(i => cells[i].some(isDate));
+    const share = (k, f) => dated.filter(i => f(cells[i][k] || '')).length / Math.max(1, dated.length);
+    for (let k = 0; k < width; k++) {
+      const name = header ? header[k] : '';
+      if (col.date < 0 && (KW.date.test(name) || !header) && share(k, isDate) > 0.6) col.date = k;
+    }
+    if (col.date < 0) for (let k = 0; k < width; k++) if (share(k, isDate) > 0.6) { col.date = k; break; }
+    if (header) for (const kind of ['balance', 'debit', 'credit', 'amount', 'indicator']) { const k = header.findIndex(n => KW[kind].test(n)); if (k >= 0) col[kind] = k; }
+    if (col.amount < 0 && col.debit < 0 && col.credit < 0) {
+      for (let k = 0; k < width; k++) if (k !== col.date && k !== col.balance && share(k, isMoney) > 0.6) { col.amount = k; break; }
+    }
+    // description: the column with the longest average text that isn't a date or money
+    let bestLen = -1;
+    for (let k = 0; k < width; k++) {
+      if (Object.values(col).includes(k)) continue;
+      const len = dated.reduce((s, i) => s + String(cells[i][k] || '').replace(/[\d\s.,-]/g, '').length, 0);
+      if (len > bestLen) { bestLen = len; col.desc = k; }
+    }
+    const moneyCols = [col.amount, col.debit, col.credit].filter(k => k >= 0);
+
+    // layout
+    const layout = col.amount >= 0 ? 3 : (col.debit >= 0 && col.credit >= 0 ? 4 : 0);
+    if (width > layout && layout) add(null, 'columns', `The file has ${width} columns. QuickBooks Online takes 3 (Date, Description, Amount) or 4 (Date, Description, Credit, Debit).`, 'Delete the other columns (such as Balance or Reference), or map only those columns when you upload.', ['QBO'], 'intuit');
+    if (col.indicator >= 0 && col.amount >= 0) add(null, 'drcr', `Money in and money out are told apart by a separate column ("${header[col.indicator]}"), so every amount is positive.`, `Make money out negative in the Amount column and delete the "${header[col.indicator]}" column.`, ['QBO', 'Xero'], 'unconfirmed');
+    if (layout === 4) add(null, 'split', 'Money in and money out are in two columns.', 'For Xero, use one Amount column with money out as a negative number, or map both columns if Xero offers it. For QuickBooks Online, choose the 4-column layout when you upload.', ['Xero'], 'unconfirmed');
+
+    // date shapes: the most common one is "the format"; others are flagged
+    const shapes = {};
+    for (const i of dated) { const s = shape(cells[i][col.date] || ''); shapes[s] = (shapes[s] || 0) + 1; }
+    const mainShape = Object.keys(shapes).sort((a, b) => shapes[b] - shapes[a])[0];
+    // day/month order: can only be told when some day is above 12
+    const nums = dated.map(i => String(cells[i][col.date] || '').match(/^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-]\d{2,4}/)).filter(Boolean);
+    if (nums.length && !nums.some(m => +m[1] > 12 || +m[2] > 12)) add(null, 'ambiguous', 'Every date has a day of 12 or less, so the file doesn\'t show whether it is month/day or day/month.', 'When you upload, pick the date format your bank uses (MM/DD/YYYY in the US, DD/MM/YYYY in most other countries) and check the first dates in the preview.', ['QBO', 'Xero'], 'unconfirmed');
+    else if (nums.some(m => +m[1] > 12)) add(null, 'dayfirst', `The dates are day first (for example "${nums.find(m => +m[1] > 12)[0].trim()}").`, 'When you upload, pick DD/MM/YYYY. A US QuickBooks company that reads them as MM/DD/YYYY will reject or misdate them.', ['QBO', 'Xero'], 'unconfirmed');
+
+    let rows = 0;
+    for (const i of body) {
+      const raw = lines[i], c = cells[i], n = lineNo[i];
+      if (!raw.trim()) { add(n, 'blank', 'An empty line.', 'Delete it.', ['QBO'], 'intuit', raw); continue; }
+      const date = String(c[col.date] || '').trim();
+      if (!isDate(date)) {
+        const looksTotal = /total|summe|saldo|balance|closing|opening/i.test(raw);
+        add(n, looksTotal ? 'total' : 'nodate', looksTotal ? 'A total or balance line, not a transaction.' : 'No date in this line, so it can\'t be imported.', 'Delete it.', ['QBO', 'Xero'], 'intuit', raw);
+        continue;
+      }
+      rows++;
+      if (header && c.length !== header.length) add(n, 'width', `This line has ${c.length} cells; the headings have ${header.length}.`, 'Look for a comma in a description that isn\'t inside quotes.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      if (/\n/.test(raw)) add(n, 'multiline', `This transaction runs over ${raw.split('\n').length} lines, because a cell in quotes has a line break in it.`, 'Remove the line break inside the quotes so the transaction is on one line.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      if (WD.test(date)) add(n, 'weekday', `The date has a weekday in it: "${date}".`, 'Remove the weekday so only the date is left.', ['QBO', 'Xero'], 'intuit', raw);
+      else if (/\d{1,2}:\d{2}/.test(date)) add(n, 'time', `The date has a time in it: "${date}".`, 'Remove the time so only the date is left.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      if (shape(date) !== mainShape) add(n, 'format', `The date "${date}" is written differently from most dates in the file.`, 'Write every date the same way.', ['QBO', 'Xero'], 'intuit', raw);
+
+      const vals = moneyCols.map(k => String(c[k] || '').trim());
+      const filled = vals.filter(v => v !== '');
+      if (!filled.length) add(n, 'noamount', 'No amount in this line.', 'Fill in the amount or delete the line.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      for (const v of filled) {
+        if (!isMoney(v)) { add(n, 'badamount', `"${v}" is not a number.`, 'Write the amount as a plain number, such as -48.17.', ['QBO', 'Xero'], 'unconfirmed', raw); continue; }
+        if (/[$£€¥₹]/.test(v)) add(n, 'symbol', `The amount "${v}" has a currency symbol.`, 'Remove the symbol.', ['QBO', 'Xero'], 'intuit', raw);
+        const digits = v.replace(/[^\d,.'\s\u00a0\u202f]/g, '').trim(), dec = digits.match(/([.,])\d{1,2}$/);
+        const whole = dec ? digits.slice(0, -dec[0].length) : digits;
+        if (/\D/.test(whole.trim()))
+          add(n, 'thousands', `The amount "${v}" has a thousands separator.`, 'Remove it: 2150.00, not 2,150.00.', ['QBO', 'Xero'], 'intuit', raw);
+        if (dec && dec[1] === ',') add(n, 'decimalcomma', `The amount "${v}" uses a comma for decimals.`, 'Use a point for decimals: 84.20, not 84,20.', ['QBO', 'Xero'], 'unconfirmed', raw);
+        if (/^\s*\(.*\)\s*$/.test(v)) add(n, 'brackets', `The amount "${v}" uses brackets for money out.`, 'Use a minus sign: -48.17.', ['QBO', 'Xero'], 'intuit', raw);
+        if (/(CR|DR)\s*$/i.test(v)) add(n, 'crdr', `The amount "${v}" has CR or DR after it.`, 'Remove CR/DR and make money out negative.', ['QBO', 'Xero'], 'unconfirmed', raw);
+        if (/\d\s*-\s*$/.test(v)) add(n, 'trailingminus', `The amount "${v}" has the minus sign after the number.`, 'Put the minus sign in front: -1150.00.', ['QBO', 'Xero'], 'unconfirmed', raw);
+        if (/−/.test(v)) add(n, 'minus', `The amount "${v}" uses a typographic minus sign (−).`, 'Use the ordinary hyphen-minus: -72.15.', ['QBO', 'Xero'], 'unconfirmed', raw);
+        if (+v.replace(/[^\d]/g, '') === 0) add(n, 'zero', `The amount is zero ("${v}").`, 'Leave the amount blank or delete the line: QuickBooks Online rejects zero amounts.', ['QBO'], 'intuit', raw);
+      }
+      if (filled.length > 1 && (col.debit >= 0 && col.credit >= 0)) add(n, 'both', 'This line has both money in and money out.', 'Keep one of the two.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      const desc = String(c[col.desc] || '');
+      if (/[^\x20-\x7e\r\n]/.test(desc)) add(n, 'chars', `The description has characters outside plain English letters and digits ("${desc.replace(/[\x20-\x7e\r\n]/g, '').slice(0, 10)}").`, 'If the upload fails, try replacing them with plain letters.', ['QBO'], 'unconfirmed', raw);
+      if (!desc.trim() && col.desc >= 0) add(n, 'nodesc', 'The description is empty.', 'Add a short description.', ['QBO', 'Xero'], 'unconfirmed', raw);
+    }
+    out.sort((a, b) => (a.line || 0) - (b.line || 0));
+    return { delimiter: d, header, findings: out, rows, columns: col };
+  }
+
+  root.IC = { check, detectDelimiter, splitLine, records, version: VERSION };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('ver').textContent = IC.version;
+  let last = null;
+  const drop = $('drop');
+  drop.onclick = () => $('file').click();
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
+  $('file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); };
+  $('forQbo').onchange = $('forXero').onchange = () => last && show(last);
+
+  function load(f) {
+    $('error').textContent = '';
+    const r = new FileReader();
+    r.onload = () => {
+      if (r.result.includes('\uFFFD')) {
+        const r2 = new FileReader(); r2.onload = () => show({ name: f.name, text: r2.result, size: f.size }); r2.readAsText(f, 'windows-1252');
+      } else show({ name: f.name, text: r.result, size: f.size });
+    };
+    r.onerror = () => { $('error').textContent = 'Could not read the file.'; };
+    r.readAsText(f, 'utf-8');
+  }
+
+  function show(file) {
+    last = file;
+    const res = IC.check(file.text, { qbo: $('forQbo').checked, xero: $('forXero').checked, size: file.size });
+    const lineProblems = new Set(res.findings.filter(f => f.line).map(f => f.line)).size;
+    const whole = res.findings.filter(f => !f.line).length;
+    $('summary').innerHTML = `<b>${esc(file.name)}</b>: ${res.rows} transaction line(s). ` +
+      (res.findings.length ? `${lineProblems} line(s) with problems, ${whole} problem(s) with the whole file.` : 'No problems found.');
+    $('rows').innerHTML = res.findings.map(f => `<tr><td>${f.line || 'whole file'}</td><td>${esc(f.problem)}</td><td>${esc(f.fix)}</td>` +
+      `<td>${f.programs.map(p => `<span class="tag">${p === 'QBO' ? 'QuickBooks Online' : p}</span>`).join('')}<br>` +
+      `<span class="tag${f.source === 'intuit' ? '' : ' unconfirmed'}">${f.source === 'intuit' ? 'Intuit help' : 'not confirmed'}</span></td>` +
+      `<td class="raw">${f.raw === null ? '' : esc(f.raw)}</td></tr>`).join('');
+    $('result').classList.remove('hidden');
+  }
+})();
+</script>
+</body>
+</html>

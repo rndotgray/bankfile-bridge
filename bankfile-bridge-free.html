@@ -72,7 +72,7 @@
       <div><label for="currency">Currency</label>
         <select id="currency">
           <option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option>
-          <option>NZD</option><option>ZAR</option><option>SGD</option><option>HKD</option><option>INR</option><option>CHF</option><option>JPY</option>
+          <option>NZD</option><option>ZAR</option><option>SGD</option><option>HKD</option><option>INR</option><option>CHF</option><option>JPY</option><option>MXN</option><option>COP</option><option>CLP</option><option>ARS</option><option>PEN</option><option>BRL</option>
         </select></div>
       <div><label for="dateOrder">Dates in the file are</label>
         <select id="dateOrder">
@@ -86,10 +86,11 @@
     <details style="margin-top:12px"><summary>Columns (change if something was read wrong)</summary>
       <div class="grid" id="mapping" style="margin-top:10px"></div>
     </details>
-    <details style="margin-top:8px"><summary>Advanced (bank IDs)</summary>
+    <details style="margin-top:8px"><summary>Advanced (bank IDs and balances)</summary>
       <div class="grid" style="margin-top:10px">
         <div><label for="bankId">Routing / bank ID</label><input type="text" id="bankId" value="000000000"></div>
         <div><label for="intuBid">QuickBooks/Quicken bank ID (INTU.BID)</label><input type="text" id="intuBid" value="3000" list="bidList"><datalist id="bidList"><option value="3000">3000 (default, used by many converters)</option><option value="10898">10898 (Chase)</option></datalist></div>
+        <div><label for="openBal">Opening balance (optional)</label><input type="text" id="openBal" placeholder="to check the total"></div>
         <div><label for="endBal">Ending balance (optional)</label><input type="text" id="endBal" placeholder="from file if present"></div>
       </div>
       <p class="limit">Quicken and QuickBooks Desktop check INTU.BID against their list of banks that support Web Connect, so the ID does not have to be your own bank's. If you see "unable to verify the financial institution" or "bank not supported", convert again with 10898 or another bank that still supports Web Connect. Quicken also won't import a Web Connect file into an account that downloads from the bank directly: import into a new account, or turn off online services for that account first.</p>
@@ -236,14 +237,14 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   const KW = {
     postdate: ['posting date', 'post date', 'posted date', 'booking date', 'buchungstag', 'date posted', 'settlement date'],
     txdate: ['transaction date', 'trans. date', 'trans date', 'date', 'datum', 'fecha', 'data', 'value date', 'valuta', 'valutadatum', '日付', '取引日'],
-    desc: ['description', 'transaction description', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', '摘要', '内容', 'お取引内容'],
-    memo: ['memo', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info'],
-    amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)'],
-    debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', '出金', 'お引出し', '支払'],
-    credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', '入金', 'お預入れ', '預入'],
+    desc: ['description', 'transaction description', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', 'descripcion', 'detalle', 'histórico', 'historico', 'descrição', 'descricao', 'descrizione', 'causale', 'descrizione operazione', 'omschrijving', 'naam/omschrijving', 'naam', '摘要', '内容', 'お取引内容'],
+    memo: ['memo', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info', 'mededelingen'],
+    amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'monto', 'valor', 'importo', 'bedrag', 'bedrag (eur)', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)'],
+    debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', 'cargo', 'cargos', 'debe', 'retiro', 'retiros', 'débito', 'debito', 'saída', 'saida', 'dare', 'addebiti', 'uscite', 'af', '出金', 'お引出し', '支払'],
+    credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', 'abono', 'abonos', 'haber', 'depósito', 'depósitos', 'deposito', 'depositos', 'crédito', 'credito', 'entrada', 'avere', 'accrediti', 'entrate', 'bij', '入金', 'お預入れ', '預入'],
     balance: ['balance', 'running bal.', 'running balance', 'saldo', 'kontostand', 'solde', '残高'],
     checknum: ['check number', 'check #', 'check or slip #', 'cheque number', 'check no', 'chk #', 'num'],
-    indicator: ['dr/cr', 'cr/dr', 'debit/credit', 'credit/debit indicator', 'indicator'],
+    indicator: ['dr/cr', 'cr/dr', 'debit/credit', 'credit/debit indicator', 'indicator', 'af bij', 'af/bij', 'bij/af'],
     currency: ['currency', 'währung', 'waehrung', 'moneda', 'devise'],
   };
 
@@ -258,12 +259,12 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (i >= 0) return { kind, rank: i };
     }
     // looser contains-match for long headers
-    if (/date|datum|fecha/.test(c)) return { kind: /post|book/.test(c) ? 'postdate' : 'txdate', rank: 100 };
-    if (/descr|payee|merchant|narrat/.test(c)) return { kind: 'desc', rank: 100 };
+    if (/date|datum|fecha|^data\b/.test(c)) return { kind: /post|book/.test(c) ? 'postdate' : 'txdate', rank: 100 };
+    if (/descr|payee|merchant|narrat|concepto/.test(c)) return { kind: 'desc', rank: 100 };
     if (/balance|saldo/.test(c)) return { kind: 'balance', rank: 100 };
-    if (/withdraw|paid out|money out|debit/.test(c)) return { kind: 'debit', rank: 100 };
-    if (/deposit|paid in|money in|credit/.test(c)) return { kind: 'credit', rank: 100 };
-    if (/amount|betrag|importe|montant/.test(c)) return { kind: 'amount', rank: 100 };
+    if (/withdraw|paid out|money out|debit|^cargos?\b|^retiros?\b/.test(c)) return { kind: 'debit', rank: 100 };
+    if (/deposit|paid in|money in|credit|^abonos?\b|^dep[oó]sitos?\b/.test(c)) return { kind: 'credit', rank: 100 };
+    if (/amount|betrag|importe|montant|^monto\b|^importo\b|^bedrag\b/.test(c)) return { kind: 'amount', rank: 100 };
     return null;
   }
 
@@ -286,7 +287,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // ---------- Dates ----------
   const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
-    mär: 3, mrz: 3, mai: 5, okt: 10, dez: 12, ene: 1, abr: 4, ago: 8, set: 9, dic: 12 };
+    mär: 3, mrz: 3, mai: 5, okt: 10, dez: 12, ene: 1, abr: 4, ago: 8, set: 9, dic: 12, fev: 2, out: 10, // Portuguese: FEV OUT (and MAI DEZ above)
+    gen: 1, mag: 5, giu: 6, lug: 7, ott: 10, // Italian
+    mrt: 3, maar: 3, mei: 5, // Dutch (OKT above)
+    avr: 4, juin: 6, juil: 7, aou: 8, marz: 3 }; // French (accents dropped: FÉVR, AOÛT, DÉC), German MÄRZ
 
   function dateTokens(s) {
     s = String(s || '').trim().replace(/\s+\d{1,2}:\d{2}(:\d{2})?.*$/, ''); // drop time part
@@ -297,8 +301,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const m = s.match(/^(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})$/);
     if (m) return { kind: 'num', t: [m[1], m[2], m[3]] };
     // Spanish written out: "5 de enero de 2026"
-    s = s.replace(/^(\d{1,2})\s+de\s+([A-Za-z]{3,10})\.?\s+del?\s+(\d{4})$/i, '$1 $2 $3');
-    const n = s.match(/^(\d{1,2})[\s\-.\/]([A-Za-zäÄ]{3,10})\.?[\s\-.\/,]*(\d{2,4})$/);
+    s = s.replace(/^(\d{1,2})\s+de\s+([A-Za-zÀ-ÿ]{3,10})\.?\s+del?\s+(\d{4})$/i, '$1 $2 $3');
+    s = s.replace(/^(\d{1,2})\.\s+(?=[A-Za-zÀ-ÿ])/, '$1 ');
+    const n = s.match(/^(\d{1,2})[\s\-.\/]([A-Za-zÀ-ÿ]{3,10})\.?[\s\-.\/,]*(\d{2,4})$/);
     if (n) return { kind: 'dmonY', t: [n[1], n[2], n[3]] };
     const o = s.match(/^([A-Za-zäÄ]{3,10})\.?\s+(\d{1,2}),?\s+(\d{2,4})$/);
     if (o) return { kind: 'monDY', t: [o[2], o[1], o[3]] };
@@ -308,7 +313,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   }
 
   function fullYear(y) { y = +y; return y < 100 ? 2000 + y : y; }
-  function monthOf(name) { return MONTHS[name.toLowerCase().slice(0, 4)] || MONTHS[name.toLowerCase().slice(0, 3)] || 0; }
+  // first four letters, then three, with accents dropped ("févr" → "fevr" → fev, "août" → aou); MÄR is a key of its own
+  function monthOf(name) {
+    const l = name.toLowerCase(), a = l.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return MONTHS[l.slice(0, 3)] || MONTHS[a.slice(0, 4)] || MONTHS[a.slice(0, 3)] || 0;
+  }
 
   // Decide MDY vs DMY vs YMD for a column of date strings.
   function detectDateOrder(values, hint) {
@@ -461,7 +470,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const moneyVals = body.map(r => [r[map.amount], r[map.debit], r[map.credit]].filter(Boolean).join(' '));
     const decimalComma = options.decimalComma !== undefined ? options.decimalComma : detectDecimalComma(moneyVals);
     let hint = 'MDY';
-    if (decimalComma || ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'IEP'].includes(currencyHint)) hint = 'DMY';
+    // a date heading in Spanish, Portuguese, German, French or Italian means day first: those countries write the day first
+    const dateHead = a.header ? norm(a.header[dateIdx]) : '';
+    const dayFirstHead = /^(fecha|data|datum|valuta|buchung|wertstellung|date (d'|de l')?op|date valeur)/.test(dateHead);
+    if (decimalComma || dayFirstHead || ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'IEP', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL'].includes(currencyHint)) hint = 'DMY';
     const det = options.dateOrder === 'auto' ? detectDateOrder(dateVals, hint) : { order: options.dateOrder, ambiguous: false };
     if (det.ambiguous) warnings.push(`Dates are ambiguous (no day above 12). Read as ${det.order === 'DMY' ? 'day/month/year' : 'month/day/year'}; change this if wrong.`);
     const digits = minorDigitsFor(currencyHint);
@@ -490,7 +502,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (amt === null) { skipped.push({ line: lineNo, reason: 'no amount', raw: r.join(' | ').slice(0, 120) }); continue; }
       if (useIndicator) {
         const ind = norm(r[map.indicator]);
-        if (/^(dr|d|debit|debit transaction|withdrawal)$/.test(ind)) amt = -Math.abs(amt);
+        if (/^(dr|d|debit|debit transaction|withdrawal|af)$/.test(ind)) amt = -Math.abs(amt);
       }
       if (options.invertSign) amt = -amt;
       if (amt === 0) { skipped.push({ line: lineNo, reason: 'zero amount', raw: r.join(' | ').slice(0, 120) }); continue; }
@@ -535,13 +547,15 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     }
 
     const total = txns.reduce((s, t) => s + t.amount, 0);
+    const balanceCheck = checkBalance(txns, total, options, truncated, digits);
+    if (balanceCheck && balanceCheck.message) warnings.push(balanceCheck.message);
     const dates = txns.map(t => ymd(t.date)).sort();
     // When only part of the file was converted, the file must not claim the whole statement period:
     // DTEND and the balance date then follow the last converted transaction.
     const period = statementPeriod(options, rows.slice(0, Math.max(0, a.headerRow)), det.order, dates[0], dates[dates.length - 1]);
     if (truncated) period.end = dates[dates.length - 1];
     return {
-      transactions: txns, skipped, warnings,
+      transactions: txns, skipped, warnings, balanceCheck,
       meta: { delimiter: a.delim, header: a.header, mapping: map, dateOrder: det.order, decimalComma, digits,
         count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1], endingBalance: endBal,
         periodStart: period.start, periodEnd: period.end, truncated },
@@ -632,6 +646,46 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       meta: Object.assign({}, results[0].meta, { count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1],
         endingBalance: endBal, periodStart, periodEnd, truncated: false, files: names.length, repeated, similar }),
     };
+  }
+
+  /**
+   * Does opening balance + transactions = closing balance?
+   * 1. With a balance column: each row's balance must equal the row before it plus the amount, in file
+   *    order (oldest first) or reverse file order (newest first), whichever the file follows.
+   * 2. With an opening and an ending balance typed in by the user: opening + total = ending.
+   * Returns null when there is nothing to check.
+   */
+  function checkBalance(txns, total, options, truncated, digits) {
+    const f = n => fmtAmount(n, digits);
+    const out = { checked: [], mismatches: [], opening: null, closing: null, message: '' };
+    const withBal = txns.filter(t => t.balance !== null);
+    if (withBal.length >= 2 && withBal.length === txns.length) {
+      const run = list => { const bad = []; for (let i = 1; i < list.length; i++) { const want = list[i - 1].balance + list[i].amount; if (want !== list[i].balance) bad.push({ line: list[i].line, expected: want, got: list[i].balance, diff: list[i].balance - want }); } return bad; };
+      const fwd = run(txns), back = run(txns.slice().reverse());
+      const useBack = back.length < fwd.length;
+      const list = useBack ? txns.slice().reverse() : txns;
+      out.order = useBack ? 'newest first' : 'oldest first';
+      out.mismatches = useBack ? back : fwd;
+      out.opening = list[0].balance - list[0].amount;
+      out.closing = list[list.length - 1].balance;
+      out.checked.push('balance column');
+      if (out.mismatches.length) {
+        const shown = out.mismatches.slice(0, 3).map(x => `line ${x.line} shows ${f(x.got)}, expected ${f(x.expected)} (off by ${f(x.diff)})`);
+        out.message = `The balance column doesn't add up at ${out.mismatches.length} line(s): ${shown.join('; ')}${out.mismatches.length > 3 ? '; …' : ''}. ` +
+          'A transaction may be missing from the file, listed twice, or have the wrong sign. Check these lines against your statement before importing.';
+      }
+    }
+    const open = options.openingBalance, end = options.endingBalance;
+    if (open != null && end != null) {
+      out.checked.push('opening and ending balance');
+      if (truncated) out.message += (out.message ? ' ' : '') + 'The opening and ending balances you entered were not checked, because the free version converted only part of the file.';
+      else if (open + total !== end) {
+        out.mismatches.push({ line: null, expected: open + total, got: end, diff: end - (open + total) });
+        out.message += (out.message ? ' ' : '') + `Opening balance ${f(open)} plus these transactions (${f(total)}) makes ${f(open + total)}, but the ending balance is ${f(end)} (off by ${f(end - open - total)}). ` +
+          'Check that the file covers the whole statement period and that the signs are right.';
+      }
+    }
+    return out.checked.length ? out : null;
   }
 
   function ymd(d) { return `${d.y}${String(d.m).padStart(2, '0')}${String(d.d).padStart(2, '0')}`; }
@@ -762,7 +816,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.14' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.15' };
 });
 
 /*
@@ -778,17 +832,26 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
-    ene: 1, abr: 4, ago: 8, set: 9, dic: 12 }; // Spanish: ENE ABR AGO SET DIC (the rest match English)
+    ene: 1, abr: 4, ago: 8, set: 9, dic: 12, // Spanish: ENE ABR AGO SET DIC (the rest match English)
+    fev: 2, mai: 5, out: 10, dez: 12, // Portuguese: FEV MAI OUT DEZ
+    gen: 1, mag: 5, giu: 6, lug: 7, ott: 10, // Italian
+    mrt: 3, maar: 3, mei: 5, okt: 10, // Dutch
+    avr: 4, juin: 6, juil: 7, aou: 8, // French (accents dropped)
+    mär: 3, marz: 3, mrz: 3 }; // German
+  function mon(name) {
+    const l = name.toLowerCase(), a = l.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return MON[l.slice(0, 3)] || MON[a.slice(0, 4)] || MON[a.slice(0, 3)];
+  }
   const HEAD = [
-    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor))$/i],
+    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor)|buchungstag|buchungsdatum|valuta|wertstellung|date (d'|de l')?op[ée]ration|date valeur|data|data (operazione|valuta|contabile|movimento))$/i],
     ['checknum', /^(check ?no\.?|check number|check #|cheque no\.?|number)$/i],
-    ['desc', /^(description|details|transaction details|payment type and details|transaction|particulars|narrative|merchant|payee|transaction description|concepto|descripci[oó]n|movimiento)$/i],
-    ['debit', /^(withdrawals?|debits?|paid out|money out|payments? and other debits|charges|withdrawals? \/ debits|debit amount|cargos?)$/i],
-    ['credit', /^(deposits?|credits?|paid in|money in|deposits? and other credits|deposits? \/ credits|credit amount|abonos?)$/i],
-    ['amount', /^(amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\)|importe|importe \(eur\)|importe \(€\))$/i],
-    ['balance', /^(balance|running balance|daily balance|balance \(\$\)|saldo|saldo \(eur\)|saldo \(€\))$/i],
+    ['desc', /^(description|details|transaction details|payment type and details|transaction|particulars|narrative|merchant|payee|transaction description|concepto|descripci[oó]n|movimiento|verwendungszweck|buchungstext|beschreibung|libell[ée]|op[ée]rations?|nature de l'op[ée]ration|d[ée]tail|descrizione|descrizione operazione|causale|hist[óo]rico|descri[çc][ãa]o|omschrijving)$/i],
+    ['debit', /^(withdrawals?|debits?|paid out|money out|payments? and other debits|charges|withdrawals? \/ debits|debit amount|cargos?|retiros?|soll|belastung|d[ée]bit|dare|addebiti|uscite|d[ée]bito|af)$/i],
+    ['credit', /^(deposits?|credits?|paid in|money in|deposits? and other credits|deposits? \/ credits|credit amount|abonos?|dep[oó]sitos?|haben|gutschrift|cr[ée]dit|avere|accrediti|entrate|cr[ée]dito|bij)$/i],
+    ['amount', /^(amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\)|importe|importe \(eur\)|importe \(€\)|monto|betrag|betrag \(eur\)|montant|montant \(eur\)|importo|importo \(eur\)|valor|bedrag|bedrag \(eur\))$/i],
+    ['balance', /^(balance|running balance|daily balance|balance \(\$\)|saldo|saldo \(eur\)|saldo \(€\)|kontostand|solde)$/i],
   ];
-  const SKIP = /(balance (brought|carried) forward|beginning balance|ending balance|opening balance|closing balance|previous balance|new balance|^total|subtotal|continued|saldo (anterior|inicial|final)|suma y sigue)/i;
+  const SKIP = /(balance (brought|carried) forward|beginning balance|ending balance|opening balance|closing balance|previous balance|new balance|^total|subtotal|continued|saldo (anterior|inicial|final)|suma y sigue|(alter|neuer) kontostand|kontostand (am|vom)|übertrag|(ancien|nouveau) solde|solde (pr[ée]c[ée]dent|au|cr[ée]diteur|d[ée]biteur)|total des op[ée]rations|saldo (iniziale|finale|contabile)|saldo anteriore)/i;
   const MONEY = /^[-−(]?\s*[$£€]?\s*[-−]?\d{1,3}(?:[,.\s]\d{3})*(?:[.,]\d{2})\)?\s*(?:CR|DR|-)?$/i;
 
   function headKind(s) { s = String(s).trim().replace(/\s+/g, ' '); for (const [k, re] of HEAD) if (re.test(s)) return k; return null; }
@@ -851,7 +914,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       const merged = [];
       for (const it of l.items) {
         const p = merged[merged.length - 1];
-        if (p && it.x - (p.x + p.w) < 1.5 && !(MONEY.test(p.str.trim()) || MONEY.test(it.str.trim()))) { p.str += it.str; p.w = it.x + it.w - p.x; }
+        // two column headings can touch ("Buchungstag" right against "Verwendungszweck"): keep them apart
+        const twoHeads = p && headKind(p.str) && headKind(it.str) && !headKind(p.str + it.str);
+        // a whole date right against a description that starts with a digit ("07/05/2026" + "07/04 CARD"): keep them apart
+        const dateThenDigit = p && looksLikeDate(p.str.trim()) && /[\/.\-\s]\d{2,4}$/.test(p.str.trim()) && /^\d/.test(it.str);
+        if (p && !twoHeads && !dateThenDigit && it.x - (p.x + p.w) < 1.5 && !(MONEY.test(p.str.trim()) || MONEY.test(it.str.trim()))) { p.str += it.str; p.w = it.x + it.w - p.x; }
         else merged.push({ str: it.str, x: it.x, y: it.y, w: it.w });
       }
       l.items = merged;
@@ -905,7 +972,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // Returns ISO date or null. order: 'MDY' | 'DMY'
   function readDate(s, order, end) {
-    s = String(s).trim().replace(/^(\d{1,2})\s+de\s+([A-Za-z]{3,10})\.?\s+del?\s+(\d{4})$/i, '$1 $2 $3').replace(/^(\d{1,2})[-\/.]([A-Za-z]{3,10})\.?[-\/.](\d{2,4})$/, '$1 $2 $3');
+    s = String(s).trim().replace(/^(\d{1,2})\.\s+(?=[A-Za-zÀ-ÿ])/, '$1 ').replace(/^(\d{1,2})\s+de\s+([A-Za-zÀ-ÿ]{3,10})\.?\s+del?\s+(\d{4})$/i, '$1 $2 $3').replace(/^(\d{1,2})[-\/.]([A-Za-zÀ-ÿ]{3,10})\.?[-\/.](\d{2,4})$/, '$1 $2 $3');
     let m, y, mo, d;
     if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) {
@@ -914,8 +981,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       [mo, d] = order === 'DMY' ? [+m[2], +m[1]] : [+m[1], +m[2]];
       if (!end) return null;
       y = (mo > end.m || (mo === end.m && d > end.d)) ? end.y - 1 : end.y;
-    } else if ((m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,10})\.?(?:\s+(\d{2,4}))?$/))) {
-      d = +m[1]; mo = MON[m[2].slice(0, 3).toLowerCase()];
+    } else if ((m = s.match(/^(\d{1,2})\s+([A-Za-zÀ-ÿ]{3,10})\.?(?:\s+(\d{2,4}))?$/))) {
+      d = +m[1]; mo = mon(m[2]);
       if (m[3]) y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
       else { if (!end) return null; y = (mo > end.m || (mo === end.m && d > end.d)) ? end.y - 1 : end.y; }
     } else if ((m = s.match(/^([A-Za-z]{3,10})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/))) {
@@ -926,7 +993,37 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   }
 
-  function looksLikeDate(s) { return /^(\d{1,4}[\/.-]\d{1,2}([\/.-]\d{2,4})?|\d{1,2}[\s\/.-][A-Za-z]{3,10}\.?([\s\/.-]\d{2,4})?|\d{1,2}\s+de\s+[A-Za-z]{3,10}\s+del?\s+\d{4}|[A-Za-z]{3}\.?\s+\d{1,2}(,?\s+\d{4})?)$/i.test(String(s).trim()); }
+  // A date drawn close to the description can come as one piece ("02 Jul 2026 PAYROLL", "07/02/2026PAYROLL"):
+  // split the date off. Used only for pieces that start left of the Description column
+  // A whole month word: an abbreviation in MON or a full month name ("Main" or "Marketing" is not one)
+  const MONTH_WORDS = new Set(('january february march april may june july august september october november december sept ' +
+    'enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre de del ' +
+    'janeiro fevereiro marco maio junho julho setembro outubro novembro dezembro ' +
+    'janvier fevrier mars avril juin juillet aout septembre octobre novembre decembre janv fevr ' +
+    'januar februar marz april mai juni juli oktober dezember ' +
+    'gennaio febbraio aprile maggio giugno luglio settembre ottobre dicembre ' +
+    'januari februari maart mei augustus').split(' '));
+  function monthWord(w) {
+    const a = w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return a in MON || MONTH_WORDS.has(a);
+  }
+  function splitDate(it) {
+    const isDate = s => looksLikeDate(s) && !!readDate(s, 'MDY', { y: 2000, m: 12, d: 31 }) && (s.match(/[A-Za-zÀ-ÿ]+/g) || []).every(monthWord);
+    const s = it.str;
+    if (isDate(s)) return [it];
+    let cut = 0, m;
+    const re = /\s+|(?<=\d)(?=[A-Za-zÀ-ÿ])|(?<=^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}|^\d{4}-\d{2}-\d{2})(?=\d)/g;
+    while ((m = re.exec(s)) && m.index <= 25) {
+      if (!m[0].length) re.lastIndex++;
+      if (m.index && isDate(s.slice(0, m.index).trim()) && s.slice(m.index).trim()) cut = m.index;
+    }
+    if (!cut) return [it];
+    const head = s.slice(0, cut).trim(), rest = s.slice(cut).replace(/^\s+/, '');
+    const per = it.w / s.length, restX = it.x + per * (s.length - rest.length);
+    return [{ str: head, x: it.x, y: it.y, w: per * head.length }, { str: rest, x: restX, y: it.y, w: it.x + it.w - restX }];
+  }
+
+  function looksLikeDate(s) { return /^(\d{1,4}[\/.-]\d{1,2}([\/.-]\d{2,4})?|\d{1,2}\.?[\s\/.-][A-Za-zÀ-ÿ]{3,10}\.?([\s\/.-]\d{2,4})?|\d{1,2}\s+de\s+[A-Za-zÀ-ÿ]{3,10}\s+del?\s+\d{4}|[A-Za-z]{3}\.?\s+\d{1,2}(,?\s+\d{4})?)$/i.test(String(s).trim()); }
 
   function cleanMoney(s) {
     s = String(s).trim();
@@ -962,7 +1059,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (!dmy && !mdy) order = /\b(\d{1,2})\.(\d{1,2})\.\d{2,4}\b/.test(allLines.flat().map(l => l.text).join(' ')) ? 'DMY' : 'MDY';
     }
     const firstHeader = allLines.map(findHeader).find(Boolean);
-    if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with column names such as Date and Amount, Withdrawals and Deposits, Paid out and Paid in, or the Spanish Fecha, Cargo and Abono. Other column names are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
+    if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with column names such as Date and Amount, Withdrawals and Deposits, Paid out and Paid in, or some Spanish, Portuguese, German, French, Italian and Dutch names (Fecha, Cargo, Abono, Débito, Crédito, Soll, Haben, Débit, Crédit, Dare, Avere, Af, Bij). Other column names are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
     // period end from all text before the first table header on the page where it is found
     const headPageIdx = allLines.findIndex(ls => findHeader(ls));
     const preText = allLines.slice(0, headPageIdx + 1).map((ls, pi) => ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index).map(l => l.text).join(' ')).join(' ');
@@ -978,7 +1075,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       let prev = null, prevY = null; const lineH = 14;
       for (let i = i0; i < lines.length; i++) {
         const l = lines[i];
-        const its = l.items;
+        let its = l.items;
         const hdr = headerCols(l);
         if (hdr) { cols = hdr; prev = null; continue; }
         const dateCols = cols.filter(c => c.kind === 'date');
@@ -987,6 +1084,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const checkCol = cols.find(c => c.kind === 'checknum');
         const moneyCols = cols.filter(c => ['debit', 'credit', 'amount', 'balance'].includes(c.kind));
         const firstMoneyLeft = Math.min(...moneyCols.map(c => c.right)) - 60;
+        its = its.flatMap(it => it.x < (descCol ? descCol.left - 2 : firstMoneyLeft) ? splitDate(it) : [it]);
         const nearDateCol = it => dateCols.some(c => Math.abs(it.x - c.left) < 25);
         const dates = its.filter(it => looksLikeDate(it.str) && (nearDateCol(it) || it.x < (descCol ? descCol.left + 5 : firstMoneyLeft)));
         const money = its.filter(it => MONEY.test(it.str.trim()) && it.x + it.w > firstMoneyLeft);
@@ -1260,7 +1358,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); loadFiles([...e.dataTransfer.files]); };
   $('file').onchange = e => { loadFiles([...e.target.files]); };
   $('dateOrder').addEventListener('input', () => { if (pdfPages) { pdfToText(); buildMapping(); } });
-  ['format', 'acctType', 'acctId', 'currency', 'dateOrder', 'dateColumn', 'invert', 'bankId', 'intuBid', 'endBal']
+  ['format', 'acctType', 'acctId', 'currency', 'dateOrder', 'dateColumn', 'invert', 'bankId', 'intuBid', 'openBal', 'endBal']
     .forEach(id => $(id).addEventListener('input', run));
 
   function isPdf(f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; }
@@ -1291,13 +1389,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       $('error').textContent = 'Could not read this PDF: ' + (e && e.message || e);
     }
   }
+  // Read as UTF-8 first (a byte-order mark wins, so UTF-16 files with one are read right away).
+  // UTF-16 without a byte-order mark shows up as every other character being NUL; text that isn't UTF-8 as U+FFFD.
+  function otherEncoding(t) {
+    const head = t.slice(0, 400), nul = (head.match(/\u0000/g) || []).length;
+    if (nul > head.length / 5) return head.charCodeAt(0) === 0 ? 'utf-16be' : 'utf-16le';
+    return t.includes('\uFFFD') ? 'windows-1252' : null;
+  }
   function readText(f) {
     return new Promise((ok, bad) => {
       const r = new FileReader();
       r.onerror = () => bad(r.error);
       r.onload = () => {
-        if (!r.result.includes('\uFFFD')) return ok(r.result);
-        const r2 = new FileReader(); r2.onerror = () => bad(r2.error); r2.onload = () => ok(r2.result); r2.readAsText(f, 'windows-1252');
+        const enc = otherEncoding(r.result);
+        if (!enc) return ok(r.result);
+        const r2 = new FileReader(); r2.onerror = () => bad(r2.error); r2.onload = () => ok(r2.result); r2.readAsText(f, enc);
       };
       r.readAsText(f, 'utf-8');
     });
@@ -1333,8 +1439,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     pdfPages = null;
     const r = new FileReader();
     r.onload = () => {
-      let t = r.result;
-      if (t.includes('\uFFFD')) { const r2 = new FileReader(); r2.onload = () => start(r2.result, f); r2.readAsText(f, 'windows-1252'); return; }
+      const t = r.result, enc = otherEncoding(t);
+      if (enc) { const r2 = new FileReader(); r2.onload = () => start(r2.result, f); r2.readAsText(f, enc); return; }
       start(t, f);
     };
     r.readAsText(f, 'utf-8');
@@ -1370,6 +1476,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     }
     return { dateOrder: pdfPages ? 'YMD' : $('dateOrder').value, dateColumn: $('dateColumn').value, invertSign: $('invert').checked,
       currency: $('currency').value, maxRows: FREE_LIMIT, mapping,
+      openingBalance: typedBalance('openBal'), endingBalance: typedBalance('endBal'),
       periodStart: pdfPages && pdfPeriod ? pdfPeriod.start : null, periodEnd: pdfPages && pdfPeriod ? pdfPeriod.end : null };
   }
 
@@ -1379,10 +1486,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const first = head(batch[0]);
     const odd = batch.filter(b => head(b) !== first).map(b => b.name);
     if (odd.length) throw new Error(`${odd.join(', ')} ${odd.length > 1 ? 'have' : 'has'} different columns from ${batch[0].name}. Combine only statements downloaded the same way from the same account.`);
-    const o = options();
+    // each file checks its own balance column; the typed opening and ending balances are for the combined period
+    const o = Object.assign(options(), { openingBalance: null, endingBalance: null });
     const results = batch.map(b => { try { return BFB.convert(b.text, o); } catch (e) { throw new Error(`${b.name}: ${e.message}`); } });
     const merged = BFB.mergeResults(results, batch.map(b => b.name), { similar: true });
+    const typed = BFB.checkBalance(merged.transactions.map(t => Object.assign({}, t, { balance: null })), merged.meta.total,
+      { openingBalance: typedBalance('openBal'), endingBalance: typedBalance('endBal') }, false, merged.meta.digits);
+    if (typed && typed.message) merged.warnings.push(typed.message);
     return merged;
+  }
+
+  // a balance typed under Advanced, in minor units (cents), or null
+  function typedBalance(id) {
+    const v = $(id).value.trim();
+    if (!v) return null;
+    return BFB.parseAmount(v, false, BFB.minorDigitsFor($('currency').value));
   }
 
   function run() {

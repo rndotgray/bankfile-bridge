@@ -81,10 +81,10 @@ test('a PDF with column names the reader does not know (German) is refused with 
   try {
     const page = await browser.newPage();
     await page.goto('file://' + HTML);
-    await page.setInputFiles('#file', path.join(FIX, 'pdf', '09-de-soll-haben.pdf'));
+    await page.setInputFiles('#file', path.join(FIX, 'pdf', '16-pl-obciazenia-uznania.pdf'));
     await page.waitForFunction(() => document.querySelector('#error').textContent);
     const err = await page.textContent('#error');
-    assert.match(err, /Could not find a transaction table\. .*Fecha, Cargo and Abono\. Other column names are not recognized yet\..*CSV download/);
+    assert.match(err, /Could not find a transaction table\. .*Dare, Avere, Af, Bij\)\. Other column names are not recognized yet\..*CSV download/);
     assert.doesNotMatch(err, /scanned/i);
     assert.ok(await page.locator('#result').evaluate(e => e.classList.contains('hidden')));
   } finally { await browser.close(); }
