@@ -285,16 +285,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // ---------- Dates ----------
   const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
-    mär: 3, mrz: 3, mai: 5, okt: 10, dez: 12, ene: 1, abr: 4, ago: 8, dic: 12 };
+    mär: 3, mrz: 3, mai: 5, okt: 10, dez: 12, ene: 1, abr: 4, ago: 8, set: 9, dic: 12 };
 
   function dateTokens(s) {
     s = String(s || '').trim().replace(/\s+\d{1,2}:\d{2}(:\d{2})?.*$/, ''); // drop time part
+    // drop a weekday before or after the date: "11/20/2026 TUE", "Tue, 11/20/2026", "20/11/2026 (Tue)"
+    const WD = '(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\\.?';
+    s = s.replace(new RegExp('^' + WD + ',?\\s+', 'i'), '').replace(new RegExp('\\s+\\(?' + WD + '\\)?$', 'i'), '');
     if (/^\d{8}$/.test(s)) return { kind: 'ymd8', t: [s.slice(0, 4), s.slice(4, 6), s.slice(6, 8)] };
     const m = s.match(/^(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})$/);
     if (m) return { kind: 'num', t: [m[1], m[2], m[3]] };
-    const n = s.match(/^(\d{1,2})[\s\-.\/]([A-Za-zäÄ]{3,9})\.?[\s\-.\/,]*(\d{2,4})$/);
+    // Spanish written out: "5 de enero de 2026"
+    s = s.replace(/^(\d{1,2})\s+de\s+([A-Za-z]{3,10})\.?\s+del?\s+(\d{4})$/i, '$1 $2 $3');
+    const n = s.match(/^(\d{1,2})[\s\-.\/]([A-Za-zäÄ]{3,10})\.?[\s\-.\/,]*(\d{2,4})$/);
     if (n) return { kind: 'dmonY', t: [n[1], n[2], n[3]] };
-    const o = s.match(/^([A-Za-zäÄ]{3,9})\.?\s+(\d{1,2}),?\s+(\d{2,4})$/);
+    const o = s.match(/^([A-Za-zäÄ]{3,10})\.?\s+(\d{1,2}),?\s+(\d{2,4})$/);
     if (o) return { kind: 'monDY', t: [o[2], o[1], o[3]] };
     const j = s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日$/);
     if (j) return { kind: 'num', t: [j[1], j[2], j[3]] };
@@ -670,7 +675,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.9' };
+  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.10' };
 });
 
 /*
@@ -685,7 +690,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   else root.BFBPDF = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+    ene: 1, abr: 4, ago: 8, set: 9, dic: 12 }; // Spanish: ENE ABR AGO SET DIC (the rest match English)
   const HEAD = [
     ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha)$/i],
     ['checknum', /^(check ?no\.?|check number|check #|cheque no\.?|number)$/i],
@@ -812,7 +818,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // Returns ISO date or null. order: 'MDY' | 'DMY'
   function readDate(s, order, end) {
-    s = String(s).trim();
+    s = String(s).trim().replace(/^(\d{1,2})\s+de\s+([A-Za-z]{3,10})\.?\s+del?\s+(\d{4})$/i, '$1 $2 $3').replace(/^(\d{1,2})[-\/.]([A-Za-z]{3,10})\.?[-\/.](\d{2,4})$/, '$1 $2 $3');
     let m, y, mo, d;
     if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) {
@@ -821,11 +827,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       [mo, d] = order === 'DMY' ? [+m[2], +m[1]] : [+m[1], +m[2]];
       if (!end) return null;
       y = (mo > end.m || (mo === end.m && d > end.d)) ? end.y - 1 : end.y;
-    } else if ((m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\.?(?:\s+(\d{2,4}))?$/))) {
+    } else if ((m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,10})\.?(?:\s+(\d{2,4}))?$/))) {
       d = +m[1]; mo = MON[m[2].slice(0, 3).toLowerCase()];
       if (m[3]) y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
       else { if (!end) return null; y = (mo > end.m || (mo === end.m && d > end.d)) ? end.y - 1 : end.y; }
-    } else if ((m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/))) {
+    } else if ((m = s.match(/^([A-Za-z]{3,10})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/))) {
       mo = MON[m[1].slice(0, 3).toLowerCase()]; d = +m[2];
       if (m[3]) y = +m[3]; else { if (!end) return null; y = (mo > end.m || (mo === end.m && d > end.d)) ? end.y - 1 : end.y; }
     } else return null;
@@ -833,7 +839,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   }
 
-  function looksLikeDate(s) { return /^(\d{1,4}[\/.-]\d{1,2}([\/.-]\d{2,4})?|\d{1,2}\s+[A-Za-z]{3,9}\.?(\s+\d{2,4})?|[A-Za-z]{3}\.?\s+\d{1,2}(,?\s+\d{4})?)$/.test(String(s).trim()); }
+  function looksLikeDate(s) { return /^(\d{1,4}[\/.-]\d{1,2}([\/.-]\d{2,4})?|\d{1,2}[\s\/.-][A-Za-z]{3,10}\.?([\s\/.-]\d{2,4})?|\d{1,2}\s+de\s+[A-Za-z]{3,10}\s+del?\s+\d{4}|[A-Za-z]{3}\.?\s+\d{1,2}(,?\s+\d{4})?)$/i.test(String(s).trim()); }
 
   function cleanMoney(s) {
     s = String(s).trim();
