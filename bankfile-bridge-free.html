@@ -50,6 +50,7 @@
       <input type="file" id="file" accept=".csv,.txt,.pdf,text/csv,application/pdf" class="hidden">
     </div>
     <div id="fileInfo" class="limit" style="margin-top:8px"></div>
+    <div id="batchNote" class="limit"></div>
   </div>
 
   <div class="card hidden" id="settings">
@@ -547,6 +548,42 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     };
   }
 
+  /**
+   * Combine the results of several statements of the same account into one (full version).
+   * A transaction found in more than one file (overlapping date ranges) is kept once: its FITID is
+   * the same in both files. Identical transactions inside one file stay separate, as in convert().
+   */
+  function mergeResults(results, names) {
+    if (!results.length) throw new Error('No files to combine.');
+    const digits = results[0].meta.digits;
+    results.forEach((r, i) => { if (r.meta.digits !== digits) throw new Error(`${names[i]} uses a different number of decimal places from ${names[0]}.`); });
+    const byId = new Map();
+    let repeated = 0;
+    results.forEach((r, i) => {
+      for (const t of r.transactions) {
+        if (byId.has(t.fitid)) { repeated++; continue; }
+        byId.set(t.fitid, Object.assign({}, t, { source: names[i] }));
+      }
+    });
+    const txns = [...byId.values()].map((t, k) => [t, k]).sort((a, b) => ymd(a[0].date).localeCompare(ymd(b[0].date)) || a[1] - b[1]).map(x => x[0]);
+    const warnings = [];
+    results.forEach((r, i) => { for (const w of r.warnings) warnings.push(`${names[i]}: ${w}`); });
+    if (repeated) warnings.push(`${repeated} transaction(s) appeared in more than one file and were included once.`);
+    const total = txns.reduce((x, t) => x + t.amount, 0);
+    const dates = txns.map(t => ymd(t.date)).sort();
+    const pick = (f, cmp) => results.map(r => r.meta[f]).filter(Boolean).sort(cmp)[0];
+    const periodStart = pick('periodStart', (a, b) => a.localeCompare(b)), periodEnd = pick('periodEnd', (a, b) => b.localeCompare(a));
+    // ending balance: from the file that reaches furthest, if it has one
+    const latest = results.slice().sort((a, b) => b.meta.end.localeCompare(a.meta.end))[0];
+    const endBal = latest.meta.end === dates[dates.length - 1] ? latest.meta.endingBalance : null;
+    const skipped = results.flatMap((r, i) => r.skipped.map(x => Object.assign({}, x, { file: names[i] })));
+    return {
+      transactions: txns, skipped, warnings,
+      meta: Object.assign({}, results[0].meta, { count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1],
+        endingBalance: endBal, periodStart, periodEnd, truncated: false, files: names.length, repeated }),
+    };
+  }
+
   function ymd(d) { return `${d.y}${String(d.m).padStart(2, '0')}${String(d.d).padStart(2, '0')}`; }
 
   // Statement period: from options (e.g. a PDF header) or from summary lines above the CSV header,
@@ -675,7 +712,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.10' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.11' };
 });
 
 /*
@@ -1161,15 +1198,17 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   let text = null, fileName = 'statement', last = null, analysis = null, pdfPages = null, pdfInfo = '', pdfPeriod = null, pdfOrder = null, pdfBalance = null, pdfNotes = [];
   const KINDS = [['date', 'Date'], ['desc', 'Description'], ['amount', 'Amount (signed)'], ['debit', 'Money out'], ['credit', 'Money in'], ['memo', 'Memo'], ['checknum', 'Check number'], ['balance', 'Balance']];
   let userMap = {};
+  let batch = null; // full version: several CSV files of one account, converted into one file
   $('ver').textContent = BFB.version;
   if (FREE_LIMIT) $('limitNote').textContent = `Free version: converts the first ${FREE_LIMIT} transactions of each file so you can check the result in your software.`;
+  if (!FREE_LIMIT) { $('file').multiple = true; $('limitNote').textContent = 'You can also drop several CSV statements of the same account to combine them into one file.'; }
 
   const drop = $('drop');
   drop.onclick = () => $('file').click();
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
-  $('file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); };
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); loadFiles([...e.dataTransfer.files]); };
+  $('file').onchange = e => { loadFiles([...e.target.files]); };
   $('dateOrder').addEventListener('input', () => { if (pdfPages) { pdfToText(); buildMapping(); } });
   ['format', 'acctType', 'acctId', 'currency', 'dateOrder', 'dateColumn', 'invert', 'bankId', 'intuBid', 'endBal']
     .forEach(id => $(id).addEventListener('input', run));
@@ -1202,7 +1241,41 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       $('error').textContent = 'Could not read this PDF: ' + (e && e.message || e);
     }
   }
+  function readText(f) {
+    return new Promise((ok, bad) => {
+      const r = new FileReader();
+      r.onerror = () => bad(r.error);
+      r.onload = () => {
+        if (!r.result.includes('\uFFFD')) return ok(r.result);
+        const r2 = new FileReader(); r2.onerror = () => bad(r2.error); r2.onload = () => ok(r2.result); r2.readAsText(f, 'windows-1252');
+      };
+      r.readAsText(f, 'utf-8');
+    });
+  }
+  function loadFiles(files) {
+    if (!files.length) return;
+    $('batchNote').textContent = '';
+    if (files.length === 1) { load(files[0]); return; }
+    if (FREE_LIMIT) { load(files[0]); $('batchNote').textContent = `Free version: converts one file at a time, so only ${files[0].name} was read.`; return; }
+    loadBatch(files);
+  }
+  async function loadBatch(files) {
+    $('error').textContent = '';
+    const pdfs = files.filter(isPdf);
+    if (pdfs.length) { $('error').innerHTML = `<div class="err">Several files at once works with CSV files only. Convert ${esc(pdfs.map(f => f.name).join(', '))} one at a time.</div>`; return; }
+    try {
+      const texts = await Promise.all(files.map(readText));
+      batch = files.map((f, i) => ({ name: f.name, text: texts[i], size: f.size }));
+    } catch (e) { batch = null; $('error').textContent = 'Could not read the files: ' + (e && e.message || e); return; }
+    pdfPages = null; userMap = {};
+    fileName = 'combined-' + (files[0].name.replace(/\.[^.]+$/, '') || 'statement');
+    if (files.some(f => /(card|credit|amex|discover|visa|mastercard)/i.test(f.name))) $('acctType').value = 'CREDITCARD';
+    text = batch[0].text;
+    $('fileInfo').textContent = `${batch.length} files: ` + batch.map(b => `${b.name} (${(b.size / 1024).toFixed(1)} KB)`).join(', ');
+    buildMapping(); run();
+  }
   function load(f) {
+    batch = null;
     fileName = f.name.replace(/\.[^.]+$/, '') || 'statement';
     $('error').textContent = '';
     if (/(card|credit|amex|discover|visa|mastercard)/i.test(f.name)) $('acctType').value = 'CREDITCARD';
@@ -1250,16 +1323,29 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       periodStart: pdfPages && pdfPeriod ? pdfPeriod.start : null, periodEnd: pdfPages && pdfPeriod ? pdfPeriod.end : null };
   }
 
+  // every file must have the same columns as the first: the column choices apply to all of them
+  function convertBatch() {
+    const head = b => { const a = BFB.analyze(b.text, {}); return a.header ? a.header.join('|').toLowerCase() : ''; };
+    const first = head(batch[0]);
+    const odd = batch.filter(b => head(b) !== first).map(b => b.name);
+    if (odd.length) throw new Error(`${odd.join(', ')} ${odd.length > 1 ? 'have' : 'has'} different columns from ${batch[0].name}. Combine only statements downloaded the same way from the same account.`);
+    const o = options();
+    const results = batch.map(b => { try { return BFB.convert(b.text, o); } catch (e) { throw new Error(`${b.name}: ${e.message}`); } });
+    const merged = BFB.mergeResults(results, batch.map(b => b.name));
+    return merged;
+  }
+
   function run() {
     if (!text) return;
     $('error').innerHTML = '';
-    try { last = BFB.convert(text, options()); }
+    try { last = batch ? convertBatch() : BFB.convert(text, options()); }
     catch (e) { last = null; $('result').classList.add('hidden'); $('error').innerHTML = `<div class="err">${esc(e.message)} Open "Columns" above to pick them by hand.</div>`; return; }
     const m = last.meta, cur = $('currency').value;
     $('stats').innerHTML = `<div>Transactions<b>${m.count}</b></div><div>Net total<b>${m.totalText} ${cur}</b></div>
       <div>From<b>${fmtD(m.start)}</b></div><div>To<b>${fmtD(m.end)}</b></div>` +
       (m.periodStart !== m.start || m.periodEnd !== m.end ? (m.truncated ? `<div>Converted period (first ${m.count} transactions)<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>` : `<div>Statement period<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>`) : '') + `` +
       (m.endingBalance !== null ? `<div>Ending balance<b>${BFB.fmtAmount(m.endingBalance, m.digits)}</b></div>` : '');
+    if (m.files) $('stats').insertAdjacentHTML('afterbegin', `<div>Files combined<b>${m.files}</b></div>`);
     const notes = last.warnings.slice();
     if (pdfPages) {
       // In a PDF, a repeated line can be the same text placed twice (for example hidden text): name the lines
@@ -1290,7 +1376,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     $('preview').innerHTML = `<tr><th>Date</th><th>Description</th><th class="num">Amount</th></tr>${rows.join('')}` +
       (last.transactions.length > 20 ? `<tr><td colspan="3" class="limit">…and ${last.transactions.length - 20} more</td></tr>` : '');
     $('skippedSum').textContent = `${last.skipped.length} line(s) skipped`;
-    $('skipped').innerHTML = last.skipped.map(s => `<tr><td>line ${s.line}</td><td>${esc(s.reason)}</td><td>${esc(s.raw)}</td></tr>`).join('');
+    $('skipped').innerHTML = last.skipped.map(s => `<tr><td>${s.file ? esc(s.file) + ', ' : ''}line ${s.line}</td><td>${esc(s.reason)}</td><td>${esc(s.raw)}</td></tr>`).join('');
     $('skippedBox').classList.toggle('hidden', !last.skipped.length);
     $('dlName').textContent = outName();
     $('result').classList.remove('hidden');

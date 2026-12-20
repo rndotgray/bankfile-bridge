@@ -13,6 +13,7 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 | Transactions per file | 10 | Unlimited |
 | PDF and CSV input | Yes | Yes |
 | QBO, QFX, OFX, QuickBooks Online CSV | Yes | Yes |
+| Combine several CSV statements of one account into one file | No (one file at a time) | Yes |
 | Updates | This repository | 1 year of free updates |
 
 The free version lets you check that your own statement converts correctly before you buy.
