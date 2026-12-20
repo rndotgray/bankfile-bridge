@@ -45,6 +45,12 @@ Download `bankfile-bridge-free.html` from this repository. `SHA256SUMS.txt` list
 
 Download the CSV (or text PDF) from your bank instead and convert it here. Step-by-step instructions for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
 
+## Guides
+
+- [U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")](docs/us-bank-qfx-unable-to-verify.md)
+- [QuickBooks Online won't accept your bank CSV: make a clean 3-column file](docs/quickbooks-online-csv-columns.md)
+- [Your bank only gives PDF statements: get them into Quicken, QuickBooks or Xero](docs/pdf-only-bank-statement.md)
+
 ## Limits
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
