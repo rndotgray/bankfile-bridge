@@ -817,7 +817,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.22' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.23' };
 });
 
 /*
@@ -845,7 +845,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   }
   const DAY_FIRST_CURRENCIES = ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'];
   const HEAD = [
-    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor)|buchungstag|buchungsdatum|valuta|wertstellung|date (d'|de l')?op[ée]ration|date valeur|data|data (operazione|valuta|contabile|movimento)|data (operacji|ksi[eę]gowania|transakcji|waluty))$/i],
+    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|booking date|book date|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor)|buchungstag|buchungsdatum|valuta|wertstellung|date (d'|de l')?op[ée]ration|date valeur|data|data (operazione|valuta|contabile|movimento)|data (operacji|ksi[eę]gowania|transakcji|waluty))$/i],
     ['checknum', /^(check|check ?no\.?|check number|check #|cheque no\.?|number)$/i],
     ['type', /^(type|dr\/cr|cr\/dr|d\/c|c\/d|debit\/credit|credit\/debit)$/i],
     // an amount in another currency ("Original amount" next to "Posted USD"): never used as the amount
@@ -954,11 +954,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const run = its.slice(i, i + n);
         const close = run.every((it, k) => !k || it.x - (run[k - 1].x + run[k - 1].w) < 2.5 * Math.max(3, run[k - 1].w / Math.max(1, run[k - 1].str.length)));
         const k = close && headKind(run.map(it => it.str.trim()).join(' '));
-        if (k) best = { kind: k, left: run[0].x, right: run[n - 1].x + run[n - 1].w, n };
+        if (k) best = { kind: k, left: run[0].x, right: run[n - 1].x + run[n - 1].w, n, text: run.map(it => it.str.trim()).join(' ') };
       }
       if (best) { cols.push(best); i += best.n - 1; continue; }
       const k = headKind(its[i].str);
-      if (k) cols.push({ kind: k, left: its[i].x, right: its[i].x + its[i].w });
+      if (k) cols.push({ kind: k, left: its[i].x, right: its[i].x + its[i].w, text: its[i].str.trim() });
     }
     const kinds = cols.map(c => c.kind);
     return kinds.includes('date') && (kinds.includes('amount') || kinds.includes('debit') || kinds.includes('credit')) ? cols : null;
@@ -1144,7 +1144,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       // One line (or one half of a line in a side-by-side table) of the transaction table
       const readLine = (its, cols, text, y, half) => {
         const dateCols = cols.filter(c => c.kind === 'date');
-        const useDate = opts.dateColumn === 'transaction' ? dateCols[0] : dateCols[dateCols.length - 1];
+        // a column named as the posting or booking date is the posted date wherever it is ("Booking Date | Value Date");
+        // otherwise the posted date is the last date column ("Trans Date | Post Date")
+        const postCol = dateCols.length > 1 ? dateCols.find(c => /post|book|buchung|ksi[eę]g|contabil/i.test(c.text || '')) : null;
+        const useDate = postCol ? (opts.dateColumn === 'transaction' ? dateCols.find(c => c !== postCol) : postCol)
+          : opts.dateColumn === 'transaction' ? dateCols[0] : dateCols[dateCols.length - 1];
         const descCol = cols.find(c => c.kind === 'desc');
         const checkCol = cols.find(c => c.kind === 'checknum');
         const moneyCols = cols.filter(c => ['debit', 'credit', 'amount', 'balance'].includes(c.kind));
