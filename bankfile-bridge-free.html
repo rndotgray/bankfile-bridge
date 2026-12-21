@@ -817,7 +817,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.20' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.21' };
 });
 
 /*
@@ -848,10 +848,13 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor)|buchungstag|buchungsdatum|valuta|wertstellung|date (d'|de l')?op[ée]ration|date valeur|data|data (operazione|valuta|contabile|movimento)|data (operacji|ksi[eę]gowania|transakcji|waluty))$/i],
     ['checknum', /^(check|check ?no\.?|check number|check #|cheque no\.?|number)$/i],
     ['type', /^(type|dr\/cr|cr\/dr|d\/c|c\/d|debit\/credit|credit\/debit)$/i],
+    // an amount in another currency ("Original amount" next to "Posted USD"): never used as the amount
+    ['foreign', /^(original amount|orig\.? amount|original currency amount|amount in original currency|foreign amount|foreign currency amount|local amount|transaction currency amount)$/i],
+    ['ccy', /^(ccy|currency|curr\.?|original currency)$/i],
     ['desc', /^(description|details|transaction details|payment type and details|transaction|particulars|narrative|merchant|payee|transaction description|concepto|descripci[oó]n|movimiento|verwendungszweck|buchungstext|beschreibung|libell[ée]|op[ée]rations?|nature de l'op[ée]ration|d[ée]tail|descrizione|descrizione operazione|causale|hist[óo]rico|descri[çc][ãa]o|omschrijving|opis|opis operacji|opis transakcji|tytu[łl])$/i],
     ['debit', /^(withdrawals?|debits?|paid out|money out|payments? and other debits|charges|withdrawals? \/ debits|debit amount|cargos?|retiros?|soll|belastung|d[ée]bit|dare|addebiti|uscite|d[ée]bito|af|obci[aą][zż]eni[ae])$/i],
     ['credit', /^(deposits?|credits?|paid in|money in|deposits? and other credits|deposits? \/ credits|credit amount|abonos?|dep[oó]sitos?|haben|gutschrift|cr[ée]dit|avere|accrediti|entrate|cr[ée]dito|bij|uznani[ae])$/i],
-    ['amount', /^(amount|signed amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\)|importe|importe \(eur\)|importe \(€\)|monto|betrag|betrag \(eur\)|montant|montant \(eur\)|importo|importo \(eur\)|valor|bedrag|bedrag \(eur\)|kwota|kwota \(pln\))$/i],
+    ['amount', /^(amount|signed amount|posted (usd|eur|gbp|cad|aud)|posted amount|posted amount \((usd|eur|gbp|cad|aud)\)|(usd|eur|gbp|cad|aud) amount|amount (usd|eur|gbp|cad|aud)|billed amount|billing amount|settled amount|settlement amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\)|importe|importe \(eur\)|importe \(€\)|monto|betrag|betrag \(eur\)|montant|montant \(eur\)|importo|importo \(eur\)|valor|bedrag|bedrag \(eur\)|kwota|kwota \(pln\))$/i],
     ['balance', /^(balance|running balance|daily balance|balance \(\$\)|saldo|saldo \(eur\)|saldo \(€\)|kontostand|solde|saldo po operacji|saldo \(pln\))$/i],
   ];
   const SKIP = /(balance (brought|carried) forward|beginning balance|ending balance|opening balance|closing balance|previous balance|new balance|^total|subtotal|continued|saldo (anterior|inicial|final)|suma y sigue|(alter|neuer) kontostand|kontostand (am|vom)|übertrag|(ancien|nouveau) solde|solde (pr[ée]c[ée]dent|au|cr[ée]diteur|d[ée]biteur)|total des op[ée]rations|saldo (iniziale|finale|contabile)|saldo anteriore|saldo (pocz[aą]tkowe|ko[nń]cowe|otwarcia|zamkni[eę]cia))/i;
@@ -942,8 +945,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // Header row: needs a date column and at least one money column
   function headerCols(line) {
-    const cols = [];
-    for (const it of line.items) { const k = headKind(it.str); if (k) cols.push({ kind: k, left: it.x, right: it.x + it.w }); }
+    const cols = [], its = line.items;
+    for (let i = 0; i < its.length; i++) {
+      // the longest run of up to 3 pieces, one word space apart, that is a known column name
+      let best = null;
+      for (let n = 3; n >= 2 && !best; n--) {
+        if (i + n > its.length) continue;
+        const run = its.slice(i, i + n);
+        const close = run.every((it, k) => !k || it.x - (run[k - 1].x + run[k - 1].w) < 2.5 * Math.max(3, run[k - 1].w / Math.max(1, run[k - 1].str.length)));
+        const k = close && headKind(run.map(it => it.str.trim()).join(' '));
+        if (k) best = { kind: k, left: run[0].x, right: run[n - 1].x + run[n - 1].w, n };
+      }
+      if (best) { cols.push(best); i += best.n - 1; continue; }
+      const k = headKind(its[i].str);
+      if (k) cols.push({ kind: k, left: its[i].x, right: its[i].x + its[i].w });
+    }
     const kinds = cols.map(c => c.kind);
     return kinds.includes('date') && (kinds.includes('amount') || kinds.includes('debit') || kinds.includes('credit')) ? cols : null;
   }
@@ -1134,6 +1150,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const firstMoneyLeft = Math.min(...moneyCols.map(c => c.right)) - 60;
         its = its.flatMap(it => it.x < (descCol ? descCol.left - 2 : firstMoneyLeft) ? splitDate(it) : [it]);
         const nearDateCol = it => dateCols.some(c => Math.abs(it.x - c.left) < 25);
+        const otherCols = cols.filter(c => c.kind === 'foreign' || c.kind === 'ccy');
+        const inOther = it => otherCols.some(c => (c.kind === 'foreign' ? Math.abs(it.x + it.w - c.right) < 20 : Math.abs(it.x - c.left) < 15) ||
+          (it.x >= c.left - 5 && it.x + it.w <= c.right + 5));
+        if (otherCols.length) its = its.filter(it => !inOther(it));
         const dates = its.filter(it => looksLikeDate(it.str) && (nearDateCol(it) || it.x < (descCol ? descCol.left + 5 : firstMoneyLeft)));
         const money = its.filter(it => MONEY.test(it.str.trim()) && it.x + it.w > firstMoneyLeft);
         const chk = checkCol ? its.find(it => /^\d{1,8}\*?$/.test(it.str.trim()) && Math.abs(it.x - checkCol.left) < 25 && !dates.includes(it)) : null;
@@ -1216,6 +1236,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       .concat(rows.map(r => hasSplit ? [r.date, q(r.desc), r.check, r.debit.replace(/^-/, ''), r.credit, r.balance].join(',')
         : [r.date, q(r.desc), r.check, r.amount, r.balance].join(','))).join('\n') + '\n';
     if (!end && rows.length) warnings.push('Statement period not found; dates without a year may be wrong.');
+    const foreignHead = allLines.flat().map(l => headerCols(l)).find(c => c && c.some(x => x.kind === 'foreign'));
+    if (foreignHead) warnings.push('The table also has amounts in another currency (such as "Original amount"). Only the amount column was used; check that it is in your account\'s currency.');
     const iso = d => d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
     return { rows, csv, warnings, periodEnd: end, periodStartISO: iso(start), periodEndISO: iso(end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: statementBalance(allLines) };
   }
