@@ -514,8 +514,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       const bal = map.balance !== undefined ? parseAmount(r[map.balance], decimalComma, digits) : null;
       txns.push({ line: lineNo, date, amount: amt, desc: desc || memo || '(no description)', memo: desc ? memo : '', checkNum, balance: bal });
       if (options.maxRows && txns.length >= options.maxRows) {
-        truncated = i < body.length - 1;
-        warnings.push(`Free version: only the first ${options.maxRows} transactions were converted.`);
+        // only when a dated row is left over: a file with exactly maxRows transactions was converted whole
+        truncated = body.slice(i + 1).some(rest => parseDate(rest[dateIdx], det.order));
+        if (truncated) warnings.push(`Free version: only the first ${options.maxRows} transactions were converted.`);
         break;
       }
     }
@@ -817,7 +818,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.23' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.24' };
 });
 
 /*
@@ -1146,7 +1147,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const dateCols = cols.filter(c => c.kind === 'date');
         // a column named as the posting or booking date is the posted date wherever it is ("Booking Date | Value Date");
         // otherwise the posted date is the last date column ("Trans Date | Post Date")
-        const postCol = dateCols.length > 1 ? dateCols.find(c => /post|book|buchung|ksi[eę]g|contabil/i.test(c.text || '')) : null;
+        // a value date ("F. Valor", "Valuta", "Value Date") is not the posted date when there is another date column
+        // ("F. Operación | F. Valor"): the other column is
+        const isValue = c => /valu|valor|valeur|wertstell|waluty/i.test(c.text || '');
+        const postCol = dateCols.length > 1 ? (dateCols.find(c => /post|book|buchung|ksi[eę]g|contabil/i.test(c.text || ''))
+          || (dateCols.some(isValue) ? dateCols.filter(c => !isValue(c)).pop() : null)) : null;
         const useDate = postCol ? (opts.dateColumn === 'transaction' ? dateCols.find(c => c !== postCol) : postCol)
           : opts.dateColumn === 'transaction' ? dateCols[0] : dateCols[dateCols.length - 1];
         const descCol = cols.find(c => c.kind === 'desc');
