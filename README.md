@@ -3,7 +3,7 @@
 Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and QuickBooks Online CSV files, in your browser, offline.
 
 - One HTML file. Download it, open it in Chrome or Edge, drop in a statement.
-- Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`), and the page has no external links.
+- Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`). The page's one outside link, to the paid version, opens only if you click it.
 - No account, no install.
 
 ## Free version and paid version
@@ -27,7 +27,7 @@ Paid version: https://payhip.com/b/xcP1b (14-day refund).
 3. The preview should show Transactions 5, From 2026-12-01, To 2026-12-16 and Ending balance 3853.43.
 4. Choose your format and download. To check an import without touching your real books, import into a new test account or a sample company file.
 
-`samples/` has three made-up statements in different layouts and the QFX each one converts to. `samples/README.md` lists the expected results.
+`samples/` has six made-up statements in different layouts; the first three come with the QFX each one converts to. `samples/README.md` lists the expected results.
 
 ## Where it has been tested
 
