@@ -33,7 +33,7 @@ Date,Description,Amount
 
 - Some posts suggest changing the bank ID (INTU.BID) to 10898. That doesn't change where the sign-on block sits, and one user reported a wrong balance after doing it, so we don't recommend it.
 - If Quicken says "This account is already set up for online services", it won't take a Web Connect file into that account, because the account downloads directly from the bank. Import into a new account, or turn off online services for that account first.
-- If transactions appear twice: each transaction gets the same ID every time you convert the same CSV, so Quicken skips ones it has already seen. If you edited the CSV between conversions, delete the duplicates in Quicken.
+- If transactions appear twice: each transaction gets the same ID every time you convert the same CSV, and Quicken uses that ID to recognize transactions it already has. We haven't tested this in Quicken yet. If you still see duplicates, or you edited the CSV between conversions, delete the duplicates in Quicken.
 - If amounts have the wrong sign, turn on **Flip signs** and download again.
 
 ## Notes
