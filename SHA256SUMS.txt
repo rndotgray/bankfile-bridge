@@ -1,2 +1,2 @@
-66587b85a989992fc15098c64c4d9e258c0acf1dbd77ec0091b997b998362889  bankfile-bridge-free.html
+21b5a298132cbc58e1b35b3b90c59a17a412b03711b50cedebf3868d065e2cda  bankfile-bridge-free.html
 f5141a1f8683e3629211e5fbff8d7865554037d794a1aaab7e4b3f8fb461383a  import-checker.html
