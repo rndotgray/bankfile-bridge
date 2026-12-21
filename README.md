@@ -36,6 +36,7 @@ Paid version: https://payhip.com/b/xcP1b (14-day refund).
 | Conversion and preview in current Chrome and Edge on Windows (v0.2.2; later versions by automated tests) | Importing into Quicken (Windows or Mac) |
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
 | Synthetic CSV and text-PDF statements | Real statements from most banks, Safari, Firefox |
+| A text-PDF sample statement published by a US bank (fictional account holders): all 22 transactions, matching its opening and closing balances (v0.2.21) | |
 
 If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
 
