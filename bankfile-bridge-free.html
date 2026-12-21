@@ -72,7 +72,7 @@
       <div><label for="currency">Currency</label>
         <select id="currency">
           <option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option>
-          <option>NZD</option><option>ZAR</option><option>SGD</option><option>HKD</option><option>INR</option><option>CHF</option><option>JPY</option><option>MXN</option><option>COP</option><option>CLP</option><option>ARS</option><option>PEN</option><option>BRL</option>
+          <option>NZD</option><option>ZAR</option><option>SGD</option><option>HKD</option><option>INR</option><option>CHF</option><option>JPY</option><option>MXN</option><option>COP</option><option>CLP</option><option>ARS</option><option>PEN</option><option>BRL</option><option>PLN</option>
         </select></div>
       <div><label for="dateOrder">Dates in the file are</label>
         <select id="dateOrder">
@@ -235,20 +235,20 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // ---------- Column detection ----------
   const KW = {
-    postdate: ['posting date', 'post date', 'posted date', 'booking date', 'buchungstag', 'date posted', 'settlement date'],
-    txdate: ['transaction date', 'trans. date', 'trans date', 'date', 'datum', 'fecha', 'data', 'value date', 'valuta', 'valutadatum', '日付', '取引日'],
-    desc: ['description', 'transaction description', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', 'descripcion', 'detalle', 'histórico', 'historico', 'descrição', 'descricao', 'descrizione', 'causale', 'descrizione operazione', 'omschrijving', 'naam/omschrijving', 'naam', '摘要', '内容', 'お取引内容'],
-    memo: ['memo', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info', 'mededelingen'],
-    amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'monto', 'valor', 'importo', 'bedrag', 'bedrag (eur)', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)'],
-    debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', 'cargo', 'cargos', 'debe', 'retiro', 'retiros', 'débito', 'debito', 'saída', 'saida', 'dare', 'addebiti', 'uscite', 'af', '出金', 'お引出し', '支払'],
-    credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', 'abono', 'abonos', 'haber', 'depósito', 'depósitos', 'deposito', 'depositos', 'crédito', 'credito', 'entrada', 'avere', 'accrediti', 'entrate', 'bij', '入金', 'お預入れ', '預入'],
-    balance: ['balance', 'running bal.', 'running balance', 'saldo', 'kontostand', 'solde', '残高'],
+    postdate: ['posting date', 'post date', 'posted date', 'booking date', 'buchungstag', 'date posted', 'settlement date', 'data księgowania', 'data ksiegowania'],
+    txdate: ['transaction date', 'trans. date', 'trans date', 'date', 'datum', 'fecha', 'data', 'value date', 'valuta', 'valutadatum', 'data operacji', 'data transakcji', '日付', '取引日'],
+    desc: ['description', 'transaction description', 'opis operacji', 'opis transakcji', 'opis', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', 'descripcion', 'detalle', 'histórico', 'historico', 'descrição', 'descricao', 'descrizione', 'causale', 'descrizione operazione', 'omschrijving', 'naam/omschrijving', 'naam', '摘要', '内容', 'お取引内容'],
+    memo: ['memo', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info', 'mededelingen', 'tytuł', 'tytul', 'tytułem'],
+    amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'monto', 'valor', 'importo', 'bedrag', 'bedrag (eur)', 'kwota', 'kwota operacji', 'kwota transakcji', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)'],
+    debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', 'cargo', 'cargos', 'debe', 'retiro', 'retiros', 'débito', 'debito', 'saída', 'saida', 'dare', 'addebiti', 'uscite', 'af', 'obciążenia', 'obciazenia', 'obciążenie', 'obciazenie', '出金', 'お引出し', '支払'],
+    credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', 'abono', 'abonos', 'haber', 'depósito', 'depósitos', 'deposito', 'depositos', 'crédito', 'credito', 'entrada', 'avere', 'accrediti', 'entrate', 'bij', 'uznania', 'uznanie', '入金', 'お預入れ', '預入'],
+    balance: ['balance', 'running bal.', 'running balance', 'saldo', 'saldo po operacji', 'kontostand', 'solde', '残高'],
     checknum: ['check number', 'check #', 'check or slip #', 'cheque number', 'check no', 'chk #', 'num'],
     indicator: ['dr/cr', 'cr/dr', 'debit/credit', 'credit/debit indicator', 'indicator', 'af bij', 'af/bij', 'bij/af'],
-    currency: ['currency', 'währung', 'waehrung', 'moneda', 'devise'],
+    currency: ['currency', 'währung', 'waehrung', 'moneda', 'devise', 'waluta'],
   };
 
-  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').trim(); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').trim().replace(/^#\s*/, ''); } // some exports start each heading with #
 
   // returns {kind, rank}; lower rank = more specific keyword
   function matchKind(cell) {
@@ -260,11 +260,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     }
     // looser contains-match for long headers
     if (/date|datum|fecha|^data\b/.test(c)) return { kind: /post|book/.test(c) ? 'postdate' : 'txdate', rank: 100 };
-    if (/descr|payee|merchant|narrat|concepto/.test(c)) return { kind: 'desc', rank: 100 };
+    if (/descr|payee|merchant|narrat|concepto|^opis\b/.test(c)) return { kind: 'desc', rank: 100 };
     if (/balance|saldo/.test(c)) return { kind: 'balance', rank: 100 };
     if (/withdraw|paid out|money out|debit|^cargos?\b|^retiros?\b/.test(c)) return { kind: 'debit', rank: 100 };
     if (/deposit|paid in|money in|credit|^abonos?\b|^dep[oó]sitos?\b/.test(c)) return { kind: 'credit', rank: 100 };
-    if (/amount|betrag|importe|montant|^monto\b|^importo\b|^bedrag\b/.test(c)) return { kind: 'amount', rank: 100 };
+    if (/amount|betrag|importe|montant|^monto\b|^importo\b|^bedrag\b|^kwota\b/.test(c)) return { kind: 'amount', rank: 100 };
     return null;
   }
 
@@ -473,7 +473,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // a date heading in Spanish, Portuguese, German, French or Italian means day first: those countries write the day first
     const dateHead = a.header ? norm(a.header[dateIdx]) : '';
     const dayFirstHead = /^(fecha|data|datum|valuta|buchung|wertstellung|date (d'|de l')?op|date valeur)/.test(dateHead);
-    if (decimalComma || dayFirstHead || ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'IEP', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL'].includes(currencyHint)) hint = 'DMY';
+    if (decimalComma || dayFirstHead || ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'IEP', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'].includes(currencyHint)) hint = 'DMY';
     const det = options.dateOrder === 'auto' ? detectDateOrder(dateVals, hint) : { order: options.dateOrder, ambiguous: false };
     if (det.ambiguous) warnings.push(`Dates are ambiguous (no day above 12). Read as ${det.order === 'DMY' ? 'day/month/year' : 'month/day/year'}; change this if wrong.`);
     const digits = minorDigitsFor(currencyHint);
@@ -816,7 +816,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.16' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.17' };
 });
 
 /*
@@ -842,17 +842,17 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const l = name.toLowerCase(), a = l.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return MON[l.slice(0, 3)] || MON[a.slice(0, 4)] || MON[a.slice(0, 3)];
   }
-  const DAY_FIRST_CURRENCIES = ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL'];
+  const DAY_FIRST_CURRENCIES = ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'];
   const HEAD = [
-    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor)|buchungstag|buchungsdatum|valuta|wertstellung|date (d'|de l')?op[ée]ration|date valeur|data|data (operazione|valuta|contabile|movimento))$/i],
+    ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor)|buchungstag|buchungsdatum|valuta|wertstellung|date (d'|de l')?op[ée]ration|date valeur|data|data (operazione|valuta|contabile|movimento)|data (operacji|ksi[eę]gowania|transakcji|waluty))$/i],
     ['checknum', /^(check ?no\.?|check number|check #|cheque no\.?|number)$/i],
-    ['desc', /^(description|details|transaction details|payment type and details|transaction|particulars|narrative|merchant|payee|transaction description|concepto|descripci[oó]n|movimiento|verwendungszweck|buchungstext|beschreibung|libell[ée]|op[ée]rations?|nature de l'op[ée]ration|d[ée]tail|descrizione|descrizione operazione|causale|hist[óo]rico|descri[çc][ãa]o|omschrijving)$/i],
-    ['debit', /^(withdrawals?|debits?|paid out|money out|payments? and other debits|charges|withdrawals? \/ debits|debit amount|cargos?|retiros?|soll|belastung|d[ée]bit|dare|addebiti|uscite|d[ée]bito|af)$/i],
-    ['credit', /^(deposits?|credits?|paid in|money in|deposits? and other credits|deposits? \/ credits|credit amount|abonos?|dep[oó]sitos?|haben|gutschrift|cr[ée]dit|avere|accrediti|entrate|cr[ée]dito|bij)$/i],
-    ['amount', /^(amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\)|importe|importe \(eur\)|importe \(€\)|monto|betrag|betrag \(eur\)|montant|montant \(eur\)|importo|importo \(eur\)|valor|bedrag|bedrag \(eur\))$/i],
-    ['balance', /^(balance|running balance|daily balance|balance \(\$\)|saldo|saldo \(eur\)|saldo \(€\)|kontostand|solde)$/i],
+    ['desc', /^(description|details|transaction details|payment type and details|transaction|particulars|narrative|merchant|payee|transaction description|concepto|descripci[oó]n|movimiento|verwendungszweck|buchungstext|beschreibung|libell[ée]|op[ée]rations?|nature de l'op[ée]ration|d[ée]tail|descrizione|descrizione operazione|causale|hist[óo]rico|descri[çc][ãa]o|omschrijving|opis|opis operacji|opis transakcji|tytu[łl])$/i],
+    ['debit', /^(withdrawals?|debits?|paid out|money out|payments? and other debits|charges|withdrawals? \/ debits|debit amount|cargos?|retiros?|soll|belastung|d[ée]bit|dare|addebiti|uscite|d[ée]bito|af|obci[aą][zż]eni[ae])$/i],
+    ['credit', /^(deposits?|credits?|paid in|money in|deposits? and other credits|deposits? \/ credits|credit amount|abonos?|dep[oó]sitos?|haben|gutschrift|cr[ée]dit|avere|accrediti|entrate|cr[ée]dito|bij|uznani[ae])$/i],
+    ['amount', /^(amount|amount \(\$\)|amount \(usd\)|transaction amount|amount \(gbp\)|amount \(eur\)|importe|importe \(eur\)|importe \(€\)|monto|betrag|betrag \(eur\)|montant|montant \(eur\)|importo|importo \(eur\)|valor|bedrag|bedrag \(eur\)|kwota|kwota \(pln\))$/i],
+    ['balance', /^(balance|running balance|daily balance|balance \(\$\)|saldo|saldo \(eur\)|saldo \(€\)|kontostand|solde|saldo po operacji|saldo \(pln\))$/i],
   ];
-  const SKIP = /(balance (brought|carried) forward|beginning balance|ending balance|opening balance|closing balance|previous balance|new balance|^total|subtotal|continued|saldo (anterior|inicial|final)|suma y sigue|(alter|neuer) kontostand|kontostand (am|vom)|übertrag|(ancien|nouveau) solde|solde (pr[ée]c[ée]dent|au|cr[ée]diteur|d[ée]biteur)|total des op[ée]rations|saldo (iniziale|finale|contabile)|saldo anteriore)/i;
+  const SKIP = /(balance (brought|carried) forward|beginning balance|ending balance|opening balance|closing balance|previous balance|new balance|^total|subtotal|continued|saldo (anterior|inicial|final)|suma y sigue|(alter|neuer) kontostand|kontostand (am|vom)|übertrag|(ancien|nouveau) solde|solde (pr[ée]c[ée]dent|au|cr[ée]diteur|d[ée]biteur)|total des op[ée]rations|saldo (iniziale|finale|contabile)|saldo anteriore|saldo (pocz[aą]tkowe|ko[nń]cowe|otwarcia|zamkni[eę]cia))/i;
   const MONEY = /^[-−(]?\s*[$£€]?\s*[-−]?\d{1,3}(?:[,.\s]\d{3})*(?:[.,]\d{2})\)?\s*(?:CR|DR|-)?$/i;
 
   function headKind(s) { s = String(s).trim().replace(/\s+/g, ' '); for (const [k, re] of HEAD) if (re.test(s)) return k; return null; }
@@ -1069,7 +1069,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (order !== 'DMY' && (dayFirstHead || DAY_FIRST_CURRENCIES.includes(opts.currency))) { order = 'DMY'; orderHinted = true; }
       if (numeric) warnings.push(`Dates are ambiguous (no day above 12). Read as ${order === 'DMY' ? 'day/month/year' : 'month/day/year'}; change this under "Dates in the file are" if wrong.`);
     }
-    if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with column names such as Date and Amount, Withdrawals and Deposits, Paid out and Paid in, or some Spanish, Portuguese, German, French, Italian and Dutch names (Fecha, Cargo, Abono, Débito, Crédito, Soll, Haben, Débit, Crédit, Dare, Avere, Af, Bij). Other column names are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
+    if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with column names such as Date and Amount, Withdrawals and Deposits, Paid out and Paid in, or some Spanish, Portuguese, German, French, Italian, Dutch and Polish names (Fecha, Cargo, Abono, Débito, Crédito, Soll, Haben, Débit, Crédit, Dare, Avere, Af, Bij, Obciążenia, Uznania). Other column names are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
     // period end from all text before the first table header on the page where it is found
     const headPageIdx = allLines.findIndex(ls => findHeader(ls));
     const preText = allLines.slice(0, headPageIdx + 1).map((ls, pi) => ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index).map(l => l.text).join(' ')).join(' ');
@@ -1358,7 +1358,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   let userMap = {};
   let batch = null; // full version: several CSV files of one account, converted into one file
   $('ver').textContent = BFB.version;
-  if (FREE_LIMIT) $('limitNote').textContent = `Free version: converts the first ${FREE_LIMIT} transactions of each file so you can check the result in your software.`;
+  // the free version says where the full version is (a plain link: it opens in a new tab, nothing is sent from this page)
+  const FULL_VERSION = '<a href="https://payhip.com/b/xcP1b" target="_blank" rel="noopener">The full version</a> ($39, one-time)';
+  if (FREE_LIMIT) $('limitNote').innerHTML = `Free version: converts the first ${FREE_LIMIT} transactions of each file so you can check the result in your software. ${FULL_VERSION} has no limit and can combine several downloads of one account.`;
   if (!FREE_LIMIT) { $('file').multiple = true; $('limitNote').textContent = 'You can also drop several CSV statements of the same account to combine them into one file.'; }
 
   const drop = $('drop');
@@ -1406,6 +1408,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (nul > head.length / 5) return head.charCodeAt(0) === 0 ? 'utf-16be' : 'utf-16le';
     return t.includes('\uFFFD') ? 'windows-1252' : null;
   }
+  // Polish (and Czech, Slovak, Hungarian) files are often Windows-1250. Read as Windows-1252, its letters ą ł ż Ą ź
+  // come out as ¹ ³ ¿ ¥ Ÿ straight after a letter ("Tytu³", "KART¥"), which Windows-1252 text almost never has.
+  function looksLike1250(t) { return (t.match(/[A-Za-z][\u00B9\u00B3\u00BF\u00A5\u0178]/g) || []).length >= 2; }
   function readText(f) {
     return new Promise((ok, bad) => {
       const r = new FileReader();
@@ -1413,7 +1418,12 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       r.onload = () => {
         const enc = otherEncoding(r.result);
         if (!enc) return ok(r.result);
-        const r2 = new FileReader(); r2.onerror = () => bad(r2.error); r2.onload = () => ok(r2.result); r2.readAsText(f, enc);
+        const r2 = new FileReader(); r2.onerror = () => bad(r2.error);
+        r2.onload = () => {
+          if (enc !== 'windows-1252' || !looksLike1250(r2.result)) return ok(r2.result);
+          const r3 = new FileReader(); r3.onerror = () => bad(r3.error); r3.onload = () => ok(r3.result); r3.readAsText(f, 'windows-1250');
+        };
+        r2.readAsText(f, enc);
       };
       r.readAsText(f, 'utf-8');
     });
@@ -1447,13 +1457,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (/(card|credit|amex|discover|visa|mastercard)/i.test(f.name)) $('acctType').value = 'CREDITCARD';
     if (isPdf(f)) { loadPdf(f); return; }
     pdfPages = null;
-    const r = new FileReader();
-    r.onload = () => {
-      const t = r.result, enc = otherEncoding(t);
-      if (enc) { const r2 = new FileReader(); r2.onload = () => start(r2.result, f); r2.readAsText(f, enc); return; }
-      start(t, f);
-    };
-    r.readAsText(f, 'utf-8');
+    readText(f).then(t => start(t, f), e => { $('error').textContent = 'Could not read this file: ' + (e && e.message || e); });
   }
   function start(t, f) {
     text = t; userMap = {};
@@ -1549,7 +1553,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       notes.push('This file has no balance column, so the ending balance in the file will be 0.00. QuickBooks and Quicken may show that as the bank balance. Enter the real ending balance under Advanced if you want it to match.');
     if (fmt !== 'qbocsv' && m.endingBalance === null && !$('endBal').value.trim() && pdfPages && pdfBalance)
       notes.push(`The statement shows "${pdfBalance.label} ${pdfBalance.text}". To use it, enter it under Advanced as Ending balance. For a credit card, enter the amount you owe as a negative number.`);
-    $('msgs').innerHTML = notes.map(w => `<div class="warn">${esc(w)}</div>`).join('');
+    $('msgs').innerHTML = notes.map(w => `<div class="warn">${esc(w)}${FREE_LIMIT && /^Free version: only the first/.test(w) ? ` ${FULL_VERSION} converts the whole file.` : ''}</div>`).join('');
     const rows = last.transactions.slice(0, 20).map(t => `<tr><td>${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)}</td><td>${esc(t.desc)}${t.memo ? '<br><span class="limit">' + esc(t.memo) + '</span>' : ''}</td><td class="num ${t.amount < 0 ? 'neg' : ''}">${BFB.fmtAmount(t.amount, m.digits)}</td></tr>`);
     $('preview').innerHTML = `<tr><th>Date</th><th>Description</th><th class="num">Amount</th></tr>${rows.join('')}` +
       (last.transactions.length > 20 ? `<tr><td colspan="3" class="limit">…and ${last.transactions.length - 20} more</td></tr>` : '');
@@ -1567,7 +1571,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const f = $('format').value, cur = $('currency').value;
     let out;
     // QuickBooks Online reads dates in the company's own format: follow the statement, or for month-name dates the currency
-    const srcOrder = pdfPages ? (pdfOrder || (['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL'].includes(cur) ? 'DMY' : 'MDY')) : last.meta.dateOrder;
+    const srcOrder = pdfPages ? (pdfOrder || (['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'].includes(cur) ? 'DMY' : 'MDY')) : last.meta.dateOrder;
     if (f === 'qbocsv') out = BFB.toQBOnlineCSV(last, srcOrder === 'DMY' ? 'DMY' : 'MDY', cur);
     else {
       const eb = $('endBal').value.trim();
