@@ -817,7 +817,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.18' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.19' };
 });
 
 /*
@@ -935,6 +935,25 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     for (const it of line.items) { const k = headKind(it.str); if (k) cols.push({ kind: k, left: it.x, right: it.x + it.w }); }
     const kinds = cols.map(c => c.kind);
     return kinds.includes('date') && (kinds.includes('amount') || kinds.includes('debit') || kinds.includes('credit')) ? cols : null;
+  }
+  // A header that repeats the same columns side by side (checks: "Number Date Amount  Number Date Amount")
+  // is two tables next to each other. Returns the halves with their x ranges, or null.
+  function sideBySide(cols) {
+    const kinds = cols.map(c => c.kind);
+    for (let n = 2; n <= kinds.length / 2; n++) {
+      if (kinds.length % n) continue;
+      const block = kinds.slice(0, n);
+      if (!block.includes('date') || !block.some(k => ['debit', 'credit', 'amount'].includes(k))) continue;
+      if (!kinds.every((k, i) => k === block[i % n])) continue;
+      const halves = [];
+      for (let s = 0; s < kinds.length; s += n) halves.push(cols.slice(s, s + n));
+      return halves.map((h, k) => ({
+        cols: h,
+        from: k ? (halves[k - 1][n - 1].right + h[0].left) / 2 : -Infinity,
+        to: k < halves.length - 1 ? (h[n - 1].right + halves[k + 1][0].left) / 2 : Infinity,
+      }));
+    }
+    return null;
   }
   function findHeader(lines) {
     for (let i = 0; i < lines.length; i++) { const cols = headerCols(lines[i]); if (cols) return { index: i, cols }; }
@@ -1077,18 +1096,18 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const end = periodEnd(preText);
     const start = periodStart(preText);
     const rows = [];
-    let cols = firstHeader.cols;
+    let cols = firstHeader.cols, blocks = sideBySide(cols);
     let section = null; // 'in' | 'out' | 'ignore' | null, from headings like "ELECTRONIC WITHDRAWALS"
     for (let p = 0; p < allLines.length; p++) {
       const lines = allLines[p];
       if (p < headPageIdx) continue;
       let i0 = p === headPageIdx ? firstHeader.index : 0;
-      let prev = null, prevY = null; const lineH = 14;
-      for (let i = i0; i < lines.length; i++) {
-        const l = lines[i];
-        let its = l.items;
-        const hdr = headerCols(l);
-        if (hdr) { cols = hdr; prev = null; continue; }
+      let prev = null, prevY = null, pending = null; const lineH = 14;
+      // rows from the right-hand half of a side-by-side table come after the left-hand half
+      let later = [];
+      const flush = () => { for (const r of later) rows.push(r); later = []; };
+      // One line (or one half of a line in a side-by-side table) of the transaction table
+      const readLine = (its, cols, text, y, half) => {
         const dateCols = cols.filter(c => c.kind === 'date');
         const useDate = opts.dateColumn === 'transaction' ? dateCols[0] : dateCols[dateCols.length - 1];
         const descCol = cols.find(c => c.kind === 'desc');
@@ -1102,35 +1121,67 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const chk = checkCol ? its.find(it => /^\d{1,8}\*?$/.test(it.str.trim()) && Math.abs(it.x - checkCol.left) < 25 && !dates.includes(it)) : null;
         const descText = joinItems(its.filter(it => !dates.includes(it) && !money.includes(it) && it !== chk));
         if (!dates.length && !money.length) {
-          const sec = sectionKind(l.text);
-          if (sec) { section = sec; prev = null; continue; }
+          const sec = sectionKind(text);
+          if (sec) { section = sec; prev = null; pending = null; return; }
         }
-        if (section === 'ignore') { prev = null; continue; }
-        if (SKIP.test(descText) || SKIP.test(l.text)) { prev = null; continue; }
-        if (dates.length && money.length) {
-          const pick = useDate ? dates.reduce((a, b) => Math.abs(b.x - useDate.left) < Math.abs(a.x - useDate.left) ? b : a) : dates[0];
-          const iso = readDate(pick.str, order, end);
-          if (!iso) { warnings.push(`Could not read date "${pick.str}" on page ${p + 1}`); continue; }
-          const row = { date: iso, desc: descText, debit: '', credit: '', amount: '', balance: '', check: chk ? chk.str.trim().replace('*', '') : '', page: p + 1 };
+        if (section === 'ignore') { prev = null; pending = null; return; }
+        if (SKIP.test(descText) || SKIP.test(text)) { prev = null; pending = null; return; }
+        // a date line without an amount whose amount is on the next line, under the wrapped description:
+        //   04/30  The Insurance Co.
+        //          Monthly Deposit                40.76
+        const joinsPending = !half && !dates.length && money.length && pending && pending.y - y < lineH * 1.6 &&
+          (!descCol || its.filter(it => !money.includes(it))[0] === undefined || its.filter(it => !money.includes(it))[0].x >= descCol.left - 5);
+        if ((dates.length || joinsPending) && money.length) {
+          let iso, desc = descText, parts = [{ text: descText, right: descRight(its, dates, money, chk) }], check = chk ? chk.str.trim().replace('*', '') : '';
+          if (joinsPending) {
+            iso = pending.date; desc = [pending.desc, descText].filter(Boolean).join(' ');
+            parts = [pending.part].concat(descText ? parts : []); check = check || pending.check;
+          } else {
+            const pick = useDate ? dates.reduce((a, b) => Math.abs(b.x - useDate.left) < Math.abs(a.x - useDate.left) ? b : a) : dates[0];
+            iso = readDate(pick.str, order, end);
+            if (!iso) { warnings.push(`Could not read date "${pick.str}" on page ${p + 1}`); return; }
+          }
+          pending = null;
+          const row = { date: iso, desc, debit: '', credit: '', amount: '', balance: '', check, page: p + 1 };
           for (const it of money) {
             const r = it.x + it.w;
             const col = moneyCols.reduce((a, b) => Math.abs(b.right - r) < Math.abs(a.right - r) ? b : a);
             if (Math.abs(col.right - r) > 45) continue;
             row[col.kind] = cleanMoney(it.str);
           }
-          if (!row.debit && !row.credit && !row.amount) { prev = null; continue; }
+          if (!row.debit && !row.credit && !row.amount) { prev = null; return; }
           if (row.amount && !row.amount.startsWith('-') && section === 'out') row.amount = '-' + row.amount;
           if (!row.desc && row.check) row.desc = 'CHECK ' + row.check;
-          row.parts = [{ text: descText, right: descRight(its, dates, money, chk) }];
-          rows.push(row); prev = row; prevY = l.y;
-        } else if (!dates.length && !money.length && prev && descText && prevY - l.y < lineH * 1.6 &&
+          row.parts = parts;
+          if (half) { later.push(row); prev = null; } else { rows.push(row); prev = row; prevY = y; }
+        } else if (!half && dates.length && !money.length && descText) {
+          const pick = useDate ? dates.reduce((a, b) => Math.abs(b.x - useDate.left) < Math.abs(a.x - useDate.left) ? b : a) : dates[0];
+          const iso = readDate(pick.str, order, end);
+          pending = iso ? { date: iso, desc: descText, part: { text: descText, right: descRight(its, dates, money, chk) }, check: chk ? chk.str.trim().replace('*', '') : '', y } : null;
+          prev = null;
+        } else if (!dates.length && !money.length && prev && descText && prevY - y < lineH * 1.6 &&
           (!descCol || its[0].x >= descCol.left - 5)) {
-          prev.desc += ' ' + descText; prevY = l.y; // wrapped description
+          prev.desc += ' ' + descText; prevY = y; // wrapped description
           if (prev.parts) prev.parts.push({ text: descText, right: descRight(its, dates, money, chk) });
         } else {
-          prev = null;
+          prev = null; pending = null;
         }
+      };
+      for (let i = i0; i < lines.length; i++) {
+        const l = lines[i];
+        const hdr = headerCols(l);
+        if (hdr) { flush(); cols = hdr; blocks = sideBySide(hdr); prev = null; pending = null; continue; }
+        // a line of dots, dashes or underscores is a rule, not a wrapped description
+        if (/^[\s.\-_=*·•…]+$/.test(l.text)) { prev = null; pending = null; continue; }
+        if (!blocks) { readLine(l.items, cols, l.text, l.y, 0); continue; }
+        // a side-by-side table ("Number Date Amount | Number Date Amount"): each half is read on its own
+        blocks.forEach((b, k) => {
+          const its = l.items.filter(it => it.x >= b.from && it.x < b.to);
+          if (its.length) readLine(its, b.cols, joinItems(its), l.y, k);
+        });
+        prev = null; pending = null;
       }
+      flush();
     }
     if (!rows.length) throw new Error('Found the table header but no transaction lines.');
     rejoinCharWraps(rows);
