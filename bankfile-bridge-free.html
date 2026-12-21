@@ -817,7 +817,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.21' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.22' };
 });
 
 /*
@@ -1130,6 +1130,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const end = periodEnd(preText);
     const start = periodStart(preText);
     const rows = [];
+    let balStart = null, balEnd = null; // dates of opening and closing balance rows inside the table
     let cols = firstHeader.cols, blocks = sideBySide(cols);
     let section = null; // 'in' | 'out' | 'ignore' | null, from headings like "ELECTRONIC WITHDRAWALS"
     for (let p = 0; p < allLines.length; p++) {
@@ -1169,7 +1170,14 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
           if (sec) { section = sec; prev = null; pending = null; return; }
         }
         if (section === 'ignore') { prev = null; pending = null; return; }
-        if (SKIP.test(descText) || SKIP.test(text)) { prev = null; pending = null; return; }
+        if (SKIP.test(descText) || SKIP.test(text)) {
+          // "Opening Balance 01/01/2013 $1,186.93" in the table: the statement period starts that day (and a closing balance row ends it)
+          const dIt = dates[0] || its.find(it => looksLikeDate(it.str.trim()));
+          const bd = dIt ? readDate(dIt.str.trim(), order, end) : null;
+          if (bd && /(opening|beginning|starting) balance|balance brought forward|previous balance|saldo (anterior|inicial)/i.test(text) && !balStart) balStart = bd;
+          if (bd && /(closing|ending) balance|new balance|saldo final/i.test(text)) balEnd = bd;
+          prev = null; pending = null; return;
+        }
         // a date line without an amount whose amount is on the next line, under the wrapped description:
         //   04/30  The Insurance Co.
         //          Monthly Deposit                40.76
@@ -1239,7 +1247,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const foreignHead = allLines.flat().map(l => headerCols(l)).find(c => c && c.some(x => x.kind === 'foreign'));
     if (foreignHead) warnings.push('The table also has amounts in another currency (such as "Original amount"). Only the amount column was used; check that it is in your account\'s currency.');
     const iso = d => d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
-    return { rows, csv, warnings, periodEnd: end, periodStartISO: iso(start), periodEndISO: iso(end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: statementBalance(allLines) };
+    const isoS = s => s || null;
+    return { rows, csv, warnings, periodEnd: end, periodStartISO: isoS(balStart) || iso(start), periodEndISO: isoS(balEnd) || iso(end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: statementBalance(allLines) };
   }
 
   // "New Balance $1,234.56" / "Ending balance 3,853.43" / "Closing balance (12.00)" from the statement summary.
