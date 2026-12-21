@@ -818,7 +818,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.24' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.25' };
 });
 
 /*
@@ -1002,9 +1002,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   }
 
   // Statement period end, from text above the table: used to give a year to "12/03" style dates
-  function periodEnd(text) { const p = period(text); return p ? p.end : null; }
-  function periodStart(text) { const p = period(text); return p ? p.start : null; }
-  function period(text) {
+  function periodEnd(text, order) { const p = period(text, order); return p ? p.end : null; }
+  function periodStart(text, order) { const p = period(text, order); return p ? p.start : null; }
+  // order: 'DMY' when the statement writes the day first ("01/04/2026 - 30/04/2026" is April)
+  function period(text, order) {
     const found = [];
     const names = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
     let m;
@@ -1012,8 +1013,13 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     while ((m = r1.exec(text))) found.push([+m[3], MON[m[1].slice(0, 3).toLowerCase()], +m[2]]);
     const r2 = new RegExp('(\\d{1,2})\\s+' + names + '\\s+(\\d{4})', 'gi');
     while ((m = r2.exec(text))) found.push([+m[3], MON[m[2].slice(0, 3).toLowerCase()], +m[1]]);
-    const r3 = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})/g;
-    while ((m = r3.exec(text))) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; if (+m[1] <= 12) found.push([y, +m[1], +m[2]]); }
+    // 04/30/2026, 30/04/2026, 30.04.2026 (a dot needs a 4-digit year, so money like 1.200.00 is not a date)
+    const r3 = /(\d{1,2})(?:\/(\d{1,2})\/(\d{2,4})|\.(\d{1,2})\.(\d{4}))(?!\d)/g;
+    while ((m = r3.exec(text))) {
+      const a = +m[1], b = +(m[2] || m[4]), yy = +(m[3] || m[5]), y = yy < 100 ? 2000 + yy : yy;
+      const [mo, d] = order === 'DMY' ? [b, a] : [a, b];
+      if (mo <= 12) found.push([y, mo, d]);
+    }
     const r4 = /(\d{4})-(\d{2})-(\d{2})/g;
     while ((m = r4.exec(text))) found.push([+m[1], +m[2], +m[3]]);
     // "2026-06-01 to 06-08": the end date has no year of its own (the next year when it is before the start)
@@ -1128,8 +1134,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // period end from all text before the first table header on the page where it is found
     const headPageIdx = allLines.findIndex(ls => findHeader(ls));
     const preText = allLines.slice(0, headPageIdx + 1).map((ls, pi) => ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index).map(l => l.text).join(' ')).join(' ');
-    const end = periodEnd(preText);
-    const start = periodStart(preText);
+    const end = periodEnd(preText, order);
+    const start = periodStart(preText, order);
     const rows = [];
     let balStart = null, balEnd = null; // dates of opening and closing balance rows inside the table
     let cols = firstHeader.cols, blocks = sideBySide(cols);
