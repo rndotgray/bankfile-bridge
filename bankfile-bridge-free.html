@@ -49,6 +49,7 @@
       <b>Drop your bank or card statement here (CSV or PDF)</b><br>or click to choose a file
       <input type="file" id="file" accept=".csv,.txt,.pdf,text/csv,application/pdf" class="hidden">
     </div>
+    <div class="limit" style="margin-top:8px">No statement to hand? <button type="button" id="trySample" style="font-size:13px;padding:2px 8px">Try a made-up sample</button></div>
     <div id="fileInfo" class="limit" style="margin-top:8px"></div>
     <div id="batchNote" class="limit"></div>
   </div>
@@ -816,7 +817,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.17' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.18' };
 });
 
 /*
@@ -1450,6 +1451,14 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     $('fileInfo').textContent = `${batch.length} files: ` + batch.map(b => `${b.name} (${(b.size / 1024).toFixed(1)} KB)`).join(', ');
     buildMapping(); run();
   }
+  // a made-up checking account statement, so the page can be tried without a real file
+  const SAMPLE_CSV = 'Date,Description,Amount,Balance\n12/01/2026,OPENING DEPOSIT,2500.00,2500.00\n12/03/2026,GROCERY MART #123,-84.17,2415.83\n' +
+    '12/05/2026,ELECTRIC CO PAYMENT,-112.40,2303.43\n12/10/2026,PAYROLL ACME INC,1850.00,4153.43\n12/16/2026,CHECK 1042,-300.00,3853.43\n';
+  $('trySample').addEventListener('click', () => {
+    batch = null; pdfPages = null; fileName = 'sample-checking';
+    $('error').textContent = ''; $('batchNote').textContent = '';
+    start(SAMPLE_CSV, { name: 'sample-checking.csv (made up)', size: SAMPLE_CSV.length });
+  });
   function load(f) {
     batch = null;
     fileName = f.name.replace(/\.[^.]+$/, '') || 'statement';
