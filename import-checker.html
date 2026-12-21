@@ -60,7 +60,7 @@
 /* Import checker core: no DOM, so the tests can run it in Node */
 (function (root) {
   'use strict';
-  const VERSION = '0.0.5';
+  const VERSION = '0.0.6';
 
   function detectDelimiter(text) {
     const lines = text.split(/\r?\n/).filter(l => l.trim()).slice(0, 30);
@@ -105,12 +105,15 @@
   }
 
   const WD = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\b/i;
-  const DATEISH = /^\s*(\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}|\d{1,2}[\s\-.\/][A-Za-zéû]{3,9}\.?[\s\-.\/,]*\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}|\d{8})\b/;
+  const DATEISH = /^\s*(\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}|\d{1,2}\.?[\s\-.\/](de\s+)?[A-Za-zÀ-ÿ]{3,10}\.?[\s\-.\/,]*(del?\s+)?\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}|\d{8})(?![\d])/;
+  // month words in English: anything else ("gennaio", "janv.", "Dezember") may not be read by QuickBooks Online or Xero
+  const EN_MONTHS = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december)$/i;
+  const monthWord = s => { const m = String(s).match(/[A-Za-zÀ-ÿ]{3,}/g); return m ? m.filter(w => !/^(de|del)$/i.test(w) && !WD.test(w))[0] : null; };
   const MONEYISH = /^\s*[-−+(]?\s*[$£€¥₹]?\s*[-−]?\s*\d[\d,.'\s\u00a0\u202f]*\)?\s*(CR|DR|-)?\s*$/i;
 
   const isDate = s => DATEISH.test(String(s));
   const isMoney = s => MONEYISH.test(String(s)) && /\d/.test(String(s));
-  const shape = s => String(s).trim().replace(WD, '').replace(/\s+\d{1,2}:\d{2}(:\d{2})?\s*(am|pm)?/i, '').trim().replace(/\d/g, 'N').replace(/[A-Za-zéû]+/g, 'A');
+  const shape = s => String(s).trim().replace(WD, '').replace(/\s+\d{1,2}:\d{2}(:\d{2})?\s*(am|pm)?/i, '').trim().replace(/\d{4}/g, 'Y').replace(/\d+/g, 'N').replace(/[A-Za-zÀ-ÿ]+/g, 'A');
 
   const KW = {
     balance: /^(balance|running bal\.?|running balance|saldo|kontostand|solde|残高)$/i,
@@ -193,6 +196,10 @@
     if (nums.length && !nums.some(m => +m[1] > 12 || +m[2] > 12)) add(null, 'ambiguous', 'Every date has a day of 12 or less, so the file doesn\'t show whether it is month/day or day/month.', 'When you upload, pick the date format your bank uses (MM/DD/YYYY in the US, DD/MM/YYYY in most other countries) and check the first dates in the preview.', ['QBO', 'Xero'], 'unconfirmed');
     else if (nums.some(m => +m[1] > 12)) add(null, 'dayfirst', `The dates are day first (for example "${nums.find(m => +m[1] > 12)[0].trim()}").`, 'When you upload, pick DD/MM/YYYY. A US QuickBooks company that reads them as MM/DD/YYYY will reject or misdate them.', ['QBO', 'Xero'], 'unconfirmed');
 
+    // month names not in English
+    const foreign = dated.map(i => String(cells[i][col.date] || '').trim()).find(d => { const w = monthWord(d); return w && !EN_MONTHS.test(w.replace(/\.$/, '')); });
+    if (foreign) add(null, 'monthname', `The dates use month names that aren't English (for example "${foreign}").`, 'QuickBooks Online and Xero may not read them. To be safe, write the dates as numbers, for example 05/01/2026, and pick that format when you upload.', ['QBO', 'Xero'], 'unconfirmed');
+
     let rows = 0;
     for (const i of body) {
       const raw = lines[i], c = cells[i], n = lineNo[i];
@@ -259,7 +266,9 @@
     const r = new FileReader();
     r.onload = () => {
       if (r.result.includes('\uFFFD')) {
-        const r2 = new FileReader(); r2.onload = () => show({ name: f.name, text: r2.result, size: f.size }); r2.readAsText(f, 'windows-1252');
+        // not UTF-8: Windows-1252, or Windows-1250 (Polish) when ą ł ż Ą ź come out as ¹ ³ ¿ ¥ Ÿ straight after a letter
+        const reread = enc => { const r2 = new FileReader(); r2.onload = () => enc === 'windows-1252' && (r2.result.match(/[A-Za-z][\u00B9\u00B3\u00BF\u00A5\u0178]/g) || []).length >= 2 ? reread('windows-1250') : show({ name: f.name, text: r2.result, size: f.size }); r2.readAsText(f, enc); };
+        reread('windows-1252');
       } else show({ name: f.name, text: r.result, size: f.size });
     };
     r.onerror = () => { $('error').textContent = 'Could not read the file.'; };
