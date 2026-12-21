@@ -1,6 +1,6 @@
 'use strict';
-// Column names in PDF statements: UK, CR/DR, Spanish, Latin American, Brazilian, French, German, Italian and Dutch are read;
-// names not known yet (Polish Obciazenia / Uznania) are refused with a clear message. All samples are made up.
+// Column names in PDF statements: UK, CR/DR, Spanish, Latin American, Brazilian, French, German, Italian, Dutch and Polish are read;
+// names not known yet (Swedish Uttag / Insättning) are refused with a clear message. All samples are made up.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -11,12 +11,12 @@ const PDFS = path.join(__dirname, 'fixtures', 'pdf');
 let chromium = null;
 try { ({ chromium } = require('playwright')); } catch { /* skip if missing */ }
 
-const READ = ['05-uk-paid-out-in.pdf', '06-amount-cr-dr.pdf', '07-es-cargo-abono.pdf', '08-es-importe.pdf', '10-fr-debit-credit.pdf', '11-it-dare-avere.pdf', '12-mx-retiros-depositos.pdf', '14-nl-af-bij.pdf', '15-br-debito-credito.pdf'];
+const READ = ['05-uk-paid-out-in.pdf', '06-amount-cr-dr.pdf', '07-es-cargo-abono.pdf', '08-es-importe.pdf', '10-fr-debit-credit.pdf', '11-it-dare-avere.pdf', '12-mx-retiros-depositos.pdf', '14-nl-af-bij.pdf', '15-br-debito-credito.pdf', '16-pl-obciazenia-uznania.pdf'];
 
-test('browser: nine PDF layouts give the same 4 transactions, signs and closing balance in the OFX', { skip: !chromium && 'playwright is not installed' }, async () => {
+test('browser: ten PDF layouts give the same 4 transactions, signs and closing balance in the OFX', { skip: !chromium && 'playwright is not installed' }, async () => {
   const b = await chromium.launch();
   try {
-    const p = await b.newPage({ acceptDownloads: true });
+    let p = await b.newPage({ acceptDownloads: true });
     const errors = [];
     p.on('pageerror', e => errors.push(String(e)));
     await p.goto('file://' + HTML);
@@ -34,18 +34,23 @@ test('browser: nine PDF layouts give the same 4 transactions, signs and closing 
       if (f.startsWith('08')) assert.doesNotMatch(t, /Saldo anterior/i, 'the "Saldo anterior" line is not a transaction');
       if (f.startsWith('10')) assert.doesNotMatch(t, /Ancien solde/i, 'the "Ancien solde" line is not a transaction');
       if (f.startsWith('11')) assert.doesNotMatch(t, /Saldo iniziale/i, 'the "Saldo iniziale" line is not a transaction');
+      if (f.startsWith('16')) assert.doesNotMatch(t, /Saldo pocz/i, 'the "Saldo poczatkowe" line is not a transaction');
     }
-    // German (Datum / Verwendungszweck / Soll / Haben / Saldo, dd.mm.yyyy)
+    // German (Datum / Verwendungszweck / Soll / Haben / Saldo, dd.mm.yyyy), on a new page: Chromium stops downloads after 10 on the same page
+    await p.close();
+    p = await b.newPage({ acceptDownloads: true });
+    p.on('pageerror', e => errors.push(String(e)));
+    await p.goto('file://' + HTML);
     await p.setInputFiles('#file', path.join(PDFS, '09-de-soll-haben.pdf'));
     await p.waitForFunction(() => /^09-de/.test(document.getElementById('fileInfo').textContent));
     await p.waitForFunction(() => document.querySelectorAll('#preview tr').length > 1);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
     assert.deepEqual(fs.readFileSync(await dl.path(), 'utf8').match(/<TRNAMT>[^\r\n<]*/g).map(s => s.slice(8)), ['2400.00', '-86.40']);
-    // Polish is not read yet
-    await p.setInputFiles('#file', path.join(PDFS, '16-pl-obciazenia-uznania.pdf'));
+    // Swedish is not read yet
+    await p.setInputFiles('#file', path.join(PDFS, '22-sv-uttag-insattning.pdf'));
     await p.waitForFunction(() => /Could not find a transaction table/.test(document.getElementById('error').textContent));
     const err = await p.textContent('#error');
-    assert.match(err, /Dare, Avere, Af, Bij\)\. Other column names are not recognized yet\..*CSV download/);
+    assert.match(err, /Dare, Avere, Af, Bij, Obciążenia, Uznania\)\. Other column names are not recognized yet\..*CSV download/);
     assert.doesNotMatch(err, /scanned/i);
     assert.deepEqual(errors, []);
   } finally { await b.close(); }

@@ -76,15 +76,15 @@ test('the page reads the made-up PDFs, leaves out hidden text and reports pictur
   } finally { await browser.close(); }
 });
 
-test('a PDF with column names the reader does not know (German) is refused with a message that says why, not "scanned"', { skip: !chromium && 'playwright is not installed' }, async () => {
+test('a PDF with column names the reader does not know (Swedish) is refused with a message that says why, not "scanned"', { skip: !chromium && 'playwright is not installed' }, async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
     await page.goto('file://' + HTML);
-    await page.setInputFiles('#file', path.join(FIX, 'pdf', '16-pl-obciazenia-uznania.pdf'));
+    await page.setInputFiles('#file', path.join(FIX, 'pdf', '22-sv-uttag-insattning.pdf'));
     await page.waitForFunction(() => document.querySelector('#error').textContent);
     const err = await page.textContent('#error');
-    assert.match(err, /Could not find a transaction table\. .*Dare, Avere, Af, Bij\)\. Other column names are not recognized yet\..*CSV download/);
+    assert.match(err, /Could not find a transaction table\. .*Dare, Avere, Af, Bij, Obciążenia, Uznania\)\. Other column names are not recognized yet\..*CSV download/);
     assert.doesNotMatch(err, /scanned/i);
     assert.ok(await page.locator('#result').evaluate(e => e.classList.contains('hidden')));
   } finally { await browser.close(); }

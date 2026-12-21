@@ -62,6 +62,7 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 - [Which rows of your CSV will QuickBooks Online reject? A row-by-row check](docs/quickbooks-online-csv-rejected-rows.md)
 - [QuickBooks Online shows the CSV preview but the import fails](docs/quickbooks-online-csv-preview-ok-import-fails.md)
 - [Bank statements from Spain or Latin America in Xero or QuickBooks Online](docs/spanish-latin-american-bank-statements.md)
+- [Polish bank statements in Xero or QuickBooks Online](docs/polish-bank-statements.md)
 
 ## Limits
 

@@ -393,13 +393,36 @@ def br_debito_credito():
     c.save()
 
 def pl_obciazenia_uznania():
-    # Polish column names (Obciazenia / Uznania, letters missing from the standard PDF font left out): not read yet, used to check the message
-    c = new("16-pl-obciazenia-uznania.pdf", title="Bank Przykladowy")
+    # Polish column names (Obciazenia / Uznania: the standard PDF font has no ą or ż, so they are left out), dd.mm.yyyy, "2 400,00"
+    old = COLS["desc"]
+    COLS["desc"] = 110  # "Data operacji" is wide
+    try:
+        c = new("16-pl-obciazenia-uznania.pdf", title="Bank Przykladowy")
+        y = H - 120
+        header_names(c, y, ["Data operacji", "Opis operacji", "Obciazenia", "Uznania", "Saldo"])
+        y -= 20
+        c.drawString(COLS["desc"], y, "Saldo poczatkowe")
+        c.drawRightString(COLS["bal"], y, "1 000,00")
+        y -= 16
+        for d, desc, out, inn, bal in [("02.07.2026", "WYNAGRODZENIE PRZYKLAD", "", "2 400,00", "3 400,00"),
+                                       ("05.07.2026", "SKLEP 118", "86,40", "", "3 313,60"),
+                                       ("12.07.2026", "PRAD RACHUNEK", "112,35", "", "3 201,25"),
+                                       ("20.07.2026", "ZWROT SKLEP", "", "15,00", "3 216,25")]:
+            row(c, y, d, desc, out, inn, bal)
+            y -= 16
+        c.save()
+    finally:
+        COLS["desc"] = old
+
+
+def sv_uttag_insattning():
+    # Swedish column names (Uttag / Insättning): not read yet, used to check the message
+    c = new("22-sv-uttag-insattning.pdf", title="Exempelbanken")
     y = H - 120
-    header_names(c, y, ["Data", "Opis", "Obciazenia", "Uznania", "Saldo"])
+    header_names(c, y, ["Datum", "Text", "Uttag", "Insättning", "Saldo"])
     y -= 20
-    for d, desc, out, inn, bal in [("02.07.2026", "WYNAGRODZENIE PRZYKLAD", "", "2 400,00", "3 400,00"),
-                                   ("05.07.2026", "SKLEP 118", "86,40", "", "3 313,60")]:
+    for d, desc, out, inn, bal in [("2026-07-02", "LON EXEMPEL AB", "", "2 400,00", "3 400,00"),
+                                   ("2026-07-05", "BUTIK 118", "86,40", "", "3 313,60")]:
         row(c, y, d, desc, out, inn, bal)
         y -= 16
     c.save()
@@ -475,6 +498,7 @@ if __name__ == "__main__":
     nl_af_bij()
     br_debito_credito()
     pl_obciazenia_uznania()
+    sv_uttag_insattning()
     month_name_samples()
     date_touching()
     print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))

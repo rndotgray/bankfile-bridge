@@ -34,7 +34,7 @@ All of them came out with the right signs and the right closing balance in the O
 
 ## What doesn't work yet
 
-- The PDF reader knows English column names, the Spanish "Fecha", "Concepto", "Cargo", "Abono", "Importe" and "Saldo" (from version 0.2.13) and, from version 0.2.15, "Retiros", "Depósitos" and common Portuguese, German, French, Italian and Dutch ones ("Débito", "Crédito", "Soll", "Haben", "Betrag", "Libellé", "Débit", "Crédit", "Montant", "Solde", "Descrizione", "Dare", "Avere", "Importo", "Omschrijving", "Af", "Bij", "Bedrag"). A statement with other headings, such as the Polish "Obciążenia / Uznania", is refused with "Could not find a transaction table". If your bank also offers a CSV download, use that instead: you can pick the columns by hand under **Columns (change if something was read wrong)**.
+- The PDF reader knows English column names, the Spanish "Fecha", "Concepto", "Cargo", "Abono", "Importe" and "Saldo" (from version 0.2.13) and, from version 0.2.15, "Retiros", "Depósitos" and common Portuguese, German, French, Italian and Dutch ones ("Débito", "Crédito", "Soll", "Haben", "Betrag", "Libellé", "Débit", "Crédit", "Montant", "Solde", "Descrizione", "Dare", "Avere", "Importo", "Omschrijving", "Af", "Bij", "Bedrag") and, from version 0.2.17, the Polish "Obciążenia", "Uznania", "Kwota" and "Opis operacji". A statement with other headings, such as the Swedish "Uttag / Insättning", is refused with "Could not find a transaction table". If your bank also offers a CSV download, use that instead: you can pick the columns by hand under **Columns (change if something was read wrong)**.
 - A statement that marks money out only with a minus sign in a separate column has not been tested.
 
 If your statement doesn't convert correctly in the free version, please open an issue saying which country and which part went wrong (no account numbers or real amounts, please).
@@ -46,4 +46,4 @@ For PDF statements in general, see [Your bank only gives PDF statements](pdf-onl
 - Nothing is uploaded. The page blocks all network connections, so the statement stays on your computer.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
-_Last checked: December 20, 2026._
+_Last checked: December 21, 2026._
