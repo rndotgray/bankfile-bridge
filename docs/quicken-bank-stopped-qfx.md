@@ -14,7 +14,7 @@ If your bank still lets you download a CSV (or a text-based PDF statement), you 
 
 ## If Quicken says it is "unable to verify the financial institution"
 
-Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of banks that support Web Connect. The ID doesn't have to be your own bank's. Open Advanced (bank IDs), change the QuickBooks/Quicken bank ID from 3000 to 10898, convert again and import the new file.
+Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of banks that support Web Connect. The ID doesn't have to be your own bank's. Open **Advanced (bank IDs and balances)**, change the QuickBooks/Quicken bank ID from 3000 to 10898, convert again and import the new file.
 
 ## Notes
 

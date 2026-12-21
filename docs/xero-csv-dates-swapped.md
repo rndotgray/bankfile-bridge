@@ -40,4 +40,6 @@ Read day-first, these are six November transactions. Read month-first, the first
 
 OFX files store dates as `20261103` (year, month, day), so there's nothing to misread. BankFile Bridge turns a bank CSV into an OFX file that Xero can import. It works out the date order from the file. When every day is 12 or less, it shows a warning and lets you set the order yourself before you download. It runs offline in your browser and is free for up to 10 transactions per file: https://github.com/rndotgray/bankfile-bridge
 
+The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+
 _Last checked: December 20, 2026._
