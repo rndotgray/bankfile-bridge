@@ -21,3 +21,5 @@ Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of bank
 - Nothing is uploaded: the page blocks network requests, so your statement stays on your computer.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 - Scanned and password-protected PDFs can't be read.
+
+_Last checked: December 21, 2026._
