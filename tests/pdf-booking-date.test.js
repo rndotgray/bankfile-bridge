@@ -40,3 +40,13 @@ for (const valueFirst of [false, true]) {
     assert.deepEqual(plain(r.rows.map(x => x.date)), ['2026-04-03', '2026-04-13', '2026-04-30']);
   });
 }
+
+// "F. Operación | F. Valor" (a Spanish layout): no column is named as the booking date, but F. Valor is a value date,
+// so the posted date is F. Operación. Before v0.2.24 the rule "the last date column" gave F. Valor.
+test('PDF: a value date is not the posted date when another date column is there (F. Operación | F. Valor)', () => {
+  const p = [it('F. Operación', 40, 700), it('F. Valor', 120, 700), it('Concepto', 200, 700), it('Cargo', 375, 700), it('Abono', 445, 700), it('Saldo', 530, 700),
+    it('02/04/2026', 40, 688), it('03/04/2026', 120, 688), it('TEST-E01 Cobro', 200, 688), it('2.350,00', 430, 688), it('12.350,00', 515, 688),
+    it('10/04/2026', 40, 676), it('13/04/2026', 120, 676), it('TEST-E05 Nomina', 200, 676), it('1.200,00', 360, 676), it('11.150,00', 515, 676)];
+  assert.deepEqual(plain(loadPdfReader().extract([p], {}).rows.map(x => x.date)), ['2026-04-02', '2026-04-10']);
+  assert.deepEqual(plain(loadPdfReader().extract([p], { dateColumn: 'transaction' }).rows.map(x => x.date)), ['2026-04-03', '2026-04-13']);
+});
