@@ -42,6 +42,7 @@
   </p>
   <div id="error" class="err"></div>
 
+  <div id="ask" class="summary hidden"></div>
   <div id="result" class="hidden">
     <div class="summary" id="summary"></div>
     <table>
@@ -60,7 +61,7 @@
 /* Import checker core: no DOM, so the tests can run it in Node */
 (function (root) {
   'use strict';
-  const VERSION = '0.0.6';
+  const VERSION = '0.0.7';
 
   function detectDelimiter(text) {
     const lines = text.split(/\r?\n/).filter(l => l.trim()).slice(0, 30);
@@ -111,6 +112,7 @@
   const monthWord = s => { const m = String(s).match(/[A-Za-zÀ-ÿ]{3,}/g); return m ? m.filter(w => !/^(de|del)$/i.test(w) && !WD.test(w))[0] : null; };
   const MONEYISH = /^\s*[-−+(]?\s*[$£€¥₹]?\s*[-−]?\s*\d[\d,.'\s\u00a0\u202f]*\)?\s*(CR|DR|-)?\s*$/i;
 
+  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const isDate = s => DATEISH.test(String(s));
   const isMoney = s => MONEYISH.test(String(s)) && /\d/.test(String(s));
   const shape = s => String(s).trim().replace(WD, '').replace(/\s+\d{1,2}:\d{2}(:\d{2})?\s*(am|pm)?/i, '').trim().replace(/\d{4}/g, 'Y').replace(/\d+/g, 'N').replace(/[A-Za-zÀ-ÿ]+/g, 'A');
@@ -125,7 +127,9 @@
   };
 
   /**
-   * check(text, { qbo: true, xero: true, size: bytes }) → { delimiter, header, findings, rows, columns }
+   * check(text, { qbo: true, xero: true, size: bytes, dateOrder: 'MDY'|'DMY' }) → { delimiter, header, findings, rows, columns, needsDateOrder? }
+   * needsDateOrder: { sample, choices: [{ order, label, format, hint }] } when the file can't tell month/day from day/month and
+   * dateOrder wasn't given; findings is then empty until it is
    * findings: { line (1-based or null for the whole file), code, problem, fix, programs: ['QBO','Xero'], source: 'intuit'|'unconfirmed', raw }
    */
   function check(text, opts) {
@@ -192,13 +196,41 @@
     for (const i of dated) { const s = shape(cells[i][col.date] || ''); shapes[s] = (shapes[s] || 0) + 1; }
     const mainShape = Object.keys(shapes).sort((a, b) => shapes[b] - shapes[a])[0];
     // day/month order: can only be told when some day is above 12
-    const nums = dated.map(i => String(cells[i][col.date] || '').match(/^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-]\d{2,4}/)).filter(Boolean);
-    if (nums.length && !nums.some(m => +m[1] > 12 || +m[2] > 12)) add(null, 'ambiguous', 'Every date has a day of 12 or less, so the file doesn\'t show whether it is month/day or day/month.', 'When you upload, pick the date format your bank uses (MM/DD/YYYY in the US, DD/MM/YYYY in most other countries) and check the first dates in the preview.', ['QBO', 'Xero'], 'unconfirmed');
+    const nums = dated.map(i => String(cells[i][col.date] || '').match(/^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/)).filter(Boolean);
+    const mf = nums.find(m => +m[2] > 12 && +m[1] <= 12), df = nums.find(m => +m[1] > 12 && +m[2] <= 12);
+    if (mf && df) add(null, 'mixedorder', `This file mixes month-first and day-first dates ("${mf[0].trim()}" and "${df[0].trim()}"), so no single date format reads all of them.`, 'Download a new statement file or make the dates consistent, then try again.', ['QBO', 'Xero'], 'unconfirmed');
+    else if (nums.length && !nums.some(m => +m[1] > 12 || +m[2] > 12)) {
+      // the file can't tell month/day from day/month. Ask with real dates from the file ("March 4, 2026" or "April 3, 2026"),
+      // and list nothing until the person picks. If every date has the same day and month (01/01, 02/02), the order doesn't matter
+      const m = nums.find(x => +x[1] !== +x[2]);
+      if (m) {
+        const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+        const name = (mo, da) => `${MONTH_NAMES[mo - 1]} ${da}, ${y}`;
+        const choices = [{ order: 'MDY', label: name(+m[1], +m[2]), format: 'MM/DD/YYYY', hint: 'month first' }, { order: 'DMY', label: name(+m[2], +m[1]), format: 'DD/MM/YYYY', hint: 'day first' }];
+        if (opts.dateOrder !== 'MDY' && opts.dateOrder !== 'DMY') return { delimiter: d, header, findings: [], rows: dated.length, columns: col, needsDateOrder: { sample: m[0].trim(), choices } };
+        const c = choices.find(x => x.order === opts.dateOrder);
+        add(null, 'dateorder', `You said "${m[0].trim()}" is ${c.label}, so the dates are ${c.order === 'MDY' ? 'month' : 'day'} first.`, `When you upload, pick ${c.format}, and check that the first dates in the preview are right.`, ['QBO', 'Xero'], 'unconfirmed');
+      }
+    }
     else if (nums.some(m => +m[1] > 12)) add(null, 'dayfirst', `The dates are day first (for example "${nums.find(m => +m[1] > 12)[0].trim()}").`, 'When you upload, pick DD/MM/YYYY. A US QuickBooks company that reads them as MM/DD/YYYY will reject or misdate them.', ['QBO', 'Xero'], 'unconfirmed');
 
     // month names not in English
     const foreign = dated.map(i => String(cells[i][col.date] || '').trim()).find(d => { const w = monthWord(d); return w && !EN_MONTHS.test(w.replace(/\.$/, '')); });
     if (foreign) add(null, 'monthname', `The dates use month names that aren't English (for example "${foreign}").`, 'QuickBooks Online and Xero may not read them. To be safe, write the dates as numbers, for example 05/01/2026, and pick that format when you upload.', ['QBO', 'Xero'], 'unconfirmed');
+
+    // the date as yyyy-mm-dd, for the "after today" check: numbers only, in the order the file shows or the person picked
+    const firstNum = dated.length ? nums.find(x => +x[1] > 12 || +x[2] > 12) : null;
+    const order = firstNum ? (+firstNum[1] > 12 ? 'DMY' : 'MDY') : (opts.dateOrder === 'DMY' ? 'DMY' : 'MDY');
+    const iso = s => {
+      let m = String(s).match(/^\s*(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      m = String(s).match(/^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/);
+      if (!m) return null;
+      const [mo, da] = order === 'DMY' ? [m[2], m[1]] : [m[1], m[2]];
+      return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${mo.padStart(2, '0')}-${da.padStart(2, '0')}`;
+    };
+    const today = opts.today || new Date().toISOString().slice(0, 10);
+    const seen = new Map();
 
     let rows = 0;
     for (const i of body) {
@@ -234,9 +266,16 @@
         if (/−/.test(v)) add(n, 'minus', `The amount "${v}" uses a typographic minus sign (−).`, 'Use the ordinary hyphen-minus: -72.15.', ['QBO', 'Xero'], 'unconfirmed', raw);
         if (+v.replace(/[^\d]/g, '') === 0) add(n, 'zero', `The amount is zero ("${v}").`, 'Leave the amount blank or delete the line: QuickBooks Online rejects zero amounts.', ['QBO'], 'intuit', raw);
       }
+      const day = iso(date);
+      if (day && day > today) add(n, 'future', `The date ${date} is after today.`, 'Check this row against your statement. We don\'t know whether QuickBooks Online or Xero reject it.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      // a different running balance means two real transactions (two coffees on one day)
+      const key = [date, String(c[col.desc] || '').trim().toLowerCase(), ...vals, col.balance >= 0 ? String(c[col.balance] || '').trim() : ''].join('\u0001');
+      if (seen.has(key)) add(n, 'duplicate', `Same date, description and amount as line ${seen.get(key)}.`, 'Check on your statement whether these are two transactions before you delete one. If the dates are already in the account, compare them with the account too.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      else seen.set(key, n);
       if (filled.length > 1 && (col.debit >= 0 && col.credit >= 0)) add(n, 'both', 'This line has both money in and money out.', 'Keep one of the two.', ['QBO', 'Xero'], 'unconfirmed', raw);
       const desc = String(c[col.desc] || '');
       if (/[^\x20-\x7e\r\n]/.test(desc)) add(n, 'chars', `The description has characters outside plain English letters and digits ("${desc.replace(/[\x20-\x7e\r\n]/g, '').slice(0, 10)}").`, 'If the upload fails, try replacing them with plain letters.', ['QBO'], 'unconfirmed', raw);
+      if (desc.length > 250) add(n, 'longdesc', `The description is ${desc.length} characters long.`, 'If the upload fails, shorten it in a copy of the file and try the copy. We have not confirmed a length limit.', ['QBO'], 'unconfirmed', raw);
       if (!desc.trim() && col.desc >= 0) add(n, 'nodesc', 'The description is empty.', 'Add a short description.', ['QBO', 'Xero'], 'unconfirmed', raw);
     }
     out.sort((a, b) => (a.line || 0) - (b.line || 0));
@@ -277,7 +316,29 @@
 
   function show(file) {
     last = file;
-    const res = IC.check(file.text, { qbo: $('forQbo').checked, xero: $('forXero').checked, size: file.size });
+    const res = IC.check(file.text, { qbo: $('forQbo').checked, xero: $('forXero').checked, size: file.size, dateOrder: file.dateOrder });
+    $('ask').classList.toggle('hidden', !res.needsDateOrder);
+    if (res.needsDateOrder) {
+      const q = res.needsDateOrder;
+      const later = () => {
+        file.later = true;
+        $('ask').innerHTML = `<b>${esc(file.name)}</b>: nothing was checked yet. Choose a date to continue. <button type="button" id="reopen">Choose date format</button>`;
+        $('reopen').onclick = () => { file.later = false; show(file); };
+        $('reopen').focus();
+      };
+      $('ask').innerHTML = `<b>Which date matches your bank statement?</b><br>` +
+        `<b>${esc(file.name)}</b>: every date in this file has a day of 12 or less, so the file doesn't say whether the month or the day comes first. ` +
+        `Your file says <b>${esc(q.sample)}</b>. Compare it with the same transaction on your statement.<br>` +
+        q.choices.map(c => `<button type="button" data-order="${c.order}">${esc(c.label)} (${c.hint})</button>`).join(' ') +
+        ` <button type="button" data-later="1">Decide later</button>` +
+        `<br><span class="note">The problems are listed once you pick.</span>`;
+      $('ask').querySelectorAll('button[data-order]').forEach(b => { b.onclick = () => { file.dateOrder = b.dataset.order; file.later = false; show(file); }; });
+      $('ask').querySelector('button[data-later]').onclick = later;
+      $('ask').onkeydown = e => { if (e.key === 'Escape' && !file.later) later(); };
+      if (file.later) later(); else $('ask').querySelector('button[data-order]').focus();
+      $('result').classList.add('hidden');
+      return;
+    }
     const lineProblems = new Set(res.findings.filter(f => f.line).map(f => f.line)).size;
     const whole = res.findings.filter(f => !f.line).length;
     $('summary').innerHTML = `<b>${esc(file.name)}</b>: ${res.rows} transaction line(s). ` +
