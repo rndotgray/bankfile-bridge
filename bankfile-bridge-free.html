@@ -816,7 +816,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.15' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.16' };
 });
 
 /*
@@ -842,6 +842,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const l = name.toLowerCase(), a = l.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return MON[l.slice(0, 3)] || MON[a.slice(0, 4)] || MON[a.slice(0, 3)];
   }
+  const DAY_FIRST_CURRENCIES = ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL'];
   const HEAD = [
     ['date', /^(trans(action)?\.? ?date|date|posting date|post date|posted|value date|date paid|date posted|datum|fecha|fecha (de )?operaci[oó]n|fecha valor|f\. ?(operaci[oó]n|valor)|buchungstag|buchungsdatum|valuta|wertstellung|date (d'|de l')?op[ée]ration|date valeur|data|data (operazione|valuta|contabile|movimento))$/i],
     ['checknum', /^(check ?no\.?|check number|check #|cheque no\.?|number)$/i],
@@ -1040,7 +1041,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     opts = opts || {};
     const warnings = [];
     const allLines = pages.map(groupLines);
-    let order = opts.dateOrder, orderSure = !!order && order !== 'auto' && order !== 'YMD';
+    let order = opts.dateOrder, orderSure = !!order && order !== 'auto' && order !== 'YMD', numeric = 0;
     if (!order || order === 'auto' || order === 'YMD') {
       // numeric dates like 13/12 or 31/01/26 can only be day-first
       let dmy = false, mdy = false;
@@ -1050,6 +1051,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         if (!m || (m[2] === '.' && !m[4])) continue;
         m[2] = m[3];
         if (+m[1] < 1 || +m[2] < 1 || +m[1] > 31 || +m[2] > 31) continue;
+        numeric++;
         if (+m[1] > 12 && +m[2] <= 12) dmy = true;
         if (+m[2] > 12 && +m[1] <= 12) mdy = true;
       }
@@ -1059,6 +1061,14 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (!dmy && !mdy) order = /\b(\d{1,2})\.(\d{1,2})\.\d{2,4}\b/.test(allLines.flat().map(l => l.text).join(' ')) ? 'DMY' : 'MDY';
     }
     const firstHeader = allLines.map(findHeader).find(Boolean);
+    let orderHinted = false;
+    if (firstHeader && !orderSure && (!opts.dateOrder || opts.dateOrder === 'auto')) {
+      // dates that could be read either way: a Spanish, Portuguese, German, French or Italian date heading, or the currency, says day first
+      const dateHeads = allLines.flat().filter(l => headerCols(l)).flatMap(l => l.items.filter(i => headKind(i.str) === 'date').map(i => i.str.trim().toLowerCase()));
+      const dayFirstHead = dateHeads.some(h => /^(fecha|data|datum|valuta|buchung|wertstellung|date (d'|de l')?op|date valeur|f\. ?(operaci|valor))/.test(h));
+      if (order !== 'DMY' && (dayFirstHead || DAY_FIRST_CURRENCIES.includes(opts.currency))) { order = 'DMY'; orderHinted = true; }
+      if (numeric) warnings.push(`Dates are ambiguous (no day above 12). Read as ${order === 'DMY' ? 'day/month/year' : 'month/day/year'}; change this under "Dates in the file are" if wrong.`);
+    }
     if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with column names such as Date and Amount, Withdrawals and Deposits, Paid out and Paid in, or some Spanish, Portuguese, German, French, Italian and Dutch names (Fecha, Cargo, Abono, Débito, Crédito, Soll, Haben, Débit, Crédit, Dare, Avere, Af, Bij). Other column names are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
     // period end from all text before the first table header on the page where it is found
     const headPageIdx = allLines.findIndex(ls => findHeader(ls));
@@ -1130,7 +1140,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         : [r.date, q(r.desc), r.check, r.amount, r.balance].join(','))).join('\n') + '\n';
     if (!end && rows.length) warnings.push('Statement period not found; dates without a year may be wrong.');
     const iso = d => d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
-    return { rows, csv, warnings, periodEnd: end, periodStartISO: iso(start), periodEndISO: iso(end), dateOrder: order, dateOrderSure: orderSure, statementBalance: statementBalance(allLines) };
+    return { rows, csv, warnings, periodEnd: end, periodStartISO: iso(start), periodEndISO: iso(end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: statementBalance(allLines) };
   }
 
   // "New Balance $1,234.56" / "Ending balance 3,853.43" / "Closing balance (12.00)" from the statement summary.
@@ -1357,16 +1367,16 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); loadFiles([...e.dataTransfer.files]); };
   $('file').onchange = e => { loadFiles([...e.target.files]); };
-  $('dateOrder').addEventListener('input', () => { if (pdfPages) { pdfToText(); buildMapping(); } });
+  ['dateOrder', 'currency'].forEach(id => $(id).addEventListener('input', () => { if (pdfPages) { pdfToText(); buildMapping(); } }));
   ['format', 'acctType', 'acctId', 'currency', 'dateOrder', 'dateColumn', 'invert', 'bankId', 'intuBid', 'openBal', 'endBal']
     .forEach(id => $(id).addEventListener('input', run));
 
   function isPdf(f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; }
   function pdfToText() {
-    const ex = BFBPDF.extract(pdfPages, { dateOrder: $('dateOrder').value, dateColumn: $('dateColumn').value });
+    const ex = BFBPDF.extract(pdfPages, { dateOrder: $('dateOrder').value, dateColumn: $('dateColumn').value, currency: $('currency').value });
     text = ex.csv;
     pdfPeriod = { start: ex.periodStartISO, end: ex.periodEndISO };
-    pdfOrder = ex.dateOrderSure ? ex.dateOrder : null; // month-name dates say nothing about day/month order
+    pdfOrder = ex.dateOrderSure || ex.dateOrderHinted ? ex.dateOrder : null; // month-name dates say nothing about day/month order
     pdfInfo = ` · PDF: ${ex.rows.length} transaction lines found` + (ex.warnings.length ? ' · ' + ex.warnings.join(' ') : '');
     pdfBalance = ex.statementBalance || null;
     pdfNotes = BFBPDF.pdfNotes(pdfPages);
@@ -1557,7 +1567,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const f = $('format').value, cur = $('currency').value;
     let out;
     // QuickBooks Online reads dates in the company's own format: follow the statement, or for month-name dates the currency
-    const srcOrder = pdfPages ? (pdfOrder || (['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD'].includes(cur) ? 'DMY' : 'MDY')) : last.meta.dateOrder;
+    const srcOrder = pdfPages ? (pdfOrder || (['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL'].includes(cur) ? 'DMY' : 'MDY')) : last.meta.dateOrder;
     if (f === 'qbocsv') out = BFB.toQBOnlineCSV(last, srcOrder === 'DMY' ? 'DMY' : 'MDY', cur);
     else {
       const eb = $('endBal').value.trim();
