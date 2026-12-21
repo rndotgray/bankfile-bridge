@@ -65,6 +65,8 @@ The zero-amount row is dropped because there's nothing to import. Keep it if you
 
 BankFile Bridge reads a messy bank CSV like the one above and writes the 3-column file for QuickBooks Online. The page lists every line it skipped and why (for example "no valid date" for a total line, or "zero amount"), so you can see what was left out before you upload. It runs offline in your browser and is free for up to 10 transactions per file: https://github.com/rndotgray/bankfile-bridge
 
+The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+
 The cleaned file above is BankFile Bridge's output for the sample. The weekday dates need version 0.2.10 or later.
 
 To only see which rows would be rejected, without making a new file, open `import-checker.html` from the same repository and drop in your CSV. It lists each problem line and what to change, offline and free.
