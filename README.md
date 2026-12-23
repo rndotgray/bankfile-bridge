@@ -35,8 +35,10 @@ Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your st
 |---|---|
 | Conversion and preview in current Chrome and Edge on Windows (v0.2.2; later versions by automated tests) | Importing into Quicken (Windows or Mac) |
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
-| Synthetic CSV and text-PDF statements | Real statements from most banks, Safari, Firefox |
-| A text-PDF sample statement published by a US bank (fictional account holders): all 22 transactions, matching its opening and closing balances (v0.2.21) | |
+| Synthetic CSV and text-PDF statements | Real statements from most banks |
+| Firefox 153 on Linux: made-up sample, four PDF statements and a QFX download (v0.2.30) | Safari itself, Firefox on Windows or Mac |
+| WebKit 2.52 on Linux, the browser engine that Safari is built on: the same files, with the same results (v0.2.30) | |
+| Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: the number of transactions, the total and the period were right in all five (v0.2.28) | |
 
 If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
 
@@ -72,7 +74,7 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 ## Limits
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
-- Tested in current Chrome and Edge on Windows. On a Mac, try the free version first.
+- Tested in current Chrome and Edge on Windows, and in Firefox on Linux. On a Mac, try the free version first.
 - Statement layouts vary. If yours doesn't convert correctly, please open an issue describing the layout (don't attach a real statement).
 
 ## License
