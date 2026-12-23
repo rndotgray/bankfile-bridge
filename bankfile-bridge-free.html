@@ -827,7 +827,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.29' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.30' };
 });
 
 /*
@@ -1551,7 +1551,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     } catch (e) {
       if (no !== fileNo) return;
       pdfPages = null; text = null;
-      $('error').textContent = 'Could not read this PDF: ' + (e && e.message || e);
+      $('error').textContent = 'Could not read this PDF: ' + (e && e.name === 'PasswordException'
+        ? 'it is locked with a password. Open it with the password, print it to a new PDF (Save as PDF), then drop the new file here. Or download the CSV from your bank instead.'
+        : e && e.name === 'InvalidPDFException' ? 'it is damaged or not really a PDF. Download it from your bank again, or download the CSV instead.' : e && e.message || e);
     }
   }
   // Read as UTF-8 first (a byte-order mark wins, so UTF-16 files with one are read right away).
@@ -1564,7 +1566,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   // Polish (and Czech, Slovak, Hungarian) files are often Windows-1250. Read as Windows-1252, its letters ą ł ż Ą ź
   // come out as ¹ ³ ¿ ¥ Ÿ straight after a letter ("Tytu³", "KART¥"), which Windows-1252 text almost never has.
   function looksLike1250(t) { return (t.match(/[A-Za-z][\u00B9\u00B3\u00BF\u00A5\u0178]/g) || []).length >= 2; }
-  function readText(f) {
+  // Files that are not a CSV, however they are named: say what to do instead of asking for the date column.
+  async function readText(f) {
+    const b = [...new Uint8Array(await f.slice(0, 8).arrayBuffer())], is = (...h) => h.every((x, i) => b[i] === x);
+    const excel = 'Open it in Excel, choose Save As, pick a CSV format, then drop the CSV file here.';
+    if (is(0x50, 0x4b, 3, 4)) throw new Error(/\.zip$/i.test(f.name) ? 'it is a ZIP file. Unpack it and drop the CSV or PDF inside.' : `it is an Excel workbook or another packed file, not a CSV. ${excel}`);
+    if (is(0xd0, 0xcf, 0x11, 0xe0)) throw new Error(`it is an older Excel workbook, not a CSV. ${excel}`);
+    if (is(0x25, 0x50, 0x44, 0x46)) throw new Error('it is a PDF with another ending. Rename it so that it ends in .pdf, then drop it here again.');
+    if (is(0x89, 0x50, 0x4e, 0x47) || is(0xff, 0xd8, 0xff)) throw new Error('it is a picture. Download the CSV or the PDF statement from your bank instead.');
+    const t = await decodeText(f);
+    if (/^\s*(?:OFXHEADER|<\?OFX|(?:<\?xml[^>]*>\s*)?(?:<\?OFX[^>]*>\s*)?<OFX>)/i.test(t)) throw new Error('it is already a .qfx, .qbo or .ofx file, so there is nothing to convert. This page reads the CSV or PDF from your bank.');
+    if (/^\s*!(?:Type|Account|Option):/i.test(t)) throw new Error('it is a QIF file. This page reads the CSV or PDF from your bank.');
+    if (/^\s*<(?:!doctype html|html|head|table|meta)\b/i.test(t)) throw new Error(`it is a web page, not a CSV, whatever its name says. If it opens as a table in Excel, do that, choose Save As, pick a CSV format, then drop the CSV file here.`);
+    return t;
+  }
+  function decodeText(f) {
     return new Promise((ok, bad) => {
       const r = new FileReader();
       r.onerror = () => bad(r.error);
@@ -1615,7 +1631,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const pdfs = files.filter(isPdf);
     if (pdfs.length) { $('error').innerHTML = `<div class="err">Several files at once works with CSV files only. Convert ${esc(pdfs.map(f => f.name).join(', '))} one at a time.</div>`; return; }
     try {
-      const texts = await Promise.all(files.map(readText));
+      const texts = await Promise.all(files.map(f => readText(f).catch(e => { throw new Error(`${f.name}: ${e && e.message || e}`); })));
       if (no !== fileNo) return;
       batch = files.map((f, i) => ({ name: f.name, text: texts[i], size: f.size }));
     } catch (e) { if (no !== fileNo) return; $('error').textContent = 'Could not read the files: ' + (e && e.message || e); return; }
