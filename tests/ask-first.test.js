@@ -1,0 +1,60 @@
+// v0.2.34: a file with transactions in USD and EUR was added up as USD without a word, and a file without headings or a
+// balance had its money-out column guessed. Now nothing is saved until the person has answered. All data here is made up.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const { loadCore, HTML } = require('./load-core');
+const BFB = loadCore();
+let chromium = null;
+try { ({ chromium } = require('playwright')); } catch { /* skip */ }
+const skip = !chromium && 'playwright is not installed';
+// the first ten columns in the order PayPal documents for its activity download
+const PAYPAL = '"Date","Time","TimeZone","Name","Type","Status","Currency","Gross","Fee","Net"\n"12/14/2026","10:00:00","PST","Client A","Payment","Completed","USD","100.00","-3.20","96.80"\n' +
+  '"12/15/2026","10:00:00","PST","Client B","Payment","Completed","EUR","40.00","-1.50","38.50"\n"12/16/2026","10:00:00","PST","Shop","Payment","Completed","USD","-20.00","0.00","-20.00"\n"12/17/2026","10:00:00","PST","Later","Payment","Pending","GBP","5.00","0.00","5.00"\n';
+const amounts = r => Array.from(r.transactions, t => t.amount);
+
+test('core: one currency at a time', () => {
+  const all = BFB.convert(PAYPAL, { currency: 'USD' });
+  assert.equal(JSON.stringify(all.meta.currencies), '{"USD":2,"EUR":1}'); assert.ok(all.warnings.some(w => /more than one currency \(USD: 2, EUR: 1\)/.test(w)));
+  const usd = BFB.convert(PAYPAL, { currency: 'USD', onlyCurrency: 'USD' });
+  assert.deepEqual(amounts(usd), [9680, -2000]); assert.ok(usd.warnings.some(w => /^1 transaction\(s\) in another currency were left out/.test(w)));
+  assert.deepEqual(amounts(BFB.convert(PAYPAL, { currency: 'EUR', onlyCurrency: 'EUR' })), [3850]);
+  assert.ok(BFB.convert(PAYPAL, { currency: 'GBP', onlyCurrency: 'EUR' }).warnings.some(w => /are in EUR, but Currency is set to GBP/.test(w)));
+  // the free limit counts only the chosen currency
+  assert.ok(!BFB.convert(PAYPAL, { currency: 'USD', onlyCurrency: 'USD', maxRows: 2 }).meta.truncated);
+  // "Amount (EUR)" beside the currency of the shop is in euros throughout
+  assert.equal(BFB.convert('Date,Description,Amount (EUR),Currency\n14/12/2026,A,-1.00,USD\n15/12/2026,B,-2.00,EUR\n', { currency: 'EUR' }).meta.currencies, null);
+});
+
+async function withPage(fn) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ acceptDownloads: true }); await page.goto('file://' + HTML);
+    await fn(page, async (name, csv) => { await page.setInputFiles('#file', { name, mimeType: 'text/csv', buffer: Buffer.from(csv) }); await page.waitForFunction(n => document.querySelector('#fileInfo').textContent.startsWith(n), name); await page.waitForSelector('#result:not(.hidden)'); });
+  } finally { await browser.close(); }
+}
+test('page: a file with two currencies is not saved until one is chosen, in any format', { skip }, () => withPage(async (page, open) => {
+  await open('paypal.csv', PAYPAL);
+  for (const f of ['qbocsv', 'qbo', 'qfx', 'ofx']) { await page.selectOption('#format', f); assert.ok(await page.isDisabled('#download'), f); assert.match(await page.innerText('#need'), /more than one currency/); }
+  assert.doesNotMatch(await page.innerText('#stats'), /115\.30|USD/);
+  await page.selectOption('#format', 'qbocsv');
+  await page.click('.answer:has-text("Only EUR (1)")');
+  assert.equal(await page.inputValue('#currency'), 'EUR'); assert.match(await page.innerText('#stats'), /38\.50 EUR/);
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+  const out = fs.readFileSync(await d.path(), 'utf8'); assert.match(out, /38\.50/); assert.doesNotMatch(out, /96\.80|-20/);
+  // the answer belongs to that file
+  await open('paypal2.csv', PAYPAL); assert.ok(await page.isDisabled('#download'));
+  await page.click('.answer:has-text("All: every amount is already in USD")'); assert.ok(!(await page.isDisabled('#download')));
+}));
+test('page: without headings and a balance, the person says which amounts are money out', { skip }, () => withPage(async (page, open) => {
+  const csv = '2026-12-14,CAFE,12.50,\n2026-12-15,PAY,,500.00\n';
+  await open('a.csv', csv); await page.selectOption('#format', 'qbocsv');
+  assert.match(await page.innerText('#need'), /2026-12-14, "CAFE", 12\.50\. Did this money leave/); assert.ok(await page.isDisabled('#download'));
+  await page.click('.answer:has-text("Yes")'); assert.ok(!(await page.isDisabled('#download')));
+  assert.deepEqual(await page.$$eval('#preview td.num', t => t.map(x => x.textContent)), ['-12.50', '500.00']);
+  await open('b.csv', csv); assert.ok(await page.isDisabled('#download'));
+  await page.click('.answer:has-text("No")'); assert.deepEqual(await page.$$eval('#preview td.num', t => t.map(x => x.textContent)), ['12.50', '-500.00']);
+  assert.ok(!(await page.isDisabled('#download')));
+  // a balance column proves the order: nothing to ask
+  await open('c.csv', '12/14/2026,CAFE,12.50,,987.50\n12/15/2026,PAY,,500.00,1487.50\n'); assert.equal(await page.locator('.answer').count(), 0); assert.ok(!(await page.isDisabled('#download')));
+}));
