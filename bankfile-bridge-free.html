@@ -675,7 +675,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       // when several rows share the latest date, file order tells us which is last; use first/last by file direction
       const sameDay = withBal.filter(t => ymd(t.date) === ymd(latest.date));
       const fileAscending = ymd(txns[0].date) <= ymd(txns[txns.length - 1].date);
-      endBal = (fileAscending ? sameDay[sameDay.length - 1] : sameDay[0]).balance;
+      // Each balance is the one before it plus the amount: on the last day this shows which row came last, also when the
+      // whole file is one day, or the days run newest first and the rows of a day oldest first
+      const adds = list => list.every((t, i) => !i || list[i - 1].balance + t.amount === t.balance);
+      const down = adds(sameDay), up = adds(sameDay.slice().reverse());
+      endBal = ((down !== up ? down : fileAscending) ? sameDay[sameDay.length - 1] : sameDay[0]).balance;
     }
 
     const total = txns.reduce((s, t) => s + t.amount, 0);
@@ -954,7 +958,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.40' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.41' };
 });
 
 /*
