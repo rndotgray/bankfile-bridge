@@ -153,7 +153,7 @@
     for (let i = 0; i < cells.length; i++) {
       if (cells[i].some(isDate) && cells.slice(i, i + 3).filter(c => c.some(isDate)).length >= Math.min(2, cells.length - i)) { first = i; break; }
     }
-    if (first < 0) return { delimiter: d, header: null, findings: [{ line: null, code: 'nodates', problem: 'No lines with dates were found, so this does not look like a bank statement CSV.', fix: 'Check that you downloaded the transactions as CSV (not a PDF or a summary).', programs: ['QBO', 'Xero'], source: 'unconfirmed', raw: null }], rows: 0, columns: [] };
+    if (first < 0) return { delimiter: d, header: null, findings: [{ line: null, code: 'nodates', problem: 'No lines with dates were found, so this does not look like a bank statement CSV.', fix: 'Check that you downloaded the transactions as CSV (not a PDF or a summary). If you have an Excel workbook, open it in Excel and save it as CSV first.', programs: ['QBO', 'Xero'], source: 'unconfirmed', raw: null }], rows: 0, columns: [] };
     let h = first - 1;
     while (h >= 0 && !lines[h].trim()) h--;
     const header = h >= 0 && !cells[h].some(isDate) ? cells[h].map(s => s.trim()) : null;
