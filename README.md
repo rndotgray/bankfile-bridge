@@ -33,7 +33,7 @@ Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your st
 
 | Checked | Not yet checked |
 |---|---|
-| Chrome on Windows: five published PDF samples, made-up CSV files and the page itself (v0.2.33); Edge on Windows (v0.2.2) | Importing into Quicken (Windows or Mac) |
+| Chrome and Edge on Windows: five published PDF samples, made-up CSV files and the page itself (v0.2.36) | Importing into Quicken (Windows or Mac) |
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
 | Synthetic CSV and text-PDF statements | Real statements from most banks |
 | Firefox 153 on Linux: made-up sample, four PDF statements and a QFX download (v0.2.30) | Safari itself, Firefox on Windows or Mac |
@@ -53,6 +53,10 @@ Up to v0.2.27, a file with "credit" or "card" anywhere in its name, such as `deb
 Up to v0.2.30, a credit card file without "card" in its name, such as `activity.csv`, was treated as a checking account without a note. If your card's file lists purchases as positive amounts and you converted it that way, the signs are the wrong way round. Convert it again with **Account type** set to Credit card and **Flip signs** on. Since v0.2.31, the page points this out when the file has a "payment - thank you" line or a card number column.
 
 Up to v0.2.33, a CSV with transactions in more than one currency was added up as if they were all in the same currency. Since v0.2.34, the page asks which currency to convert first. In the full version, combining files that are each in a different currency did the same up to v0.2.35.
+
+In the full version up to v0.2.36, each combined file had its date order worked out on its own. If one file had a day above 12 and another didn't, 02/04 could be read as April 2 in one and February 4 in the other. If you combined such files, compare the dates with your statements.
+
+In v0.2.36 only, if **Currency** was set to one without cents, such as JPY, and you then chose "Only USD" for a file with several currencies, the amounts were rounded to whole dollars. Download the page again and convert the file again.
 
 Up to v0.2.34, a column such as "balance_transaction_id" could be read as the balance, which put a wrong ending balance in the file, and lines with a payout status of "failed" were converted. If your CSV has such a column, convert it again.
 

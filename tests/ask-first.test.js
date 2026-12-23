@@ -105,3 +105,45 @@ test('page: choosing a currency does not change how the dates are read', { skip 
   assert.match(await page.innerText('#preview'), /2026-04-05/); assert.match(await page.innerText('#msgs'), /Read as month\/day\/year/);
   await page.selectOption('#currency', 'GBP'); assert.match(await page.innerText('#preview'), /2026-05-04/);
 }));
+
+// v0.2.37: combined files come from the same bank, so what one of them proves holds for the others
+test('page: combined files share the date order and the money-out column that one of them proves', { skip }, async () => {
+  const full = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bfb-')), 'full.html');
+  fs.writeFileSync(full, fs.readFileSync(HTML, 'utf8').replace('const FREE_LIMIT = 10;', 'const FREE_LIMIT = null;'));
+  const browser = await chromium.launch();
+  const open = async files => {
+    const page = await browser.newPage(); await page.goto('file://' + full);
+    await page.setInputFiles('#file', files.map((c, i) => ({ name: `f${i}.csv`, mimeType: 'text/csv', buffer: Buffer.from(c) })));
+    await page.waitForFunction(() => !document.querySelector('#result').classList.contains('hidden') || document.querySelector('#error').textContent);
+    await page.selectOption('#format', 'qbocsv'); return page;
+  };
+  const H = 'Date,Description,Amount\n';
+  try {
+    let page = await open([H + '13/02/2026,A,-1.00\n', H + '02/04/2026,C,-3.00\n']);
+    assert.match(await page.innerText('#preview'), /2026-04-02/); assert.doesNotMatch(await page.innerText('#msgs'), /ambiguous/);
+    page = await open([H + '13/02/2026,A,-1.00\n', H + '02/14/2026,C,-3.00\n']);
+    assert.match(await page.innerText('#msgs'), /different orders: month first in f1\.csv, day first in f0\.csv/);
+    // money in comes first, which only the first file's balance shows
+    page = await open(['12/14/2026,PAY,50.00,,1050.00\n12/15/2026,CAFE,,10.00,1040.00\n', '12/16/2026,SHOP,,7.00,\n12/17/2026,PAY,9.00,,\n']);
+    assert.equal(await page.locator('.answer').count(), 0);
+    assert.deepEqual(await page.$$eval('#preview td.num', x => x.map(e => e.textContent)), ['50.00', '-10.00', '-7.00', '9.00']);
+    // without headings, a different number of columns is a different layout
+    page = await open(['12/14/2026,CAFE,-12.50\n12/15/2026,PAY,500.00\n', '12/17/2026,X,5.00,\n12/18/2026,Y,,6.00\n']);
+    assert.match(await page.innerText('#error'), /f1\.csv has different columns from f0\.csv/);
+    // the currency note does not contradict the question or its answer
+    const C = 'Date,Description,Amount,Currency\n';
+    for (const b of ['Only EUR', 'All: every']) {
+      page = await open([C + '12/14/2026,A,6.00,USD\n', C + '12/15/2026,B,5.00,EUR\n']);
+      assert.doesNotMatch(await page.innerText('#msgs'), /but Currency is set to/);
+      await page.click(`.answer:has-text("${b}")`); assert.doesNotMatch(await page.innerText('#msgs'), /but Currency is set to/, b);
+    }
+  } finally { await browser.close(); }
+});
+
+test('page: the currency chosen in the file sets the decimals, also after a currency without cents', { skip }, () => withPage(async (page, open) => {
+  await open('j.csv', HEAD + row('12/14/2026', 'A', 'USD', '10.55') + row('12/15/2026', 'B', 'JPY', '500')); await page.selectOption('#format', 'qbocsv');
+  await page.selectOption('#currency', 'JPY'); await page.click('.answer:has-text("Only USD")');
+  assert.match(await page.innerText('#stats'), /10\.55 USD/); assert.doesNotMatch(await page.innerText('#msgs'), /but Currency is set to/);
+  await open('k.csv', HEAD + row('12/14/2026', 'A', 'USD', '10.55') + row('12/15/2026', 'B', 'JPY', '500'));
+  await page.click('.answer:has-text("Only JPY")'); assert.match(await page.innerText('#stats'), /\b500 JPY/);
+}));
