@@ -529,14 +529,15 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
     const body = rows.slice(dataStart);
     const dateVals = body.map(r => r[dateIdx]);
-    const currencyHint = String(options.dateCurrency || options.currency || '').toUpperCase(); // dateCurrency: whose date order to assume when it can't be told
+    const currencyHint = String(options.currency || '').toUpperCase();
+    const dateHint = String(options.dateCurrency || currencyHint).toUpperCase(); // whose date order to assume when it can't be told
     const moneyVals = body.map(r => [r[map.amount], r[map.debit], r[map.credit]].filter(Boolean).join(' '));
     const decimalComma = options.decimalComma !== undefined ? options.decimalComma : detectDecimalComma(moneyVals);
     let hint = 'MDY';
     // a date heading in Spanish, Portuguese, German, French or Italian means day first: those countries write the day first
     const dateHead = a.header ? norm(a.header[dateIdx]) : '';
     const dayFirstHead = /^(fecha|data|datum|valuta|buchung|wertstellung|date (d'|de l')?op|date valeur)/.test(dateHead);
-    if (decimalComma || dayFirstHead || ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'IEP', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'].includes(currencyHint)) hint = 'DMY';
+    if (decimalComma || dayFirstHead || ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'IEP', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'].includes(dateHint)) hint = 'DMY';
     const det = options.dateOrder === 'auto' ? detectDateOrder(dateVals, hint) : { order: options.dateOrder, ambiguous: false };
     if (det.ambiguous) warnings.push(`Dates are ambiguous (no day above 12). Read as ${det.order === 'DMY' ? 'day/month/year' : 'month/day/year'}; change this if wrong.`);
     const digits = minorDigitsFor(currencyHint);
@@ -623,7 +624,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (left) warnings.push(`${left} line(s) marked as pending, failed or reverted were left out. Convert the file again once they are booked.`);
     if (foreign) warnings.push(`${foreign} transaction(s) in another currency were left out. Convert the file again for each other currency, into an account in that currency.`);
     const fileCur = fileCurrency(a.header, map, only ? body.filter(r => !otherCur(r)) : body);
-    if (fileCur && currencyHint && fileCur !== currencyHint) warnings.push(`The amounts in this file are in ${fileCur}, but Currency is set to ${currencyHint}. Change it if the account is in ${fileCur}.`);
+    if (fileCur && currencyHint && fileCur !== currencyHint && options.onlyCurrency !== 'all') warnings.push(`The amounts in this file are in ${fileCur}, but Currency is set to ${currencyHint}. Change it if the account is in ${fileCur}.`);
 
     // Sign sanity check: card exports often list purchases as positive
     const pos = txns.filter(t => t.amount > 0).length;
@@ -661,7 +662,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (truncated) period.end = dates[dates.length - 1];
     return {
       transactions: txns, skipped, warnings, balanceCheck,
-      meta: { delimiter: a.delim, header: a.header, mapping: map, dateOrder: det.order, decimalComma, digits,
+      meta: { delimiter: a.delim, header: a.header, mapping: map, dateOrder: det.order, dateAmbiguous: det.ambiguous, decimalComma, digits,
         count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1], endingBalance: endBal,
         periodStart: period.start, periodEnd: period.end, truncated, currencies, currencyCounts, orderGuessed: a.orderGuessed },
     };
@@ -926,7 +927,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.36' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.37' };
 });
 
 /*
@@ -1795,7 +1796,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // every file must have the same columns as the first: the column choices apply to all of them
   function convertBatch() {
-    const head = b => { const a = BFB.analyze(b.text, {}); return a.header ? a.header.join('|').toLowerCase() : ''; };
+    // without headings: the number of columns, and which one holds the date
+    const head = b => { const a = BFB.analyze(b.text, {}); return a.header ? a.header.join('|').toLowerCase() : `no headings, ${Math.max(...a.rows.map(r => r.length))} columns, date ${a.map.txdate}`; };
     const first = head(batch[0]);
     const odd = batch.filter(b => head(b) !== first).map(b => b.name);
     if (odd.length) throw new Error(`${odd.join(', ')} ${odd.length > 1 ? 'have' : 'has'} different columns from ${batch[0].name}. Combine only statements downloaded the same way from the same account.`);
@@ -1803,6 +1805,23 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const o = Object.assign(options(), { openingBalance: null, endingBalance: null });
     const conv = (b, o) => { try { return BFB.convert(b.text, o); } catch (e) { throw new Error(`${b.name}: ${e.message}`); } };
     let files = batch, results = batch.map(b => conv(b, Object.assign({}, o, { onlyCurrency: '' }))), without = [];
+    // The files come from the same place, so what one of them proves holds for the others: the date order (a day above 12),
+    // and, without headings, which column is money out (a balance column)
+    const one = list => new Set(list).size === 1 ? list[0] : null, clash = [];
+    const orders = results.filter(r => !r.meta.dateAmbiguous && r.meta.dateOrder !== 'YMD');
+    const order = one(orders.map(r => r.meta.dateOrder));
+    if (o.dateOrder === 'auto') {
+      if (order && results.some(r => r.meta.dateAmbiguous)) o.dateOrder = order;
+      else if (!order && orders.length) {
+        const of = x => batch.filter((_, i) => orders.includes(results[i]) && results[i].meta.dateOrder === x).map(b => b.name).join(', ');
+        clash.push(`The files write their dates in different orders: month first in ${of('MDY')}, day first in ${of('DMY')}. Check the dates against your statements.`);
+      }
+    }
+    if (results.some(r => r.meta.orderGuessed)) {
+      const sides = results.filter(r => !r.meta.orderGuessed && !r.meta.header && r.meta.mapping.debit !== undefined).map(r => `${r.meta.mapping.debit},${r.meta.mapping.credit}`), side = one(sides);
+      if (side) { const [debit, credit] = side.split(',').map(Number); o.mapping = Object.assign({}, o.mapping, { debit, credit }); }
+    }
+    if (o.dateOrder !== options().dateOrder || o.mapping.debit !== options().mapping.debit) results = batch.map(b => conv(b, Object.assign({}, o, { onlyCurrency: '' })));
     if (onlyCur) {
       const has = i => { const c = results[i].meta.currencyCounts; return onlyCur === 'all' || !c || c[onlyCur]; };
       files = batch.filter((_, i) => has(i)); without = batch.filter((_, i) => !has(i)).map(b => b.name);
@@ -1811,6 +1830,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     }
     const merged = BFB.mergeResults(results, files.map(b => b.name), { similar: true });
     if (onlyCur) merged.meta.currencies = null;
+    // the question about currencies says it better
+    if (merged.meta.currencies) merged.warnings = merged.warnings.filter(w => !/: The amounts in this file are in [A-Z]{3}, but Currency is set to/.test(w));
+    merged.warnings.push(...clash);
     if (without.length) merged.warnings.push(`Left out because nothing in ${without.length > 1 ? 'them' : 'it'} is in ${onlyCur}: ${without.join(', ')}.`);
     const typed = BFB.checkBalance(merged.transactions.map(t => Object.assign({}, t, { balance: null })), merged.meta.total,
       { openingBalance: typedBalance('openBal'), endingBalance: typedBalance('endBal') }, false, merged.meta.digits);
@@ -1849,7 +1871,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const e = $('currency'); if (![...e.options].some(o => o.value === c)) e.add(new Option(c));
         dateCur = cur; e.value = c; onlyCur = c; run();
       };
-      return { text: (m.files ? 'These files have' : 'This file has') + ' transactions in more than one currency, and one file can hold only one. Which ones do you want? ',
+      return { text: (m.files ? 'These files have' : 'This file has') + ' transactions in more than one currency, and one file can hold only one. Pick the currency of the account you import into; nothing is exchanged. ',
         buttons: Object.entries(m.currencies).map(([c, n]) => [`Only ${c} (${n})`, pick(c)]).concat([[`All: every amount is already in ${cur}`, () => { onlyCur = 'all'; run(); }]]) };
     }
     if (m.orderGuessed) {
