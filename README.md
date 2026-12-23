@@ -58,6 +58,8 @@ In the full version up to v0.2.36, each combined file had its date order worked 
 
 In v0.2.36 only, if **Currency** was set to one without cents, such as JPY, and you then chose "Only USD" for a file with several currencies, the amounts were rounded to whole dollars. Download the page again and convert the file again.
 
+Up to v0.2.40, the ending balance could be the one from the first transaction of the last day instead of the last one. This happened when a file with a balance column lists the newest transaction first and all its transactions are on one day, or when it lists the days newest first but the transactions within a day oldest first. The transactions themselves were right. If your file looks like this, compare the ending balance with your statement.
+
 Up to v0.2.39, three things could go wrong in a PDF:
 
 - If the ending balance in the summary differs from the balance on the last transaction line (for example, when pages are missing), the file got the one from the last line without a word. The page now asks which one to use.
