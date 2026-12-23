@@ -38,7 +38,7 @@ Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your st
 | Synthetic CSV and text-PDF statements | Real statements from most banks |
 | Firefox 153 on Linux: made-up sample, four PDF statements and a QFX download (v0.2.30) | Safari itself, Firefox on Windows or Mac |
 | WebKit 2.52 on Linux, the browser engine that Safari is built on: the same files, with the same results (v0.2.30) | |
-| Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: the number of transactions, the total and the period were right in all five (v0.2.28) | |
+| Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: dates and amounts were right on all 62 lines (v0.2.39). In one, the ending balance, the last day of the period and some descriptions were wrong; v0.2.40 changes how these are read. Two statements cover two accounts each, and the page puts both accounts into one file | |
 
 If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
 
@@ -57,6 +57,14 @@ Up to v0.2.33, a CSV with transactions in more than one currency was added up as
 In the full version up to v0.2.36, each combined file had its date order worked out on its own. If one file had a day above 12 and another didn't, 02/04 could be read as April 2 in one and February 4 in the other. If you combined such files, compare the dates with your statements.
 
 In v0.2.36 only, if **Currency** was set to one without cents, such as JPY, and you then chose "Only USD" for a file with several currencies, the amounts were rounded to whole dollars. Download the page again and convert the file again.
+
+Up to v0.2.39, three things could go wrong in a PDF:
+
+- If the ending balance in the summary differs from the balance on the last transaction line (for example, when pages are missing), the file got the one from the last line without a word. The page now asks which one to use.
+- If a description wraps and one of its lines says only something like "CARD PURCHASE" or "REFUND", and the table has a single Amount column without signs, the lines after it could come out with the wrong sign.
+- If the bank prints the first line of a description above the date and amount, that text went to the transaction before.
+
+If your PDF looks like one of these, convert it again with the current version and compare it with your statement.
 
 Up to v0.2.38, in a PDF whose first table stands under a heading such as "Withdrawals" and has one unsigned Amount column, the lines of that first table came out as money in. In a PDF whose sections are headed "Payments" and "Purchases" and where payments have a minus, payments and refunds came out as money out. If your PDF looks like this, convert it again with the current version and compare the signs with your statement.
 

@@ -954,7 +954,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.39' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.40' };
 });
 
 /*
@@ -1137,8 +1137,24 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return null;
   }
 
+  // "CARD PURCHASE" or "REFUND" alone in the Description column is part of a description, not the heading of a section
+  function inDescription(its, cols) {
+    const desc = cols.find(c => c.kind === 'desc'), left = Math.min(...its.map(i => i.x));
+    return !!desc && cols.some(c => c.kind === 'date' && c.left < desc.left - 10) && Math.abs(left - desc.left) < 5;
+  }
+
   // Statement period end, from text above the table: used to give a year to "12/03" style dates
   function periodEnd(text, order) { const p = period(text, order); return p ? p.end : null; }
+  // "Statement Date 03/13/2024" is often the day after the statement period. When the text also has a day up to a week earlier,
+  // beside the ending balance or anywhere once the statement date is left out, the period ends on that day.
+  function balanceDay(lines, text, order, end) {
+    const day = d => Date.UTC(d.y, d.m - 1, d.d) / 864e5, near = d => d && day(end) - day(d) >= 1 && day(end) - day(d) <= 7;
+    const beside = lines.map(l => l.text).filter(t => /\b(?:ending|closing)\s+balance\b/i.test(t) && !/daily/i.test(t)).map(t => periodEnd(t, order)).find(near);
+    if (beside) return beside;
+    const label = /\bstatement date\s*:?\s*(?:\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}|\d{4}-\d{2}-\d{2}|[a-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[a-z]{3,9}\.?\s+\d{4})/gi;
+    const rest = label.test(text) ? periodEnd(text.replace(label, ' '), order) : null;
+    return near(rest) ? rest : null;
+  }
   function periodStart(text, order) { const p = period(text, order); return p ? p.start : null; }
   // order: 'DMY' when the statement writes the day first ("01/04/2026 - 30/04/2026" is April)
   function period(text, order) {
@@ -1166,6 +1182,39 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     ok.sort((a, b) => (b[0] - a[0]) || (b[1] - a[1]) || (b[2] - a[2]));
     const z = ok[ok.length - 1];
     return { end: { y: ok[0][0], m: ok[0][1], d: ok[0][2] }, start: { y: z[0], m: z[1], d: z[2] } };
+  }
+
+  // Some statements print the first line of a long description above the line with the date and the amount. Such a line stands
+  // closer to the row below it than to the row above it. Returns the lines (a Set) that belong to the row below.
+  function linesAboveTheirRow(allLines, headPageIdx, first) {
+    const lead = new Set(), tops = [];
+    let cols = first.cols;
+    allLines.forEach((lines, p) => {
+      if (p < headPageIdx) return;
+      let between = null, last = null; // plain description lines since the last row; that row
+      for (let i = p === headPageIdx ? first.index : 0; i < lines.length; i++) {
+        const l = lines[i], hdr = headerCols(l);
+        if (hdr) { cols = hdr; between = []; last = null; continue; }
+        const desc = cols.find(c => c.kind === 'desc');
+        if (!desc || sideBySide(cols)) { between = null; last = null; continue; }
+        const money = l.items.some(it => it.x > desc.left && MONEY.test(it.str.trim()));
+        const dated = joinDates(l.items, desc.left - 2).flatMap(it => it.x < desc.left - 2 ? splitDate(it) : [it]).some(it => it.x < desc.left + 5 && looksLikeDate(it.str));
+        if (dated && money) {
+          if (between && between.length) {
+            const ys = (last ? [last] : []).concat(between, l).map(x => x.y), gaps = ys.slice(1).map((y, k) => ys[k] - y);
+            const end = gaps[gaps.length - 1];
+            if (last) {
+              const big = Math.max(...gaps), at = gaps.lastIndexOf(big);
+              if (big > end + 0.5 && end < 20) between.slice(at).forEach(x => lead.add(x));
+            } else if (end < 20) tops.push(between[between.length - 1]);
+          }
+          last = l; between = [];
+        } else if (!dated && !money && between && l.items[0].x >= desc.left - 5 && !SKIP.test(l.text) && (inDescription(l.items, cols) || !sectionKind(l.text))) between.push(l);
+        else { between = null; last = null; }
+      }
+    });
+    if (lead.size) tops.forEach(x => lead.add(x)); // the first row under the column names has no row above it to compare with
+    return lead;
   }
 
   // Returns ISO date or null. order: 'MDY' | 'DMY'
@@ -1290,7 +1339,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const preText = allLines.slice(0, headPageIdx + 1).map((ls, pi) => ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index).map(l => l.text).join(' ')).join(' ');
     const end = periodEnd(preText, order);
     const start = periodStart(preText, order);
+    const lastDay = end && balanceDay(allLines.flat(), preText, order, end);
     const rows = [];
+    const above = linesAboveTheirRow(allLines, headPageIdx, firstHeader);
     let balStart = null, balEnd = null; // dates of opening and closing balance rows inside the table
     let cols = firstHeader.cols, blocks = sideBySide(cols);
     let section = null; // 'in' | 'out' | 'ignore' | null, from headings like "ELECTRONIC WITHDRAWALS"
@@ -1306,7 +1357,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       const lines = allLines[p];
       if (p < headPageIdx) continue;
       let i0 = p === headPageIdx ? firstHeader.index : 0;
-      let prev = null, prevY = null, pending = null; const lineH = 14;
+      let prev = null, prevY = null, pending = null, lead = []; const lineH = 14;
       // rows from the right-hand half of a side-by-side table come after the left-hand half
       let later = [];
       const flush = () => { for (const r of later) rows.push(r); later = []; };
@@ -1343,7 +1394,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         if (typ && dates.length && money.length && /^(MEMO|NOTE|INFO|TOTAL|SUMMARY|BALANCE)$/.test(typV)) { prev = null; pending = null; return; }
         const descText = joinItems(its.filter(it => !dates.includes(it) && !money.includes(it) && it !== chk && !(sign && it === typ)));
         if (!dates.length && !money.length) {
-          const sec = sectionKind(text);
+          const sec = !inDescription(its, cols) && sectionKind(text);
           if (sec) { section = sec; payments = /payment/i.test(text); prev = null; pending = null; return; }
         }
         if (section === 'ignore') { prev = null; pending = null; return; }
@@ -1384,6 +1435,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
           else if (row.amount && !row.marked) { row.section = section; row.payments = payments; }
           delete row.marked;
           if (!row.desc && row.check) row.desc = 'CHECK ' + row.check;
+          if (lead.length && !half) {
+            row.desc = [...lead.map(x => x.text), row.desc].filter(Boolean).join(' ');
+            parts = null;
+          }
+          lead = [];
           row.parts = parts;
           if (half) { later.push(row); prev = null; } else { rows.push(row); prev = row; prevY = y; }
         } else if (!half && dates.length && !money.length && descText) {
@@ -1405,6 +1461,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         if (hdr) { flush(); cols = hdr; blocks = sideBySide(hdr); prev = null; pending = null; continue; }
         // a line of dots, dashes or underscores is a rule, not a wrapped description
         if (/^[\s.\-_=*·•…]+$/.test(l.text)) { prev = null; pending = null; continue; }
+        if (above.has(l)) { lead.push(l); prev = null; pending = null; continue; }
         if (!blocks) { readLine(l.items, cols, l.text, l.y, 0); continue; }
         // a side-by-side table ("Number Date Amount | Number Date Amount"): each half is read on its own
         blocks.forEach((b, k) => {
@@ -1428,7 +1485,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (foreignHead) warnings.push('The table also has amounts in another currency (such as "Original amount"). Only the amount column was used; check that it is in your account\'s currency.');
     const iso = d => d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
     const isoS = s => s || null;
-    return { rows, csv, warnings, periodEnd: end, periodStartISO: isoS(balStart) || iso(start), periodEndISO: isoS(balEnd) || iso(end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: statementBalance(allLines) || datedBalance(allLines, rows, order) };
+    return { rows, csv, warnings, periodEnd: end, periodStartISO: isoS(balStart) || iso(start), periodEndISO: isoS(balEnd) || iso(lastDay || end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: statementBalance(allLines) || datedBalance(allLines, rows, order) };
   }
 
   // Amounts under a heading such as "Withdrawals" are printed without a sign, and a minus there means money back.
@@ -1783,7 +1840,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (e[k] !== def) { if (id !== 'acctType' || !typeFromName) cleared.push(PER_FILE[id]); e[k] = def; }
     }
     typeFromName = false;
-    text = null; last = null; batch = null; pdfPages = null; userMap = {}; onlyCur = ''; dateCur = ''; autoCleared.clear();
+    text = null; last = null; batch = null; pdfPages = null; userMap = {}; onlyCur = ''; dateCur = ''; keptBalance = ''; autoCleared.clear();
     $('settings').classList.add('hidden'); $('result').classList.add('hidden');
     $('error').textContent = ''; $('batchNote').textContent = ''; $('fileInfo').textContent = '';
     $('resetNote').textContent = cleared.length ? `Settings from the file before were cleared (${cleared.join(', ')}). Check them for this file.` : '';
@@ -1967,7 +2024,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       return { text: `This file has no column headings, so check one line: on ${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)}, "${t.desc}", ${BFB.fmtAmount(Math.abs(t.amount), m.digits)}. Did this money leave the account (or, on a card, was it a purchase)? `,
         buttons: [['Yes, money out', yes], ['No, money in', no]] };
     }
+    const p = twoBalances(m);
+    if (p) {
+      const line = BFB.fmtAmount(m.endingBalance, m.digits);
+      return { text: `The statement says "${pdfBalance.label} ${pdfBalance.text}", but the balance on the last transaction line is ${line}. Pages or transactions may be missing, or the statement may cover more than one account. Which one is the ending balance? `,
+        buttons: [[`${p.value}${p.date ? ` as of ${p.date}` : ''} (statement)`, () => { $('endBal').value = p.value; if (p.date) $('endDate').value = p.date; run(); }], [`${line} (last line)`, () => { keptBalance = p.value; run(); }]] };
+    }
     return null;
+  }
+
+  // A PDF whose summary says one ending balance and whose last line has another (pages may be missing): the person picks.
+  let keptBalance = ''; // the printed balance that was turned down for the one of the last line
+  function twoBalances(m) {
+    if (!pdfPages || $('format').value === 'qbocsv' || m.truncated || m.endingBalance === null || $('endBal').value.trim()) return null;
+    const p = balanceOnPage(), v = p && BFB.parseAmount(p.value, false, BFB.minorDigitsFor($('currency').value));
+    return p && Math.abs(v) !== Math.abs(m.endingBalance) && keptBalance !== p.value ? p : null;
   }
 
   // .qbo, .qfx and .ofx state an ending balance. If the file has none, the person gives it with its date or says it
