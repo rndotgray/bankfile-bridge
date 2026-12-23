@@ -38,6 +38,8 @@ Make a small file with three ordinary transactions in the 3-column layout (Date,
 
 To make a clean 3-column file from your bank's CSV or a text PDF, see [make a clean 3-column file](quickbooks-online-csv-columns.md). The free version of BankFile Bridge converts the first 10 transactions of each file, and it leaves out rows with no amount or a 0.00 amount and lists them under the preview, so you can see which rows they were.
 
+Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
+
 ## Notes
 
 - Nothing is uploaded. The page blocks all network connections.

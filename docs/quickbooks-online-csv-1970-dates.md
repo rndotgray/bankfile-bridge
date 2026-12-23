@@ -17,6 +17,8 @@ On a Mac, a CSV saved from Numbers or Excel in the Mac format can also fail. Qui
 
 ## Steps
 
+Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
+
 1. Download the transactions from your bank again as CSV. A text PDF statement also works (not a scan).
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
 3. Check the dates in the **Preview**. If they are wrong, set **Dates in the file are** to the order your bank uses (month/day/year or day/month/year). If the page says the dates are ambiguous, check a date where the day is above 12.
