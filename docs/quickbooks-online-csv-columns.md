@@ -15,6 +15,8 @@ People on the QuickBooks Community describe hours of trying, and a "doesn't reco
 
 ## Steps
 
+Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
+
 1. Download the transactions from your bank as CSV. A text PDF statement also works (not a scan).
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
 3. Check the **Preview**. If a column was read wrong, fix it under **Columns (change if something was read wrong)**. If your bank gives both a transaction date and a posted date, pick one under **If there are two dates, use**.

@@ -42,7 +42,7 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 
 ## Download
 
-Download `bankfile-bridge-free.html` from this repository. `SHA256SUMS.txt` lists its SHA-256 checksum and that of `import-checker.html`.
+Download [bankfile-bridge-free.html](https://github.com/rndotgray/bankfile-bridge/blob/main/bankfile-bridge-free.html). On the file page, click the downward-arrow icon (Download raw file) in the upper-right corner. Open the downloaded .html file in Chrome or Edge. `SHA256SUMS.txt` lists its SHA-256 checksum and that of `import-checker.html`.
 
 ## Bank stopped offering QFX or QBO downloads?
 
