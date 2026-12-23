@@ -14,7 +14,9 @@ Open the statement and try to select a line of text with the mouse.
 
 ## Steps
 
-1. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in.
+Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
+
+1. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in. If the account isn't in US dollars, pick its currency under **Currency**.
 2. Check the **Preview**. Make sure the number of transactions and the dates match the statement. If the statement period is shown, make sure the years are right, since many statements print dates without a year.
 3. Check the total. The statement's beginning balance plus the converted transactions should equal the ending balance printed on the statement (see the example below). To have the page do the sum, open **Advanced (bank IDs and balances)** and enter the two balances in **Opening balance (optional)** and **Ending balance**. If they don't add up, the page says by how much. When the free version converts only the first 10 transactions of a file, it skips this check.
 4. If no ending balance was read from the statement, the page asks for it before you can download a .qfx, .qbo or .ofx file. If it finds one printed on the statement (for example "New balance" or "Ending balance"), it shows it as a hint. Enter it with its date under **Ending balance** so your accounting program shows the same balance as the statement.
@@ -40,4 +42,4 @@ We have tested the PDF reading on made-up statements, not on every bank's layout
 - Nothing is uploaded. The page blocks all network connections, so the statement stays on your computer.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
-_Last checked: December 20, 2026._
+_Last checked: December 24, 2026._

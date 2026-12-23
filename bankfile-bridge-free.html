@@ -120,7 +120,7 @@
       <li><b>Xero, Wave, GnuCash and others (.ofx):</b> use the bank statement import of your software and pick the .ofx file.</li>
       <li><b>No balance in your file?</b> .qbo, .qfx and .ofx files have to state an ending balance. Enter it with its date from your statement, or choose "I don't know the ending balance" to write 0.00. The QuickBooks Online .csv has no balance, so it doesn't ask.</li>
       <li><b>PDF statements:</b> use the PDF you downloaded from your bank's website. Scanned or photographed statements have no text and can't be read; download the CSV from your bank instead.</li>
-      <li><b>Something looks wrong?</b> Check the preview: you can change the columns, the date order and the sign before you download. Each transaction gets the same ID every time you convert the same statement, so Quicken and QuickBooks Desktop skip ones they already have. The QuickBooks Online CSV has no IDs, so don't upload the same file twice.</li>
+      <li><b>Something looks wrong?</b> Check the preview: you can change the columns, the date order and the sign before you download. Each transaction gets the same ID every time you convert the same statement, and Quicken and QuickBooks Desktop use that ID to recognize ones they already have. We haven't confirmed this in either program yet. The QuickBooks Online CSV has no IDs, so don't upload the same file twice.</li>
     </ul>
   </details>
   <footer>BankFile Bridge v<span id="ver"></span> · tested in Chrome and Edge · no account, no upload · PDF reading uses pdf.js by Mozilla (Apache License 2.0).</footer>
@@ -823,7 +823,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.27' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.28' };
 });
 
 /*
@@ -1577,6 +1577,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     $('resetNote').textContent = cleared.length ? `Settings from the file before were cleared (${cleared.join(', ')}). Check them for this file.` : '';
     return ++fileNo;
   }
+  // "debit-credit.csv", "credit-union-checking.csv" and "discarded.csv" are not credit cards
+  const isCardName = n => /credit|amex|discover(?!y)|visa|master ?card|(^|[^a-z])cards?([^a-z]|$)/i.test(n) && !/debit|checking|chequing|savings|union/i.test(n);
   function loadFiles(files) {
     if (!files.length) return;
     if (files.length === 1) { load(files[0]); return; }
@@ -1593,7 +1595,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       batch = files.map((f, i) => ({ name: f.name, text: texts[i], size: f.size }));
     } catch (e) { if (no !== fileNo) return; $('error').textContent = 'Could not read the files: ' + (e && e.message || e); return; }
     fileName = 'combined-' + (files[0].name.replace(/\.[^.]+$/, '') || 'statement');
-    if (files.some(f => /(card|credit|amex|discover|visa|mastercard)/i.test(f.name))) $('acctType').value = 'CREDITCARD';
+    if (files.some(f => isCardName(f.name))) $('acctType').value = 'CREDITCARD';
     text = batch[0].text;
     $('fileInfo').textContent = `${batch.length} files: ` + batch.map(b => `${b.name} (${(b.size / 1024).toFixed(1)} KB)`).join(', ');
     buildMapping(); run();
@@ -1608,7 +1610,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   function load(f) {
     const no = newFile();
     fileName = f.name.replace(/\.[^.]+$/, '') || 'statement';
-    if (/(card|credit|amex|discover|visa|mastercard)/i.test(f.name)) $('acctType').value = 'CREDITCARD';
+    if (isCardName(f.name)) $('acctType').value = 'CREDITCARD';
     if (isPdf(f)) { loadPdf(f, no); return; }
     readText(f).then(t => { if (no === fileNo) start(t, f); }, e => { if (no === fileNo) $('error').textContent = 'Could not read this file: ' + (e && e.message || e); });
   }
@@ -1616,7 +1618,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (!t.trim()) { $('error').textContent = `${f.name} is empty.`; return; }
     text = t;
     $('fileInfo').textContent = `${f.name} · ${(f.size / 1024).toFixed(1)} KB`;
-    if (/(card|credit|amex|discover|visa|mastercard)/i.test(f.name)) $('acctType').value = 'CREDITCARD';
+    if (isCardName(f.name)) $('acctType').value = 'CREDITCARD';
     buildMapping(); run();
   }
 

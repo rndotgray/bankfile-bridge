@@ -22,8 +22,8 @@ Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your st
 
 ## Try it in two minutes
 
-1. Download `bankfile-bridge-free.html` and the `samples` folder.
-2. Open the HTML file in Chrome or Edge and drop in `samples/checking-us.csv`.
+1. Download `bankfile-bridge-free.html` (see [Download](#download)).
+2. Open it in Chrome or Edge and click **Try a made-up sample**. It has the same data as `samples/checking-us.csv`.
 3. The preview should show Transactions 5, From 2026-12-01, To 2026-12-16 and Ending balance 3853.43.
 4. Choose your format and download. To check an import without touching your real books, import into a new test account or a sample company file.
 
@@ -45,6 +45,8 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 Download [bankfile-bridge-free.html](https://github.com/rndotgray/bankfile-bridge/blob/main/bankfile-bridge-free.html). On the file page, click the downward-arrow icon (Download raw file) in the upper-right corner. Open the downloaded .html file in Chrome or Edge. `SHA256SUMS.txt` lists its SHA-256 checksum and that of `import-checker.html`.
 
 If you downloaded v0.2.25 or earlier (the version is at the bottom of the page), download it again. In those versions, settings from one file, such as "Flip signs", the account number and the ending balance, stayed on when you opened the next file, so the second file could get the wrong signs, account details or balance. Check any file you converted that way against the original statement. Since v0.2.26, each file starts from the default settings.
+
+Up to v0.2.27, a file with "credit" or "card" anywhere in its name, such as `debit-credit.csv` or `credit-union-checking.csv`, was set to **Credit card** as the account type. If you converted a checking or savings account from a file with such a name, download the page again, convert the file again and check **Account type**.
 
 ## Bank stopped offering QFX or QBO downloads?
 
