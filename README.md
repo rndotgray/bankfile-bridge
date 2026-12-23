@@ -44,6 +44,8 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 
 Download [bankfile-bridge-free.html](https://github.com/rndotgray/bankfile-bridge/blob/main/bankfile-bridge-free.html). On the file page, click the downward-arrow icon (Download raw file) in the upper-right corner. Open the downloaded .html file in Chrome or Edge. `SHA256SUMS.txt` lists its SHA-256 checksum and that of `import-checker.html`.
 
+If you downloaded v0.2.25 or earlier (the version is at the bottom of the page), download it again. In those versions, settings from one file, such as "Flip signs", the account number and the ending balance, stayed on when you opened the next file, so the second file could get the wrong signs, account details or balance. Check any file you converted that way against the original statement. Since v0.2.26, each file starts from the default settings.
+
 ## Bank stopped offering QFX or QBO downloads?
 
 Download the CSV (or text PDF) from your bank instead and convert it here. Step-by-step instructions for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
