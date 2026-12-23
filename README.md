@@ -52,6 +52,12 @@ Up to v0.2.27, a file with "credit" or "card" anywhere in its name, such as `deb
 
 Up to v0.2.30, a credit card file without "card" in its name, such as `activity.csv`, was treated as a checking account without a note. If your card's file lists purchases as positive amounts and you converted it that way, the signs are the wrong way round. Convert it again with **Account type** set to Credit card and **Flip signs** on. Since v0.2.31, the page points this out when the file has a "payment - thank you" line or a card number column.
 
+Up to v0.2.31, three kinds of bank CSV could give wrong amounts. If you converted one of them, convert it again and compare the total with your statement:
+
+- Files without a header row that have separate money-out and money-in columns (used by some Canadian banks): purchases became positive and deposits were left out.
+- Files with unsigned amounts and "Debit" or "Credit" in another column, such as "Type of Transaction": debits became positive.
+- Files with a "Fee" column or lines marked pending or reverted (such as Revolut's): fees were ignored and those lines were converted.
+
 ## Bank stopped offering QFX or QBO downloads?
 
 Download the CSV (or text PDF) from your bank instead and convert it here. Step-by-step instructions for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
