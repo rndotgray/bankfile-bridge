@@ -50,6 +50,8 @@ If you downloaded v0.2.25 or earlier (the version is at the bottom of the page),
 
 Up to v0.2.27, a file with "credit" or "card" anywhere in its name, such as `debit-credit.csv` or `credit-union-checking.csv`, was set to **Credit card** as the account type. If you converted a checking or savings account from a file with such a name, download the page again, convert the file again and check **Account type**.
 
+Up to v0.2.30, a credit card file without "card" in its name, such as `activity.csv`, was treated as a checking account without a note. If your card's file lists purchases as positive amounts and you converted it that way, the signs are the wrong way round. Convert it again with **Account type** set to Credit card and **Flip signs** on. Since v0.2.31, the page points this out when the file has a "payment - thank you" line or a card number column.
+
 ## Bank stopped offering QFX or QBO downloads?
 
 Download the CSV (or text PDF) from your bank instead and convert it here. Step-by-step instructions for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
