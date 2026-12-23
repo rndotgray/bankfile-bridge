@@ -18,8 +18,9 @@ Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of bank
 
 ## Notes
 
+- We have not yet confirmed this import in our own copy of Quicken. Quicken's help says it doesn't support QFX files made by third-party conversion software, so its support team won't help if a file made here doesn't open: [Web Connect troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/).
 - Nothing is uploaded: the page blocks network requests, so your statement stays on your computer.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 - Scanned and password-protected PDFs can't be read.
 
-_Last checked: December 21, 2026._
+_Last checked: December 23, 2026._

@@ -18,7 +18,7 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 | Updates | This repository | 1 year of free updates |
 
 The free version lets you check that your own statement converts correctly before you buy.
-Paid version: https://payhip.com/b/xcP1b (14-day refund).
+Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your statements correctly and you email us within 14 days of purchase).
 
 ## Try it in two minutes
 

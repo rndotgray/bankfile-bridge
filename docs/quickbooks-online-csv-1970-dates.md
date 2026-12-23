@@ -36,7 +36,7 @@ A date problem can also show up as a general import error instead of 1970 dates.
 - A file from a bank with separate debit and credit columns where only one of them was mapped. The 3-column file from this page avoids that.
 - Zero amounts. The page leaves out 0.00 rows and lists them under the preview.
 - Special characters in descriptions. We have not confirmed which characters QuickBooks rejects.
-- Uploading to a subaccount. We have not confirmed this one either.
+- Uploading to a subaccount. [Intuit's help page](https://quickbooks.intuit.com/learn-support/en-us/help-article/bank-transactions/fix-bank-upload-errors-quickbooks-online/L6FBh3zDC_US_en_US) says not to, and calls it a current limitation. We have not tried it ourselves.
 
 We have not yet tried a 1970 case in our own QuickBooks Online company. If a file from this page still gives 1970 dates or an error, please open an issue with the exact message and the date format you picked (no account numbers or real amounts, please).
 
@@ -47,4 +47,4 @@ For the columns QuickBooks Online accepts, see [QuickBooks Online won't accept y
 - Nothing is uploaded. The page blocks all network connections.
 - The free version converts the first 10 transactions of each file. That is enough to check the dates before you buy. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
-_Last checked: December 20, 2026._
+_Last checked: December 23, 2026._
