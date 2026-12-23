@@ -29,7 +29,7 @@
   .stats { display:flex; flex-wrap:wrap; gap:18px; margin: 4px 0 12px; }
   .stats div b { display:block; font-size:18px; }
   .warn { background:var(--warnbg); color:var(--warn); border-radius:6px; padding:8px 10px; margin:6px 0; font-size:14px; }
-  .err { background:#fde8e8; color:#9b1c1c; border-radius:6px; padding:8px 10px; margin:6px 0; }
+  .err, #error:not(:empty):not(:has(.err)) { background:#fde8e8; color:#9b1c1c; border-radius:6px; padding:8px 10px; margin:6px 0; }
   details summary { cursor:pointer; color:var(--muted); }
   .hidden { display:none; }
   .privacy { font-size:13px; color:var(--ok); }
@@ -827,7 +827,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.30' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.31' };
 });
 
 /*
@@ -1737,7 +1737,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (typed && typedBalance('endBal') === null) return `The ending balance you entered ("${typed}") is not a number. Correct it or clear it under Advanced.`;
     if (m.endingBalance !== null) return '';
     if (typed) return $('endDate').value ? '' : 'Enter the date of the ending balance under Advanced to turn on the download.';
-    return $('noBal').checked ? '' : `${balanceOnPage() ? '' : 'No ending balance was found in this file. '}Under Advanced, enter the balance and its date from your statement, or choose "I don't know the ending balance" to write 0.00.`;
+    return $('noBal').checked ? '' : `${balanceOnPage() ? '' : 'No ending balance was found in this file. '}Under Advanced, enter the balance and its date from your statement, or choose "I don't know the ending balance" to write 0.00.${$('acctType').value === 'CREDITCARD' ? ' For a credit card, enter the amount you owe as a negative number.' : ''}`;
   }
 
   function run() {
@@ -1764,9 +1764,18 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       }
       notes.push(...pdfNotes);
     }
+    // A card statement thanks for the payment ("PAYMENT - THANK YOU"); the payment must be positive
+    const thanks = last.transactions.find(t => /\b(?:payment|pymt|pmt)\b.{0,12}\bthank you|\bthank you\b.{0,12}\b(?:payment|pymt|pmt)\b/i.test(t.desc));
+    const cardCol = analysis && analysis.header && analysis.header.find(h => /^card (?:no|number|member)\b/i.test(String(h).trim()));
+    if ($('acctType').value !== 'CREDITCARD' && (thanks || cardCol)) {
+      notes.unshift(`This looks like a credit card file (${thanks ? `it has "${thanks.desc}"` : `it has a column "${String(cardCol).trim()}"`}). If it is, set Account type to Credit card.` +
+        (thanks && thanks.amount < 0 && !$('invert').checked ? ' Also turn on "Flip signs", because that payment is negative here, and on a credit card payments should be positive and purchases negative.' : ''));
+    }
     if ($('acctType').value === 'CREDITCARD' && !$('invert').checked && !notes.some(w => /Flip signs/.test(w))) {
       const tx = last.transactions, pos = tx.filter(t => t.amount > 0).length;
-      if (tx.length && pos * 2 > tx.length)
+      if (thanks && thanks.amount < 0)
+        notes.push(`Check the signs: "${thanks.desc}" is negative in this file. On a credit card, purchases should be negative and payments positive, so turn on "Flip signs".`);
+      else if (tx.length && pos * 2 > tx.length)
         notes.push(`Check the signs: ${pos} of ${tx.length} amounts are positive. On a credit card, purchases should be negative and payments positive. Some card exports (for example Amex) list purchases as positive; if so, turn on "Flip signs".`);
     }
     const fmt = $('format').value;
