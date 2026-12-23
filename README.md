@@ -52,7 +52,7 @@ Up to v0.2.27, a file with "credit" or "card" anywhere in its name, such as `deb
 
 Up to v0.2.30, a credit card file without "card" in its name, such as `activity.csv`, was treated as a checking account without a note. If your card's file lists purchases as positive amounts and you converted it that way, the signs are the wrong way round. Convert it again with **Account type** set to Credit card and **Flip signs** on. Since v0.2.31, the page points this out when the file has a "payment - thank you" line or a card number column.
 
-Up to v0.2.33, a CSV with transactions in more than one currency was added up as if they were all in the same currency. Since v0.2.34, the page asks which currency to convert first.
+Up to v0.2.33, a CSV with transactions in more than one currency was added up as if they were all in the same currency. Since v0.2.34, the page asks which currency to convert first. In the full version, combining files that are each in a different currency did the same up to v0.2.35.
 
 Up to v0.2.34, a column such as "balance_transaction_id" could be read as the balance, which put a wrong ending balance in the file, and lines with a payout status of "failed" were converted. If your CSV has such a column, convert it again.
 

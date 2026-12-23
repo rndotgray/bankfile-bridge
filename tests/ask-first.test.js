@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { loadCore, HTML } = require('./load-core');
 const BFB = loadCore();
 let chromium = null;
@@ -72,3 +74,34 @@ test('a balance column is used only when it holds amounts', () => {
   const run = b => BFB.convert(`Date,Description,Amount,Balance note\n12/14/2026,A,-5.00,${b[0]}\n12/15/2026,B,-5.00,${b[1]}\n`, { currency: 'USD' }).meta.endingBalance;
   assert.equal(run(['ref AB12', 'ref CD34 checked']), null); assert.equal(run(['$995.00', '$990.00']), 99000); assert.equal(run(['995.00 CR', '990.00 CR']), 99000);
 });
+
+// v0.2.36: several files at once (full version) and dates that can be read both ways
+const row = (d, n, c, a) => `${d},${n},Completed,${c},${a},0.00,${a}\n`;
+const HEAD = 'Date,Name,Status,Currency,Gross,Fee,Net\n';
+test('core: files in one currency each are still in different currencies together', () => {
+  const r = [HEAD + row('12/14/2026', 'A', 'USD', '10.00'), HEAD + row('12/16/2026', 'B', 'EUR', '20.00')].map(c => BFB.convert(c, { currency: 'USD' }));
+  assert.equal(r[0].meta.currencies, null);
+  assert.equal(JSON.stringify(BFB.mergeResults(r, ['a.csv', 'b.csv'], {}).meta.currencies), '{"USD":1,"EUR":1}');
+  assert.equal(BFB.mergeResults([r[0], r[0]], ['a.csv', 'b.csv'], {}).meta.currencies, null);
+});
+test('page: combined files ask with the counts of all files, and a file without the chosen currency is left out by name', { skip }, async () => {
+  const full = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bfb-')), 'full.html');
+  fs.writeFileSync(full, fs.readFileSync(HTML, 'utf8').replace('const FREE_LIMIT = 10;', 'const FREE_LIMIT = null;'));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage(); await page.goto('file://' + full);
+    const files = [HEAD + row('12/14/2026', 'A', 'USD', '10.00') + row('12/15/2026', 'B', 'EUR', '5.00'), HEAD + row('12/16/2026', 'C', 'USD', '20.00')];
+    await page.setInputFiles('#file', files.map((c, i) => ({ name: `f${i}.csv`, mimeType: 'text/csv', buffer: Buffer.from(c) })));
+    await page.selectOption('#format', 'qbocsv'); await page.waitForSelector('.answer');
+    assert.match(await page.innerText('#need'), /^These files have.*Only USD \(2\)\s*Only EUR \(1\)/s); assert.ok(await page.isDisabled('#download'));
+    await page.click('.answer:has-text("Only EUR")');
+    assert.ok(!(await page.isDisabled('#download'))); assert.equal(await page.innerText('#error'), '');
+    assert.match(await page.innerText('#msgs'), /Left out because nothing in it is in EUR: f1\.csv/); assert.match(await page.innerText('#stats'), /5\.00 EUR/);
+  } finally { await browser.close(); }
+});
+test('page: choosing a currency does not change how the dates are read', { skip }, () => withPage(async (page, open) => {
+  await open('d.csv', HEAD + row('02/03/2026', 'A', 'USD', '10.00') + row('04/05/2026', 'B', 'EUR', '5.00')); await page.selectOption('#format', 'qbocsv');
+  await page.click('.answer:has-text("Only EUR")');
+  assert.match(await page.innerText('#preview'), /2026-04-05/); assert.match(await page.innerText('#msgs'), /Read as month\/day\/year/);
+  await page.selectOption('#currency', 'GBP'); assert.match(await page.innerText('#preview'), /2026-05-04/);
+}));
