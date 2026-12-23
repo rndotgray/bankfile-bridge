@@ -17,7 +17,7 @@ test('free limit: exactly 10 transactions are converted without the "only the fi
 test('free limit: 11 transactions give 10 and the note', () => {
   const r = loadCore().convert(csv(11), { maxRows: 10 });
   assert.equal(r.transactions.length, 10);
-  assert.ok(r.warnings.some(w => /only the first 10 transactions were converted/.test(w)));
+  assert.ok(r.warnings.some(w => /only the first 10 of \d+ transactions were converted/.test(w)));
   assert.equal(r.meta.truncated, true);
 });
 
