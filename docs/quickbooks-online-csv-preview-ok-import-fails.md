@@ -6,11 +6,11 @@ We have not reproduced this exact error in our own QuickBooks Online company. Th
 
 ## 1. Before you retry, check the destination account
 
-Open the bank or credit card account you picked during the upload and confirm it is the one you meant. Then look in its Banking feed for rows from this file. A failed import can still have added some of them, and uploading the whole file again would add those twice: the QuickBooks Online CSV has no transaction IDs, so QuickBooks can't skip rows it has already seen.
+Open the bank or credit card account you picked during the upload and confirm it is the one you meant. Then look in its Banking feed for rows from this file. A failed import can still have added some of them, and uploading the whole file again could create duplicates: the QuickBooks Online CSV has no transaction IDs, so QuickBooks can't skip rows it has already seen.
 
 Write down three things before you change anything: how many rows the preview showed, the exact error message, and how many rows were added.
 
-If the account is a subaccount or has subaccounts, check whether its parent or one of the subaccounts is connected to online banking. Intuit's help page says that connection can cause an upload error, and explains how to disconnect it, upload the file and connect it again: [Fix bank upload errors](https://quickbooks.intuit.com/learn-support/en-us/help-article/bank-transactions/fix-bank-upload-errors-quickbooks-online/L6FBh3zDC_US_en_US). Read the page before you disconnect anything. We have not tested this ourselves.
+If the account is a subaccount or has subaccounts, check whether its parent or one of the subaccounts is connected to online banking. Intuit's help page says that connection can cause an upload error, and explains how to disconnect it, upload the file and connect it again: [Fix bank upload errors](https://quickbooks.intuit.com/learn-support/en-us/help-article/bank-transactions/fix-bank-upload-errors-quickbooks-online/L6FBh3zDC_US_en_US). Read the page before you disconnect anything. Intuit describes this for messages that name a parent or sub-account error, so it may not apply if yours only says "missing or invalid info". The same page says not to import into a subaccount, which it calls a current limitation. We have not tested any of this ourselves.
 
 ## 2. Make sure the amount column is mapped and filled in
 
