@@ -18,7 +18,7 @@
   .drop.over { border-color: var(--accent); background:#eef3ff; }
   .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:12px 16px; }
   label { display:block; font-size:13px; color:var(--muted); margin-bottom:3px; }
-  select, input[type=text] { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  select, input[type=text], input[type=date] { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
   .check { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--fg); }
   button { font:inherit; padding:10px 18px; border-radius:8px; border:0; background:var(--accent); color:#fff; cursor:pointer; }
   button:disabled { background:#9aa6bd; cursor:default; }
@@ -88,20 +88,23 @@
     <details style="margin-top:12px"><summary>Columns (change if something was read wrong)</summary>
       <div class="grid" id="mapping" style="margin-top:10px"></div>
     </details>
-    <details style="margin-top:8px"><summary>Advanced (bank IDs and balances)</summary>
+    <details style="margin-top:8px" id="advanced"><summary>Advanced (bank IDs and balances)</summary>
       <div class="grid" style="margin-top:10px">
         <div><label for="bankId">Routing / bank ID</label><input type="text" id="bankId" value="000000000"></div>
-        <div><label for="intuBid">QuickBooks/Quicken bank ID (INTU.BID)</label><input type="text" id="intuBid" value="3000" list="bidList"><datalist id="bidList"><option value="3000">3000 (default, used by many converters)</option><option value="10898">10898 (Chase)</option></datalist></div>
+        <div><label for="intuBid">QuickBooks/Quicken bank ID (INTU.BID)</label><input type="text" id="intuBid" value="3000"></div>
         <div><label for="openBal">Opening balance (optional)</label><input type="text" id="openBal" placeholder="to check the total"></div>
-        <div><label for="endBal">Ending balance (optional)</label><input type="text" id="endBal" placeholder="from file if present"></div>
+        <div><label for="endBal">Ending balance</label><input type="text" id="endBal" placeholder="from file if present"></div>
+        <div><label for="endDate">Date of the ending balance</label><input type="date" id="endDate"></div>
+        <div style="align-self:end"><label class="check"><input type="checkbox" id="noBal"> I don't know the ending balance: write 0.00</label></div>
       </div>
-      <p class="limit">Quicken and QuickBooks Desktop check INTU.BID against their list of banks that support Web Connect, so the ID does not have to be your own bank's. If you see "unable to verify the financial institution" or "bank not supported", convert again with 10898 or another bank that still supports Web Connect. Quicken also won't import a Web Connect file into an account that downloads from the bank directly: import into a new account, or turn off online services for that account first.</p>
+      <p class="limit">Quicken and QuickBooks Desktop check INTU.BID against their list of banks that support Web Connect. The file uses 3000 unless you enter another ID. If you see "unable to verify the financial institution" or "bank not supported", ask your bank or Quicken (for QuickBooks Desktop, Intuit) whether your bank still supports Web Connect and which ID it uses. Don't enter another bank's ID to get past the message. Quicken also won't import a Web Connect file into an account that downloads from the bank directly: import into a new account, or turn off online services for that account first.</p>
     </details>
   </div>
 
   <div class="card hidden" id="result">
     <div class="stats" id="stats"></div>
     <div id="msgs"></div>
+    <div id="need" class="err hidden" role="status" style="margin-bottom:12px"></div>
     <button id="download">Download</button>
     <span class="limit" id="dlName" style="margin-left:10px"></span>
     <h3 style="font-size:15px;margin:18px 0 6px">Preview</h3>
@@ -111,10 +114,11 @@
   <div id="error"></div>
   <details class="card" id="help"><summary><b>Help: how to import the file</b></summary>
     <ul>
-      <li><b>QuickBooks Desktop (.qbo):</b> File &gt; Utilities &gt; Import &gt; Web Connect Files, pick the .qbo file, then choose or create the account. If QuickBooks says the bank is not supported, change the QuickBooks/Quicken bank ID under Advanced and download again.</li>
+      <li><b>QuickBooks Desktop (.qbo):</b> File &gt; Utilities &gt; Import &gt; Web Connect Files, pick the .qbo file, then choose or create the account. If QuickBooks says the bank is not supported, ask your bank or Intuit whether it still supports Web Connect.</li>
       <li><b>QuickBooks Online (.csv):</b> on the bank transactions page, choose Upload from file (the menu name varies by version), pick the account and upload the .csv. The file has Date, Description and Amount columns.</li>
       <li><b>Quicken (.qfx):</b> File &gt; File Import &gt; Web Connect (.QFX) File.</li>
       <li><b>Xero, Wave, GnuCash and others (.ofx):</b> use the bank statement import of your software and pick the .ofx file.</li>
+      <li><b>No balance in your file?</b> .qbo, .qfx and .ofx files have to state an ending balance. Enter it with its date from your statement, or choose "I don't know the ending balance" to write 0.00. The QuickBooks Online .csv has no balance, so it doesn't ask.</li>
       <li><b>PDF statements:</b> use the PDF you downloaded from your bank's website. Scanned or photographed statements have no text and can't be read; download the CSV from your bank instead.</li>
       <li><b>Something looks wrong?</b> Check the preview: you can change the columns, the date order and the sign before you download. Each transaction gets the same ID every time you convert the same statement, so Quicken and QuickBooks Desktop skip ones they already have. The QuickBooks Online CSV has no IDs, so don't upload the same file twice.</li>
     </ul>
@@ -759,7 +763,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   /**
    * format: 'ofx' | 'qfx' | 'qbo'
-   * acct: { type: 'CHECKING'|'SAVINGS'|'CREDITCARD'|'MONEYMRKT'|'CREDITLINE', id, bankId, org, fid, intuBid, currency, endingBalance }
+   * acct: { type: 'CHECKING'|'SAVINGS'|'CREDITCARD'|'MONEYMRKT'|'CREDITLINE', id, bankId, org, fid, intuBid, currency, endingBalance, balanceDate: 'YYYYMMDD' }
    */
   function toOFX(result, format, acct, now) {
     acct = Object.assign({ type: 'CHECKING', id: '0000', bankId: '000000000', currency: 'USD', org: 'BankFileBridge', intuBid: '3000' }, acct || {});
@@ -799,7 +803,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     }
     lines.push('</BANKTRANLIST>');
     const bal = acct.endingBalance != null ? acct.endingBalance : (result.meta.endingBalance != null ? result.meta.endingBalance : 0);
-    lines.push('<LEDGERBAL>', `<BALAMT>${fmtAmount(bal, digits)}`, `<DTASOF>${result.meta.periodEnd || result.meta.end}120000`, '</LEDGERBAL>');
+    lines.push('<LEDGERBAL>', `<BALAMT>${fmtAmount(bal, digits)}`, `<DTASOF>${acct.balanceDate || result.meta.periodEnd || result.meta.end}120000`, '</LEDGERBAL>');
     lines.push(cc ? '</CCSTMTRS>' : '</STMTRS>', cc ? '</CCSTMTTRNRS>' : '</STMTTRNRS>', cc ? '</CREDITCARDMSGSRSV1>' : '</BANKMSGSRSV1>', '</OFX>', '');
     return lines.join('\r\n');
   }
@@ -819,7 +823,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.26' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.27' };
 });
 
 /*
@@ -1494,7 +1498,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); loadFiles([...e.dataTransfer.files]); };
   $('file').onchange = e => { loadFiles([...e.target.files]); };
   ['dateOrder', 'currency'].forEach(id => $(id).addEventListener('input', () => { if (pdfPages) { pdfToText(); buildMapping(); } }));
-  ['format', 'acctType', 'acctId', 'currency', 'dateOrder', 'dateColumn', 'invert', 'bankId', 'intuBid', 'openBal', 'endBal']
+  ['format', 'acctType', 'acctId', 'currency', 'dateOrder', 'dateColumn', 'invert', 'bankId', 'intuBid', 'openBal', 'endBal', 'endDate', 'noBal']
     .forEach(id => $(id).addEventListener('input', run));
 
   function isPdf(f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; }
@@ -1558,7 +1562,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   // number or balance would end up in another account. Only the output format stays. Returns this file's number,
   // so a slow file can't show up after a newer one was opened.
   const PER_FILE = { acctType: 'account type', acctId: 'account number', currency: 'currency', dateOrder: 'date order', dateColumn: 'date column',
-    invert: 'Flip signs', bankId: 'bank ID', intuBid: 'INTU.BID', openBal: 'opening balance', endBal: 'ending balance' };
+    invert: 'Flip signs', bankId: 'bank ID', intuBid: 'INTU.BID', openBal: 'opening balance', endBal: 'ending balance', endDate: 'balance date', noBal: '0.00 for an unknown balance' };
   let fileNo = 0;
   function newFile() {
     const cleared = [];
@@ -1667,6 +1671,17 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return BFB.parseAmount(v, false, BFB.minorDigitsFor($('currency').value));
   }
 
+  // .qbo, .qfx and .ofx state an ending balance. If the file has none, the person gives it with its date or says it
+  // isn't known; it is never made up without asking. Returns what is still missing, or ''.
+  function balanceNeeded(m) {
+    if ($('format').value === 'qbocsv') return '';
+    const typed = $('endBal').value.trim();
+    if (typed && typedBalance('endBal') === null) return `The ending balance you entered ("${typed}") is not a number. Correct it or clear it under Advanced.`;
+    if (m.endingBalance !== null) return '';
+    if (typed) return $('endDate').value ? '' : 'Enter the date of the ending balance under Advanced to turn on the download.';
+    return $('noBal').checked ? '' : 'This file has no ending balance. Under Advanced, enter the balance and its date from your statement, or choose "I don\'t know the ending balance" to write 0.00.';
+  }
+
   function run() {
     if (!text) return;
     $('error').innerHTML = '';
@@ -1698,11 +1713,14 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     }
     const fmt = $('format').value;
     if ((fmt === 'qbo' || fmt === 'qfx') && (($('acctId').value || '0000') === '0000' || (($('bankId').value || '000000000') === '000000000' && $('acctType').value !== 'CREDITCARD')))
-      notes.push('Account number and bank ID are still placeholders. QuickBooks and Quicken use them to pick the account, so enter the last 4 digits of your account in "Account number" (and your routing number under Advanced for bank accounts). If QuickBooks Desktop says the bank is not supported, change INTU.BID under Advanced.');
+      notes.push('Account number and bank ID are still placeholders. QuickBooks and Quicken use them to pick the account, so enter the last 4 digits of your account in "Account number" (and your routing number under Advanced for bank accounts). If QuickBooks Desktop says the bank is not supported, ask your bank or Intuit whether it still supports Web Connect.');
     if (fmt !== 'qbocsv' && m.endingBalance === null && !$('endBal').value.trim())
-      notes.push('This file has no balance column, so the ending balance in the file will be 0.00. QuickBooks and Quicken may show that as the bank balance. Enter the real ending balance under Advanced if you want it to match.');
+      if ($('noBal').checked) notes.push('0.00 will be written as the ending balance because you chose "I don\'t know the ending balance". It is not your real balance, and QuickBooks and Quicken may show it as the bank balance.');
     if (fmt !== 'qbocsv' && m.endingBalance === null && !$('endBal').value.trim() && pdfPages && pdfBalance)
-      notes.push(`The statement shows "${pdfBalance.label} ${pdfBalance.text}". To use it, enter it under Advanced as Ending balance. For a credit card, enter the amount you owe as a negative number.`);
+      notes.push(`The statement shows "${pdfBalance.label} ${pdfBalance.text}". To use it, enter it under Advanced as Ending balance, with its date. For a credit card, enter the amount you owe as a negative number.`);
+    const need = balanceNeeded(m);
+    $('need').textContent = need; $('need').classList.toggle('hidden', !need); $('download').disabled = !!need;
+    if (need) $('advanced').open = true;
     $('msgs').innerHTML = notes.map(w => `<div class="warn">${esc(w)}${FREE_LIMIT && /^Free version: only the first/.test(w) ? ` ${FULL_VERSION} converts the whole file.` : ''}</div>`).join('');
     const rows = last.transactions.slice(0, 20).map(t => `<tr><td>${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)}</td><td>${esc(t.desc)}${t.memo ? '<br><span class="limit">' + esc(t.memo) + '</span>' : ''}</td><td class="num ${t.amount < 0 ? 'neg' : ''}">${BFB.fmtAmount(t.amount, m.digits)}</td></tr>`);
     $('preview').innerHTML = `<tr><th>Date</th><th>Description</th><th class="num">Amount</th></tr>${rows.join('')}` +
@@ -1717,7 +1735,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   function outName() { const f = $('format').value; return `${fileName}.${f === 'qbocsv' ? 'quickbooks-online.csv' : f}`; }
 
   $('download').onclick = () => {
-    if (!last) return;
+    if (!last || balanceNeeded(last.meta)) return;
     const f = $('format').value, cur = $('currency').value;
     let out;
     // QuickBooks Online reads dates in the company's own format: follow the statement, or for month-name dates the currency
@@ -1728,7 +1746,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       const digits = last.meta.digits;
       out = BFB.toOFX(last, f, { type: $('acctType').value, id: $('acctId').value || '0000', bankId: $('bankId').value || '000000000',
         intuBid: $('intuBid').value || '3000', currency: cur,
-        endingBalance: eb ? BFB.parseAmount(eb, false, digits) : null });
+        endingBalance: eb ? BFB.parseAmount(eb, false, digits) : null, balanceDate: $('endDate').value.replace(/-/g, '') });
     }
     const blob = new Blob([out], { type: f === 'qbocsv' ? 'text/csv' : 'application/octet-stream' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = outName();

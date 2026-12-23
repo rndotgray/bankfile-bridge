@@ -8,13 +8,13 @@ If your bank still lets you download a CSV (or a text-based PDF statement), you 
 
 1. Download the transactions from your bank's website as CSV. If CSV isn't offered, download the statement PDF (it must contain selectable text, not a scan).
 2. Download `bankfile-bridge-free.html` from this repository (open the file on GitHub and use **Download raw file**), open the saved copy in Chrome or Edge, and drop the bank file in. Check the preview: dates, amounts and the number of transactions.
-3. Choose **Quicken (.qfx)** and download the file.
+3. Choose **Quicken (.qfx)** and download the file. If your CSV has no balance column, the page first asks for the ending balance and its date from your statement. If you don't know the balance, you can choose to write 0.00.
 4. In Quicken for Windows: File > File Import > Web Connect (.QFX) File. In Quicken for Mac: File > Import > Bank or Brokerage File (OFX, QFX).
 5. Import into a new account, or into an account whose online services are turned off. Quicken won't import a Web Connect file into an account that downloads from the bank directly.
 
 ## If Quicken says it is "unable to verify the financial institution"
 
-Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of banks that support Web Connect. The ID doesn't have to be your own bank's. Open **Advanced (bank IDs and balances)**, change the QuickBooks/Quicken bank ID from 3000 to 10898, convert again and import the new file.
+Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of banks that support Web Connect. Files made here use 3000 unless you enter another ID. Ask your bank or Quicken whether your bank still supports Web Connect and which ID it uses. If they give you an ID, enter it under **Advanced (bank IDs and balances)** and convert again. Don't enter another bank's ID to get past the message.
 
 ## Notes
 

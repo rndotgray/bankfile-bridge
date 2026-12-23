@@ -16,7 +16,7 @@ Guides by bookkeepers and posts on Xero Community say Xero expects money out as 
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in.
 3. Check the **Preview**. Money in should be positive and money out negative. The statement's opening balance plus the net total should equal its closing balance.
 4. If every sign is the wrong way round (common on credit cards), turn on **Flip signs**.
-5. Under **Make a file for**, choose **Xero, Wave, GnuCash, others (.ofx)** and click **Download**.
+5. Under **Make a file for**, choose **Xero, Wave, GnuCash, others (.ofx)** and click **Download**. If no ending balance was read, the page asks for it first.
 6. In Xero, open the bank account and import the statement file.
 
 ## What we tested

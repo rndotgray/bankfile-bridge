@@ -16,7 +16,7 @@ Statements from Spanish-speaking banks often trip up Xero and QuickBooks Online 
 3. Under **Currency**, pick your currency (MXN, COP, CLP, ARS, PEN, BRL and EUR are in the list).
 4. Check the **Preview**. Dates should be the right day and month, money in positive and money out negative. If the page says the dates are ambiguous, look at a row where the day is above 12. If they are the wrong way round, set **Dates in the file are** to day/month/year.
 5. Under **Make a file for**, choose one of these and click **Download**:
-   - **Xero, Wave, GnuCash, others (.ofx)** for Xero. In Xero, open the bank account and import the statement file.
+   - **Xero, Wave, GnuCash, others (.ofx)** for Xero. If no ending balance was read, the page asks for it first. In Xero, open the bank account and import the statement file.
    - **QuickBooks Online (3-column .csv)** for QuickBooks Online. The new file writes dates day first (DD/MM/YYYY) when your bank does, so pick DD/MM/YYYY when you map the columns. See [QuickBooks Online shows 01/01/1970 dates](quickbooks-online-csv-1970-dates.md) if the dates still come out wrong.
 
 The new file has one header row, the same date format on every row, decimal points, and money out as negative amounts.
