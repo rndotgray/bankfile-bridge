@@ -243,9 +243,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   const KW = {
     postdate: ['posting date', 'post date', 'posted date', 'booking date', 'buchungstag', 'date posted', 'settlement date', 'data księgowania', 'data ksiegowania'],
     txdate: ['transaction date', 'trans. date', 'trans date', 'date', 'datum', 'fecha', 'data', 'value date', 'valuta', 'valutadatum', 'data operacji', 'data transakcji', '日付', '取引日'],
-    desc: ['description', 'transaction description', 'transaction details', 'opis operacji', 'opis transakcji', 'opis', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', 'descripcion', 'detalle', 'histórico', 'historico', 'descrição', 'descricao', 'descrizione', 'causale', 'descrizione operazione', 'omschrijving', 'naam/omschrijving', 'naam', '摘要', '内容', 'お取引内容'],
-    memo: ['memo', 'description 2', 'sub-description', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info', 'mededelingen', 'tytuł', 'tytul', 'tytułem'],
-    amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'monto', 'valor', 'importo', 'bedrag', 'bedrag (eur)', 'kwota', 'kwota operacji', 'kwota transakcji', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)'],
+    desc: ['description', 'transaction description', 'transaction details', 'transaction remarks', 'transaction ref1', 'partner name', 'opis operacji', 'opis transakcji', 'opis', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', 'descripcion', 'detalle', 'histórico', 'historico', 'descrição', 'descricao', 'descrizione', 'causale', 'descrizione operazione', 'omschrijving', 'naam/omschrijving', 'naam', '摘要', '内容', 'お取引内容'],
+    memo: ['memo', 'description 2', 'sub-description', 'payment reference', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info', 'mededelingen', 'tytuł', 'tytul', 'tytułem'],
+    amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'monto', 'valor', 'importo', 'bedrag', 'bedrag (eur)', 'kwota', 'kwota operacji', 'kwota transakcji', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)', 'net'],
     debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', 'cargo', 'cargos', 'debe', 'retiro', 'retiros', 'débito', 'debito', 'saída', 'saida', 'dare', 'addebiti', 'uscite', 'af', 'obciążenia', 'obciazenia', 'obciążenie', 'obciazenie', '出金', 'お引出し', '支払'],
     credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', 'abono', 'abonos', 'haber', 'depósito', 'depósitos', 'deposito', 'depositos', 'crédito', 'credito', 'entrada', 'avere', 'accrediti', 'entrate', 'bij', 'uznania', 'uznanie', '入金', 'お預入れ', '預入'],
     balance: ['balance', 'running bal.', 'running balance', 'saldo', 'saldo po operacji', 'kontostand', 'solde', '残高'],
@@ -267,6 +267,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // looser contains-match for long headers
     if (/date|datum|fecha|^data\b/.test(c)) return { kind: /post|book/.test(c) ? 'postdate' : 'txdate', rank: 100 };
     if (/descr|payee|merchant|narrat|concepto|^opis\b/.test(c)) return { kind: 'desc', rank: 100 };
+    if (/\bindicator\b/.test(c)) return { kind: 'indicator', rank: 100 }; // "Credit Debit Indicator" is not an amount
     if (/balance|saldo/.test(c)) return { kind: 'balance', rank: 100 };
     if (/withdraw|paid out|money out|debit|^cargos?\b|^retiros?\b/.test(c)) return { kind: 'debit', rank: 100 };
     if (/deposit|paid in|money in|credit|^abonos?\b|^dep[oó]sitos?\b/.test(c)) return { kind: 'credit', rank: 100 };
@@ -285,6 +286,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         if (map[k.kind] === undefined) { map[k.kind] = idx; rank[k.kind] = k.rank; score++; }
         else if (k.rank < rank[k.kind]) { map[k.kind] = idx; rank[k.kind] = k.rank; }
       });
+      // "Local Currency Amount" beside a debit and a credit column repeats the amount without its sign
+      if (rank.amount >= 100 && map.debit !== undefined && map.credit !== undefined) delete map.amount;
       const hasDate = map.txdate !== undefined || map.postdate !== undefined;
       const hasMoney = map.amount !== undefined || map.debit !== undefined || map.credit !== undefined;
       if (hasDate && hasMoney && score > bestScore) { best = r; bestScore = score; bestMap = map; }
@@ -300,7 +303,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     avr: 4, juin: 6, juil: 7, aou: 8, marz: 3 }; // French (accents dropped: FÉVR, AOÛT, DÉC), German MÄRZ
 
   function dateTokens(s) {
-    s = String(s || '').trim().replace(/\s+\d{1,2}:\d{2}(:\d{2})?.*$/, ''); // drop time part
+    s = String(s || '').trim().replace(/^(\d{4}-\d{2}-\d{2})T\d.*$/, '$1').replace(/\s+\d{1,2}:\d{2}(:\d{2})?.*$/, ''); // drop time part
     // drop a weekday before or after the date: "11/20/2026 TUE", "Tue, 11/20/2026", "20/11/2026 (Tue)"
     const WD = '(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\\.?';
     s = s.replace(new RegExp('^' + WD + ',?\\s+', 'i'), '').replace(new RegExp('\\s+\\(?' + WD + '\\)?$', 'i'), '');
@@ -539,7 +542,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // Lines the bank marks as not (yet) booked, and fees listed beside the amount (Revolut)
     const head = (a.header || []).map(norm), stateCol = head.findIndex(h => h === 'state' || h === 'status');
     const notBooked = r => stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled)$/i.test(r[stateCol] || '');
-    const feeCol = map.amount !== undefined ? head.indexOf('fee') : -1;
+    const feeCol = map.amount !== undefined && head[map.amount] !== 'net' ? head.indexOf('fee') : -1;
     const feeOf = r => feeCol >= 0 ? Math.abs(parseAmount(r[feeCol], decimalComma, digits) || 0) : 0;
     let takeFee = false;
     if (feeCol >= 0 && body.some(r => !notBooked(r) && feeOf(r))) {
@@ -893,7 +896,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.32' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.33' };
 });
 
 /*

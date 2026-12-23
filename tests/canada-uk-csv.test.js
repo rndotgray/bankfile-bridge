@@ -52,3 +52,17 @@ test('fees beside the amount follow the balance column; pending and reverted lin
 test('the bank\'s own description wins over a merchant name column', () => {
   assert.deepEqual(descs(run('Date,Amount,Account Number,,Transaction Type,Transaction Details,Balance,Category,Merchant Name\n14 Dec 26,-12.50,1,,EFTPOS,MADE UP CAFE,987.50,Food,Cafe\n15 Dec 26,500.00,1,,CREDIT,MADE UP PAY,1487.50,Income,\n')), ['MADE UP CAFE', 'MADE UP PAY']);
 });
+test('v0.2.33: a "Credit Debit Indicator" column gives the sign', () => {
+  const r = run('Posting Date,Transaction Date,Amount,Credit Debit Indicator,type,Description\n12/14/2026,12/13/2026,12.50,Debit,POS,CAFE\n12/15/2026,12/15/2026,500.00,Credit,ACH,PAY\n');
+  assert.deepEqual(amounts(r), [-1250, 50000]);
+});
+test('v0.2.33: a loose amount heading does not win over debit and credit columns', () => {
+  const r = run('Date, Description1, Debit Amount, Credit Amount,Balance,Transaction Type,Local Currency Amount\n14/12/2026,CAFE,12.50,,987.50,Debit,12.50\n15/12/2026,PAY,,500.00,1487.50,Credit,500.00\n', { currency: 'EUR' });
+  assert.deepEqual(amounts(r), [-1250, 50000]);
+});
+test('v0.2.33: PayPal uses the net amount, Venmo dates and signed amounts are read', () => {
+  const p = run('"Date","Time","Name","Type","Status","Currency","Gross","Fee","Net","Balance"\n"12/14/2026","10:00:00","Cafe","Payment","Completed","USD","-12.50","0.00","-12.50","987.50"\n"12/15/2026","10:00:00","Client","Payment","Completed","USD","500.00","-15.00","485.00","1,472.50"\n', { currency: 'USD' });
+  assert.deepEqual(amounts(p), [-1250, 48500]); assert.ok(!p.warnings.some(w => /Fee/.test(w)));
+  const v = run('Account Statement - (@madeup),,,,\n,ID,Datetime,Type,Status,Note,Amount (total)\n,1,2026-12-14T10:00:00,Payment,Complete,Coffee,- $12.50\n,2,2026-12-15T10:00:00,Payment,Complete,Rent,+ $500.00\n', { currency: 'USD' });
+  assert.deepEqual(amounts(v), [-1250, 50000]);
+});
