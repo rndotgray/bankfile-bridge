@@ -61,7 +61,7 @@
 /* Import checker core: no DOM, so the tests can run it in Node */
 (function (root) {
   'use strict';
-  const VERSION = '0.0.9';
+  const VERSION = '0.0.10';
 
   function detectDelimiter(text) {
     const lines = text.split(/\r?\n/).filter(l => l.trim()).slice(0, 30);
@@ -173,10 +173,12 @@
     }
     if (col.date < 0) for (let k = 0; k < width; k++) if (share(k, isDate) > 0.6) { col.date = k; break; }
     if (header) for (const kind of ['balance', 'debit', 'credit', 'amount', 'indicator']) { const k = header.findIndex(n => KW[kind].test(n)); if (k >= 0) col[kind] = k; }
-    // no headings: two columns next to each other of which every line fills exactly one are money out and money in
-    const plain = k => dated.every(i => { const v = String(cells[i][k] || '').trim(); return !v || (isMoney(v) && !isDate(v) && !/^[-−+(]/.test(v)); });
+    // no headings: two columns next to each other of which no line fills both, and nearly every line fills one, are money out
+    // and money in. A few lines may be wrong (that is what this page looks for), so most of the lines decide
+    const cell = (i, k) => String(cells[i][k] || '').trim();
+    const plain = k => { const v = dated.map(i => cell(i, k)).filter(Boolean); return v.length > 0 && v.filter(x => isMoney(x) && !isDate(x) && !/^[-−+(]/.test(x)).length * 2 >= v.length; };
     if (!header) for (let k = 0; k + 1 < width && col.debit < 0; k++)
-      if (dated.length && plain(k) && plain(k + 1) && [k, k + 1].every(x => dated.some(i => String(cells[i][x] || '').trim())) && dated.every(i => !String(cells[i][k] || '').trim() !== !String(cells[i][k + 1] || '').trim())) { col.debit = k; col.credit = k + 1; }
+      if (dated.length && plain(k) && plain(k + 1) && dated.every(i => !cell(i, k) || !cell(i, k + 1)) && dated.filter(i => cell(i, k) || cell(i, k + 1)).length * 3 >= dated.length * 2) { col.debit = k; col.credit = k + 1; }
     // the column that says debit or credit in every line, whatever its heading ("Type of Transaction")
     if (header && dated.length) { const k = header.findIndex((_, x) => dated.every(i => /^\s*(debit|credit|dr|cr)\s*$/i.test(cells[i][x] || ''))); if (k >= 0) col.indicator = k; }
     if (col.amount < 0 && col.debit < 0 && col.credit < 0) {
