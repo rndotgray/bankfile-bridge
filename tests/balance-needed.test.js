@@ -32,7 +32,7 @@ test('no ending balance: QBO, QFX and OFX wait for the balance and its date; the
   await withPage(async ({ page, open, blocked, save }) => {
     await open(NONE);
     for (const f of ['qbo', 'qfx', 'ofx']) { await page.selectOption('#format', f); assert.ok(await blocked(), f); }
-    assert.match(await page.textContent('#need'), /has no ending balance.*enter the balance and its date.*or choose/);
+    assert.match(await page.textContent('#need'), /No ending balance was found.*enter the balance and its date.*or choose/);
     assert.ok(await page.isVisible('#endBal'), 'Advanced opens');
     await page.selectOption('#format', 'qbocsv'); assert.ok(!await blocked());
     assert.equal(await save(), 'Date,Description,Amount\r\n12/01/2026,SALARY,1000.00\r\n12/02/2026,GROCERIES,-50.00\r\n');

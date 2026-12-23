@@ -29,7 +29,7 @@ test('browser: the free version links to the full version; the full version does
       assert.equal(await a.count(), links, html);
       if (links) {
         assert.equal(await a.first().getAttribute('target'), '_blank');
-        assert.match(await p.innerText('#msgs'), /only the first 10 transactions were converted\. The full version \(\$39, one-time\) converts the whole file\./);
+        assert.match(await p.innerText('#msgs'), /only the first 10 of \d+ transactions were converted\. The full version \(\$39, one-time\) converts the whole file\./);
       }
       assert.deepEqual(requests, []);
       assert.deepEqual(errors, []);
