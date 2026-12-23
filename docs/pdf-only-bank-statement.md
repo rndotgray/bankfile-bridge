@@ -16,8 +16,8 @@ Open the statement and try to select a line of text with the mouse.
 
 1. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in.
 2. Check the **Preview**. Make sure the number of transactions and the dates match the statement. If the statement period is shown, make sure the years are right, since many statements print dates without a year.
-3. Check the total. The statement's beginning balance plus the converted transactions should equal the ending balance printed on the statement (see the example below). To have the page do the sum, open **Advanced (bank IDs and balances)** and enter the two balances in **Opening balance (optional)** and **Ending balance (optional)**. If they don't add up, the page says by how much. When the free version converts only the first 10 transactions of a file, it skips this check.
-4. Optional: if the statement prints an ending balance (for example "New balance" or "Ending balance"), the page shows it as a hint. Enter it under **Ending balance (optional)** so your accounting program shows the same balance as the statement.
+3. Check the total. The statement's beginning balance plus the converted transactions should equal the ending balance printed on the statement (see the example below). To have the page do the sum, open **Advanced (bank IDs and balances)** and enter the two balances in **Opening balance (optional)** and **Ending balance**. If they don't add up, the page says by how much. When the free version converts only the first 10 transactions of a file, it skips this check.
+4. If no ending balance was read from the statement, the page asks for it before you can download a .qfx, .qbo or .ofx file. If it finds one printed on the statement (for example "New balance" or "Ending balance"), it shows it as a hint. Enter it with its date under **Ending balance** so your accounting program shows the same balance as the statement.
 5. Under **Make a file for**, choose your program:
    - **Quicken (.qfx)** for Quicken.
    - **QuickBooks Desktop (.qbo Web Connect)** for QuickBooks Desktop.

@@ -16,7 +16,7 @@ A statement from a Polish bank usually has four things an import screen doesn't 
 3. Under **Currency**, pick PLN.
 4. Check the **Preview**. Dates should be the right day and month, Polish letters should look right, money in positive and money out negative. If the CSV has both an operation date and a booking date, the booking date is used; change it under **If there are two dates, use**.
 5. Under **Make a file for**, choose one of these and click **Download**:
-   - **Xero, Wave, GnuCash, others (.ofx)** for Xero. In Xero, open the bank account and import the statement file.
+   - **Xero, Wave, GnuCash, others (.ofx)** for Xero. If no ending balance was read, the page asks for it first. In Xero, open the bank account and import the statement file.
    - **QuickBooks Online (3-column .csv)** for QuickBooks Online. The new file writes dates day first (DD/MM/YYYY), so pick DD/MM/YYYY when you map the columns.
 
 The new file has one header row, the same date format on every row, decimal points, and money out as negative amounts.

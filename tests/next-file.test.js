@@ -31,7 +31,10 @@ async function withPage(html, fn) {
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto('file://' + html);
     const open = async f => { await page.setInputFiles('#file', f); await page.waitForSelector('#result:not(.hidden)'); };
-    const save = async () => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]); return clean(fs.readFileSync(await d.path(), 'utf8')); };
+    const save = async () => {
+      if (await page.isDisabled('#download')) await page.check('#noBal'); // these CSVs have no balance (v0.2.27 asks)
+      const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]); return clean(fs.readFileSync(await d.path(), 'utf8'));
+    };
     await fn(page, open, save);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
@@ -39,7 +42,8 @@ async function withPage(html, fn) {
 async function changeEverything(page) {
   await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
   await page.selectOption('#acctType', 'CREDITCARD');
-  for (const [id, v] of [['acctId', '1111'], ['bankId', '123456789'], ['intuBid', '10898'], ['openBal', '5.00'], ['endBal', '-65.00']]) await page.fill('#' + id, v);
+  for (const [id, v] of [['acctId', '1111'], ['bankId', '123456789'], ['intuBid', '10898'], ['openBal', '5.00'], ['endBal', '-65.00'], ['endDate', '2026-12-05']]) await page.fill('#' + id, v);
+  await page.check('#noBal');
   await page.selectOption('#currency', 'JPY');
   await page.selectOption('#dateOrder', 'DMY');
   await page.selectOption('#dateColumn', 'transaction');
@@ -58,8 +62,8 @@ for (const [label, html] of [['free', () => HTML], ['full', fullVersion]]) {
       await open(CHECKING);
       assert.equal(await page.inputValue('#format'), 'qfx', 'the output format is about the software, not the file: it stays');
       assert.equal(await save(), first);
-      assert.match(await page.textContent('#resetNote'), /cleared \(account type, account number, currency, date order, date column, Flip signs, bank ID, INTU\.BID, opening balance, ending balance\)/);
-      await open(CHECKING);
+      assert.match(await page.textContent('#resetNote'), /cleared \(account type, account number, currency, date order, date column, Flip signs, bank ID, INTU\.BID, opening balance, ending balance, balance date, 0\.00 for an unknown balance\)/);
+      await open(CHECKING); await open(CHECKING);
       assert.equal(await page.textContent('#resetNote'), '', 'nothing was changed, nothing to say');
     });
   });
