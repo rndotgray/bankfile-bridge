@@ -61,7 +61,7 @@
 /* Import checker core: no DOM, so the tests can run it in Node */
 (function (root) {
   'use strict';
-  const VERSION = '0.0.8';
+  const VERSION = '0.0.9';
 
   function detectDelimiter(text) {
     const lines = text.split(/\r?\n/).filter(l => l.trim()).slice(0, 30);
@@ -176,7 +176,7 @@
     // no headings: two columns next to each other of which every line fills exactly one are money out and money in
     const plain = k => dated.every(i => { const v = String(cells[i][k] || '').trim(); return !v || (isMoney(v) && !isDate(v) && !/^[-−+(]/.test(v)); });
     if (!header) for (let k = 0; k + 1 < width && col.debit < 0; k++)
-      if (dated.length && plain(k) && plain(k + 1) && dated.every(i => !String(cells[i][k] || '').trim() !== !String(cells[i][k + 1] || '').trim())) { col.debit = k; col.credit = k + 1; }
+      if (dated.length && plain(k) && plain(k + 1) && [k, k + 1].every(x => dated.some(i => String(cells[i][x] || '').trim())) && dated.every(i => !String(cells[i][k] || '').trim() !== !String(cells[i][k + 1] || '').trim())) { col.debit = k; col.credit = k + 1; }
     // the column that says debit or credit in every line, whatever its heading ("Type of Transaction")
     if (header && dated.length) { const k = header.findIndex((_, x) => dated.every(i => /^\s*(debit|credit|dr|cr)\s*$/i.test(cells[i][x] || ''))); if (k >= 0) col.indicator = k; }
     if (col.amount < 0 && col.debit < 0 && col.credit < 0) {
@@ -189,6 +189,7 @@
       const len = dated.reduce((s, i) => s + String(cells[i][k] || '').replace(/[\d\s.,-]/g, '').length, 0);
       if (len > bestLen) { bestLen = len; col.desc = k; }
     }
+    if (col.debit >= 0 && col.credit >= 0 && col.amount >= 0 && dated.every(i => !String(cells[i][col.amount] || '').trim())) col.amount = -1; // an empty Amount column
     const moneyCols = col.amount >= 0 ? [col.amount] : [col.debit, col.credit].filter(k => k >= 0);
     const signed = col.amount >= 0 && dated.some(i => /^\s*[-−(]|-\s*$/.test(String(cells[i][col.amount] || '')));
 

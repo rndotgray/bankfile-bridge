@@ -28,3 +28,8 @@ test('the column that says Debit or Credit is named, not another one called Type
   const f = IC.check('Date,Amount,Credit Debit Indicator,Type,Description\n14 Dec 2026,12.50,Debit,POS,CAFE\n15 Dec 2026,500.00,Credit,ACH,PAY\n', { today: '2026-12-31' }).findings.find(x => x.code === 'drcr');
   assert.match(f.problem, /"Credit Debit Indicator"/);
 });
+test('an empty Amount column beside filled Debit and Credit; an empty column beside a single amount', () => {
+  const c = codes('Date,Description,Amount,Debit,Credit\n04/15/2026,A,,5.00,\n04/16/2026,B,,,"1,006.00"\n');
+  assert.ok(!c.includes('noamount')); assert.ok(c.includes('thousands')); assert.ok(c.includes('split'));
+  assert.ok(!codes('04/15/2026,,12.50,COFFEE\n04/16/2026,,5.00,TEA\n').includes('split'));
+});

@@ -58,6 +58,12 @@ In the full version up to v0.2.36, each combined file had its date order worked 
 
 In v0.2.36 only, if **Currency** was set to one without cents, such as JPY, and you then chose "Only USD" for a file with several currencies, the amounts were rounded to whole dollars. Download the page again and convert the file again.
 
+From v0.2.34 to v0.2.37, if you turned on **Flip signs** for a CSV without column headings and then answered "Yes, money out", all the signs came out the wrong way round. Convert the file again with the current version.
+
+Up to v0.2.37, a CSV without column headings that has money out and money in as two columns could come out with wrong signs or missing lines if some lines had no amount at all (such as a note), or if it had a check number column. Convert such a file again and compare the number of transactions and the total with your statement.
+
+Up to v0.2.37, amounts in Hungarian forints or New Taiwan dollars lost their decimals, and Kuwaiti dinars and other currencies with three decimals were rounded to two. These currencies are not in the **Currency** menu, but since v0.2.34 the page offers any currency it finds in the file.
+
 Up to v0.2.34, a column such as "balance_transaction_id" could be read as the balance, which put a wrong ending balance in the file, and lines with a payout status of "failed" were converted. If your CSV has such a column, convert it again.
 
 Up to v0.2.32, some kinds of bank CSV could give wrong amounts. If you converted one of them, convert it again and compare the total with your statement:
