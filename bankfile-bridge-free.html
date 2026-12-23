@@ -242,7 +242,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   // ---------- Column detection ----------
   const KW = {
     postdate: ['posting date', 'post date', 'posted date', 'booking date', 'buchungstag', 'date posted', 'settlement date', 'data księgowania', 'data ksiegowania'],
-    txdate: ['transaction date', 'trans. date', 'trans date', 'date', 'datum', 'fecha', 'data', 'value date', 'valuta', 'valutadatum', 'data operacji', 'data transakcji', '日付', '取引日'],
+    txdate: ['transaction date', 'trans. date', 'trans date', 'date', 'datum', 'fecha', 'data', 'value date', 'valuta', 'valutadatum', 'data operacji', 'data transakcji', '日付', '取引日', 'effective at', 'created', 'created at', 'available on'],
     desc: ['description', 'transaction description', 'transaction details', 'transaction remarks', 'transaction ref1', 'partner name', 'opis operacji', 'opis transakcji', 'opis', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', 'descripcion', 'detalle', 'histórico', 'historico', 'descrição', 'descricao', 'descrizione', 'causale', 'descrizione operazione', 'omschrijving', 'naam/omschrijving', 'naam', '摘要', '内容', 'お取引内容'],
     memo: ['memo', 'description 2', 'sub-description', 'payment reference', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info', 'mededelingen', 'tytuł', 'tytul', 'tytułem'],
     amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'monto', 'valor', 'importo', 'bedrag', 'bedrag (eur)', 'kwota', 'kwota operacji', 'kwota transakcji', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)', 'net'],
@@ -254,7 +254,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     currency: ['currency', 'währung', 'waehrung', 'moneda', 'devise', 'waluta'],
   };
 
-  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').trim().replace(/^#\s*/, ''); } // some exports start each heading with #
+  function norm(s) { return String(s || '').toLowerCase().replace(/[\s_]+/g, ' ').replace(/\s*\/\s*/g, '/').trim().replace(/^#\s*/, ''); } // some exports start each heading with #
 
   // returns {kind, rank}; lower rank = more specific keyword
   function matchKind(cell) {
@@ -264,7 +264,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       const i = KW[kind].indexOf(c);
       if (i >= 0) return { kind, rank: i };
     }
-    // looser contains-match for long headers
+    // looser contains-match for long headers; "balance_transaction_id" is a number of something, not a balance
+    if (/\bid$/.test(c)) return null;
+    if (/\b(?:expected|estimated|due)\b.*\bdate\b/.test(c)) return { kind: 'txdate', rank: 200 }; // only if there is no other date
     if (/date|datum|fecha|^data\b/.test(c)) return { kind: /post|book/.test(c) ? 'postdate' : 'txdate', rank: 100 };
     if (/descr|payee|merchant|narrat|concepto|^opis\b/.test(c)) return { kind: 'desc', rank: 100 };
     if (/\bindicator\b/.test(c)) return { kind: 'indicator', rank: 100 }; // "Credit Debit Indicator" is not an amount
@@ -473,6 +475,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       const other = rows[header.row].findIndex((h, c) => c !== map.amount && (matchKind(h) || {}).kind === 'amount' && rows.slice(dataStart).some(r => r[c]));
       if (other >= 0) map.amount = other;
     }
+    // a balance column holds amounts: one that is mostly something else is not used, or its digits would be read as the balance
+    if (header && map.balance !== undefined) {
+      const v = rows.slice(dataStart).map(r => r[map.balance]).filter(Boolean);
+      if (v.filter(x => /\d/.test(x) && (x.replace(/\s*(?:cr|dr)\.?$/i, '').match(/\p{L}/gu) || []).length <= 3 && parseAmount(x, detectDecimalComma(v), 2) !== null).length * 2 < v.length) delete map.balance;
+    }
     if (options.mapping) {
       Object.assign(map, options.mapping);
       for (const k of Object.keys(map)) if (map[k] === null || map[k] === -1 || map[k] === '') delete map[k];
@@ -550,8 +557,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       }
     }
     // Lines the bank marks as not (yet) booked, and fees listed beside the amount (Revolut)
-    const head = (a.header || []).map(norm), stateCol = head.findIndex(h => h === 'state' || h === 'status');
-    const notBooked = r => stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled)$/i.test(r[stateCol] || '');
+    const head = (a.header || []).map(norm), stateCol = head.findIndex(h => /^(?:(?:payout|transaction|payment) )?(?:state|status)$/.test(h));
+    const notBooked = r => stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled|in[ _]transit)$/i.test(r[stateCol] || '');
     // Amounts in different currencies can't be added up. options.onlyCurrency: a code, or 'all' if they are all in the account's currency
     const money = r => [map.amount, map.debit, map.credit].some(c => c !== undefined && r[c]);
     const currencies = mixedCurrencies(a.header, map, body.filter(r => !notBooked(r) && money(r) && parseDate(r[dateIdx], det.order)));
@@ -612,7 +619,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       }
     }
     if (!txns.length) throw new Error('No transactions could be read from this file.');
-    if (left) warnings.push(`${left} line(s) marked as pending, declined or reverted were left out. Convert the file again once they are booked.`);
+    if (left) warnings.push(`${left} line(s) marked as pending, failed or reverted were left out. Convert the file again once they are booked.`);
     if (foreign) warnings.push(`${foreign} transaction(s) in another currency were left out. Convert the file again for each other currency, into an account in that currency.`);
     const fileCur = fileCurrency(a.header, map, only ? body.filter(r => !otherCur(r)) : body);
     if (fileCur && currencyHint && fileCur !== currencyHint) warnings.push(`The amounts in this file are in ${fileCur}, but Currency is set to ${currencyHint}. Change it if the account is in ${fileCur}.`);
@@ -915,7 +922,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.34' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.35' };
 });
 
 /*

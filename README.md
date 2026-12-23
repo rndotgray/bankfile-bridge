@@ -54,6 +54,8 @@ Up to v0.2.30, a credit card file without "card" in its name, such as `activity.
 
 Up to v0.2.33, a CSV with transactions in more than one currency was added up as if they were all in the same currency. Since v0.2.34, the page asks which currency to convert first.
 
+Up to v0.2.34, a column such as "balance_transaction_id" could be read as the balance, which put a wrong ending balance in the file, and lines with a payout status of "failed" were converted. If your CSV has such a column, convert it again.
+
 Up to v0.2.32, some kinds of bank CSV could give wrong amounts. If you converted one of them, convert it again and compare the total with your statement:
 
 - Files without a header row that have separate money-out and money-in columns: purchases became positive and deposits were left out.

@@ -58,3 +58,17 @@ test('page: without headings and a balance, the person says which amounts are mo
   // a balance column proves the order: nothing to ask
   await open('c.csv', '12/14/2026,CAFE,12.50,,987.50\n12/15/2026,PAY,,500.00,1487.50\n'); assert.equal(await page.locator('.answer').count(), 0); assert.ok(!(await page.isDisabled('#download')));
 }));
+
+// v0.2.35: columns of a payout report as its documentation lists them
+test('an ID column is not the balance, a failed payout is not a transaction, the expected date is only a fallback', () => {
+  const H = 'payout_id,effective_at,currency,gross,fee,net,reporting_category,balance_transaction_id,description,payout_expected_arrival_date,payout_status\n';
+  const r = BFB.convert(H + 'po_1a,2026-12-14 08:00:00,usd,-100.00,0.00,-100.00,payout,txn_1a4,PAYOUT A,2026-12-16 00:00:00,paid\npo_2b,2026-12-15 08:00:00,usd,-50.00,0.00,-50.00,payout,txn_2b7,PAYOUT B,2026-12-17 00:00:00,failed\n', { currency: 'USD' });
+  assert.deepEqual(amounts(r), [-10000]); assert.equal(r.meta.endingBalance, null); assert.equal(r.meta.start, '20261214');
+  assert.ok(r.warnings.some(w => /^1 line\(s\) marked as pending, failed/.test(w)));
+  const a = BFB.convert('balance_transaction_id,created,available_on,currency,gross,fee,net,reporting_category,description\ntxn_1,2026-12-14 08:00:00,2026-12-18 00:00:00,usd,100.00,3.20,96.80,charge,CLIENT\n', { currency: 'USD' });
+  assert.deepEqual(amounts(a), [9680]); assert.equal(a.meta.start, '20261214'); assert.equal(a.meta.endingBalance, null);
+});
+test('a balance column is used only when it holds amounts', () => {
+  const run = b => BFB.convert(`Date,Description,Amount,Balance note\n12/14/2026,A,-5.00,${b[0]}\n12/15/2026,B,-5.00,${b[1]}\n`, { currency: 'USD' }).meta.endingBalance;
+  assert.equal(run(['ref AB12', 'ref CD34 checked']), null); assert.equal(run(['$995.00', '$990.00']), 99000); assert.equal(run(['995.00 CR', '990.00 CR']), 99000);
+});
