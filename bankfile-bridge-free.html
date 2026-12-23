@@ -501,13 +501,13 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const seen = new Set(body.map(r => (r[map.currency] || '').toUpperCase()).filter(Boolean));
     return seen.size === 1 && /^[A-Z]{3}$/.test([...seen][0]) ? [...seen][0] : '';
   }
-  // How many transactions there are in each currency, if a currency column has more than one. An amount column with the
+  // How many transactions there are in each currency, if there is a currency column. An amount column with the
   // currency in its heading is in that currency whatever the other column says (it is then the currency paid in the shop).
-  function mixedCurrencies(header, map, rows) {
+  function countCurrencies(header, map, rows) {
     if (map.currency === undefined || fileCurrency(header, { amount: map.amount }, [])) return null;
     const n = {};
     for (const r of rows) { const c = (r[map.currency] || '').toUpperCase(); if (/^[A-Z]{3}$/.test(c)) n[c] = (n[c] || 0) + 1; }
-    return Object.keys(n).length > 1 ? n : null;
+    return Object.keys(n).length ? n : null;
   }
 
   function convert(text, options) {
@@ -529,7 +529,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
     const body = rows.slice(dataStart);
     const dateVals = body.map(r => r[dateIdx]);
-    const currencyHint = String(options.currency || '').toUpperCase();
+    const currencyHint = String(options.dateCurrency || options.currency || '').toUpperCase(); // dateCurrency: whose date order to assume when it can't be told
     const moneyVals = body.map(r => [r[map.amount], r[map.debit], r[map.credit]].filter(Boolean).join(' '));
     const decimalComma = options.decimalComma !== undefined ? options.decimalComma : detectDecimalComma(moneyVals);
     let hint = 'MDY';
@@ -561,10 +561,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const notBooked = r => stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled|in[ _]transit)$/i.test(r[stateCol] || '');
     // Amounts in different currencies can't be added up. options.onlyCurrency: a code, or 'all' if they are all in the account's currency
     const money = r => [map.amount, map.debit, map.credit].some(c => c !== undefined && r[c]);
-    const currencies = mixedCurrencies(a.header, map, body.filter(r => !notBooked(r) && money(r) && parseDate(r[dateIdx], det.order)));
+    const currencyCounts = countCurrencies(a.header, map, body.filter(r => !notBooked(r) && money(r) && parseDate(r[dateIdx], det.order)));
+    const currencies = currencyCounts && Object.keys(currencyCounts).length > 1 ? currencyCounts : null;
     const only = currencies && options.onlyCurrency && options.onlyCurrency !== 'all' ? options.onlyCurrency : '';
     const otherCur = r => only && (r[map.currency] || '').toUpperCase() !== only;
-    if (currencies && !options.onlyCurrency) warnings.push(`This file has transactions in more than one currency (${Object.entries(currencies).map(([c, n]) => `${c}: ${n}`).join(', ')}). The total adds them up as if they were one.`);
+    if (currencies && !options.onlyCurrency) warnings.push(`This file has transactions in more than one currency (${Object.entries(currencies).map(([c, n]) => `${c}: ${n}`).join(', ')}). Convert one currency at a time.`);
     const feeCol = map.amount !== undefined && head[map.amount] !== 'net' ? head.indexOf('fee') : -1;
     const feeOf = r => feeCol >= 0 ? Math.abs(parseAmount(r[feeCol], decimalComma, digits) || 0) : 0;
     let takeFee = false;
@@ -662,7 +663,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       transactions: txns, skipped, warnings, balanceCheck,
       meta: { delimiter: a.delim, header: a.header, mapping: map, dateOrder: det.order, decimalComma, digits,
         count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1], endingBalance: endBal,
-        periodStart: period.start, periodEnd: period.end, truncated, currencies, orderGuessed: a.orderGuessed },
+        periodStart: period.start, periodEnd: period.end, truncated, currencies, currencyCounts, orderGuessed: a.orderGuessed },
     };
   }
 
@@ -737,6 +738,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (repeated) warnings.push(`${repeated} transaction(s) appeared in more than one file and were included once.`);
     if (similar.length) warnings.push(`${similar.length} transaction(s) with the same date and amount but a differently written description were treated as the same transaction and included once: ` +
       similar.slice(0, 5).map(x => `"${x.dropped}" (${x.droppedFile}) = "${x.kept}" (${x.keptFile})`).join('; ') + (similar.length > 5 ? '; …' : '') + '. Check these if one of them is a separate transaction.');
+    // files in one currency each can still differ from each other
+    const counts = {};
+    for (const r of results) for (const [c, n] of Object.entries(r.meta.currencyCounts || {})) counts[c] = (counts[c] || 0) + n;
     const total = txns.reduce((x, t) => x + t.amount, 0);
     const dates = txns.map(t => ymd(t.date)).sort();
     const pick = (f, cmp) => results.map(r => r.meta[f]).filter(Boolean).sort(cmp)[0];
@@ -749,7 +753,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       transactions: txns, skipped, warnings,
       meta: Object.assign({}, results[0].meta, { count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1],
         endingBalance: endBal, periodStart, periodEnd, truncated: false, files: names.length, repeated, similar,
-        currencies: results.map(r => r.meta.currencies).find(Boolean) || null, orderGuessed: results.some(r => r.meta.orderGuessed) }),
+        currencies: Object.keys(counts).length > 1 ? counts : null, currencyCounts: Object.keys(counts).length ? counts : null, orderGuessed: results.some(r => r.meta.orderGuessed) }),
     };
   }
 
@@ -922,7 +926,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.35' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.36' };
 });
 
 /*
@@ -1615,6 +1619,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); loadFiles([...e.dataTransfer.files]); };
   $('file').onchange = e => { loadFiles([...e.target.files]); };
+  $('currency').addEventListener('input', () => { dateCur = ''; });
   ['dateOrder', 'currency'].forEach(id => $(id).addEventListener('input', () => { if (pdfPages) { pdfToText(); buildMapping(); } }));
   ['format', 'acctType', 'acctId', 'currency', 'dateOrder', 'dateColumn', 'invert', 'bankId', 'intuBid', 'openBal', 'endBal', 'endDate', 'noBal']
     .forEach(id => $(id).addEventListener('input', run));
@@ -1698,6 +1703,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   const PER_FILE = { acctType: 'account type', acctId: 'account number', currency: 'currency', dateOrder: 'date order', dateColumn: 'date column',
     invert: 'Flip signs', bankId: 'bank ID', intuBid: 'INTU.BID', openBal: 'opening balance', endBal: 'ending balance', endDate: 'balance date', noBal: '0.00 for an unknown balance' };
   let onlyCur = ''; // the answer when a file mixes currencies: a code, or 'all'
+  let dateCur = ''; // the currency set before that answer: picking one from the file must not turn 04/05 from April 5 into May 4
   let fileNo = 0, typeFromName = false; // set from the file name, so resetting it is not worth a note
   $('acctType').addEventListener('change', () => { typeFromName = false; });
   function newFile() {
@@ -1708,7 +1714,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (e[k] !== def) { if (id !== 'acctType' || !typeFromName) cleared.push(PER_FILE[id]); e[k] = def; }
     }
     typeFromName = false;
-    text = null; last = null; batch = null; pdfPages = null; userMap = {}; onlyCur = '';
+    text = null; last = null; batch = null; pdfPages = null; userMap = {}; onlyCur = ''; dateCur = '';
     $('settings').classList.add('hidden'); $('result').classList.add('hidden');
     $('error').textContent = ''; $('batchNote').textContent = ''; $('fileInfo').textContent = '';
     $('resetNote').textContent = cleared.length ? `Settings from the file before were cleared (${cleared.join(', ')}). Check them for this file.` : '';
@@ -1782,7 +1788,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       else mapping[k] = userMap[k];
     }
     return { dateOrder: pdfPages ? 'YMD' : $('dateOrder').value, dateColumn: $('dateColumn').value, invertSign: $('invert').checked,
-      currency: $('currency').value, onlyCurrency: onlyCur, maxRows: FREE_LIMIT, mapping,
+      currency: $('currency').value, onlyCurrency: onlyCur, dateCurrency: dateCur, maxRows: FREE_LIMIT, mapping,
       openingBalance: typedBalance('openBal'), endingBalance: typedBalance('endBal'),
       periodStart: pdfPages && pdfPeriod ? pdfPeriod.start : null, periodEnd: pdfPages && pdfPeriod ? pdfPeriod.end : null };
   }
@@ -1795,8 +1801,17 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (odd.length) throw new Error(`${odd.join(', ')} ${odd.length > 1 ? 'have' : 'has'} different columns from ${batch[0].name}. Combine only statements downloaded the same way from the same account.`);
     // each file checks its own balance column; the typed opening and ending balances are for the combined period
     const o = Object.assign(options(), { openingBalance: null, endingBalance: null });
-    const results = batch.map(b => { try { return BFB.convert(b.text, o); } catch (e) { throw new Error(`${b.name}: ${e.message}`); } });
-    const merged = BFB.mergeResults(results, batch.map(b => b.name), { similar: true });
+    const conv = (b, o) => { try { return BFB.convert(b.text, o); } catch (e) { throw new Error(`${b.name}: ${e.message}`); } };
+    let files = batch, results = batch.map(b => conv(b, Object.assign({}, o, { onlyCurrency: '' }))), without = [];
+    if (onlyCur) {
+      const has = i => { const c = results[i].meta.currencyCounts; return onlyCur === 'all' || !c || c[onlyCur]; };
+      files = batch.filter((_, i) => has(i)); without = batch.filter((_, i) => !has(i)).map(b => b.name);
+      if (!files.length) throw new Error(`None of the files has transactions in ${onlyCur}.`);
+      results = files.map(b => conv(b, o));
+    }
+    const merged = BFB.mergeResults(results, files.map(b => b.name), { similar: true });
+    if (onlyCur) merged.meta.currencies = null;
+    if (without.length) merged.warnings.push(`Left out because nothing in ${without.length > 1 ? 'them' : 'it'} is in ${onlyCur}: ${without.join(', ')}.`);
     const typed = BFB.checkBalance(merged.transactions.map(t => Object.assign({}, t, { balance: null })), merged.meta.total,
       { openingBalance: typedBalance('openBal'), endingBalance: typedBalance('endBal') }, false, merged.meta.digits);
     if (typed && typed.message) merged.warnings.push(typed.message);
@@ -1832,9 +1847,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (m.currencies && !onlyCur) {
       const pick = c => () => {
         const e = $('currency'); if (![...e.options].some(o => o.value === c)) e.add(new Option(c));
-        e.value = c; onlyCur = c; run();
+        dateCur = cur; e.value = c; onlyCur = c; run();
       };
-      return { text: 'This file has transactions in more than one currency, and one file can hold only one. Which ones do you want? ',
+      return { text: (m.files ? 'These files have' : 'This file has') + ' transactions in more than one currency, and one file can hold only one. Which ones do you want? ',
         buttons: Object.entries(m.currencies).map(([c, n]) => [`Only ${c} (${n})`, pick(c)]).concat([[`All: every amount is already in ${cur}`, () => { onlyCur = 'all'; run(); }]]) };
     }
     if (m.orderGuessed) {
@@ -1866,7 +1881,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (!text) return;
     $('error').innerHTML = '';
     try { last = batch ? convertBatch() : BFB.convert(text, options()); }
-    catch (e) { last = null; $('result').classList.add('hidden'); $('error').innerHTML = `<div class="err">${esc(e.message)} Open "Columns" above to pick them by hand.</div>`; return; }
+    catch (e) {
+      if (onlyCur) { onlyCur = ''; return run(); } // the columns changed and the chosen currency is gone: ask again
+      last = null; $('result').classList.add('hidden'); $('error').innerHTML = `<div class="err">${esc(e.message)} Open "Columns" above to pick them by hand.</div>`; return; }
     const m = last.meta, cur = $('currency').value;
     $('stats').innerHTML = `<div>Transactions<b>${m.count}</b></div><div>Net total<b>${m.currencies && !onlyCur ? 'choose a currency' : `${m.totalText} ${cur}`}</b></div>
       <div>From<b>${fmtD(m.start)}</b></div><div>To<b>${fmtD(m.end)}</b></div>` +
