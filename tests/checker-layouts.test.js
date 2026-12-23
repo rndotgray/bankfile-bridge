@@ -33,3 +33,9 @@ test('an empty Amount column beside filled Debit and Credit; an empty column bes
   assert.ok(!c.includes('noamount')); assert.ok(c.includes('thousands')); assert.ok(c.includes('split'));
   assert.ok(!codes('04/15/2026,,12.50,COFFEE\n04/16/2026,,5.00,TEA\n').includes('split'));
 });
+test('no headings, two amount columns and one bad line: only that line is reported', () => {
+  const lines = csv => IC.check(csv, { today: '2026-12-31' }).findings.filter(f => f.line).map(f => `${f.line}:${f.code}`);
+  const file = bad => `2026-04-13,A,303.85,,1000.00\n2026-04-14,B,${bad},1007.13\n2026-04-15,C,99.94,,1014.26\n2026-04-16,D,,364.42,1021.39\n`;
+  assert.deepEqual(lines(file('(753.86),')), ['2:brackets']); assert.deepEqual(lines(file(',n/a')), ['2:badamount']);
+  assert.deepEqual(lines(file(',')), ['2:noamount']); assert.deepEqual(lines(file('753.86,')), []);
+});
