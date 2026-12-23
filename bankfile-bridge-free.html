@@ -954,7 +954,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.38' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.39' };
 });
 
 /*
@@ -1205,6 +1205,24 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const a = w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return a in MON || MONTH_WORDS.has(a);
   }
+  // A date can arrive in pieces, one per word ("Jun" "3," "2026", common in fixed-width fonts): put them together
+  function joinDates(its, limit) {
+    const out = [];
+    for (let i = 0; i < its.length; i++) {
+      let n = 3;
+      for (; n >= 2; n--) {
+        const run = its.slice(i, i + n), s = run.map(it => it.str.trim()).join(' ');
+        if (run.length < n || !run.every(it => it.x < limit)) continue;
+        if (!run.every((it, k) => !k || it.x - (run[k - 1].x + run[k - 1].w) < 1.6 * run[k - 1].w / Math.max(1, run[k - 1].str.length))) continue;
+        if (looksLikeDate(s) && (s.match(/[A-Za-zÀ-ÿ]+/g) || []).length && s.match(/[A-Za-zÀ-ÿ]+/g).every(monthWord) && readDate(s, 'MDY', { y: 2000, m: 12, d: 31 })) break;
+      }
+      if (n < 2) { out.push(its[i]); continue; }
+      const last = its[i + n - 1];
+      out.push({ str: its.slice(i, i + n).map(it => it.str.trim()).join(' '), x: its[i].x, y: its[i].y, w: last.x + last.w - its[i].x });
+      i += n - 1;
+    }
+    return out;
+  }
   function splitDate(it) {
     const isDate = s => looksLikeDate(s) && !!readDate(s, 'MDY', { y: 2000, m: 12, d: 31 }) && (s.match(/[A-Za-zÀ-ÿ]+/g) || []).every(monthWord);
     const s = it.str;
@@ -1276,6 +1294,14 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     let balStart = null, balEnd = null; // dates of opening and closing balance rows inside the table
     let cols = firstHeader.cols, blocks = sideBySide(cols);
     let section = null; // 'in' | 'out' | 'ignore' | null, from headings like "ELECTRONIC WITHDRAWALS"
+    let payments = false; // the heading of the section says "payments" ("PAYMENTS AND OTHER CREDITS" on a card)
+    // the heading of the first table stands above its column names
+    for (let i = firstHeader.index - 1, y = allLines[headPageIdx][firstHeader.index].y; i >= 0 && i >= firstHeader.index - 3; i--) {
+      const l = allLines[headPageIdx][i];
+      if (l.y - y > 60 || l.items.some(it => MONEY.test(it.str.trim()))) break;
+      const sec = sectionKind(l.text);
+      if (sec) { if (sec !== 'ignore') { section = sec; payments = /payment/i.test(l.text); } break; }
+    }
     for (let p = 0; p < allLines.length; p++) {
       const lines = allLines[p];
       if (p < headPageIdx) continue;
@@ -1300,7 +1326,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const checkCol = cols.find(c => c.kind === 'checknum');
         const moneyCols = cols.filter(c => ['debit', 'credit', 'amount', 'balance'].includes(c.kind));
         const firstMoneyLeft = Math.min(...moneyCols.map(c => c.right)) - 60;
-        its = its.flatMap(it => it.x < (descCol ? descCol.left - 2 : firstMoneyLeft) ? splitDate(it) : [it]);
+        its = joinDates(its, descCol ? descCol.left - 2 : firstMoneyLeft).flatMap(it => it.x < (descCol ? descCol.left - 2 : firstMoneyLeft) ? splitDate(it) : [it]);
         const nearDateCol = it => dateCols.some(c => Math.abs(it.x - c.left) < 25);
         const otherCols = cols.filter(c => c.kind === 'foreign' || c.kind === 'ccy');
         const inOther = it => otherCols.some(c => (c.kind === 'foreign' ? Math.abs(it.x + it.w - c.right) < 20 : Math.abs(it.x - c.left) < 15) ||
@@ -1318,7 +1344,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         const descText = joinItems(its.filter(it => !dates.includes(it) && !money.includes(it) && it !== chk && !(sign && it === typ)));
         if (!dates.length && !money.length) {
           const sec = sectionKind(text);
-          if (sec) { section = sec; prev = null; pending = null; return; }
+          if (sec) { section = sec; payments = /payment/i.test(text); prev = null; pending = null; return; }
         }
         if (section === 'ignore') { prev = null; pending = null; return; }
         if (SKIP.test(descText) || SKIP.test(text)) {
@@ -1351,10 +1377,12 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
             const col = moneyCols.reduce((a, b) => Math.abs(b.right - r) < Math.abs(a.right - r) ? b : a);
             if (Math.abs(col.right - r) > 45) continue;
             row[col.kind] = cleanMoney(it.str);
+            if (col.kind === 'amount') row.marked = /^\s*\+|(CR|DR)\s*$/i.test(it.str);
           }
           if (!row.debit && !row.credit && !row.amount) { prev = null; return; }
           if (row.amount && sign) row.amount = (sign < 0 ? '-' : '') + row.amount.replace(/^-/, '');
-          else if (row.amount && !row.amount.startsWith('-') && section === 'out') row.amount = '-' + row.amount;
+          else if (row.amount && !row.marked) { row.section = section; row.payments = payments; }
+          delete row.marked;
           if (!row.desc && row.check) row.desc = 'CHECK ' + row.check;
           row.parts = parts;
           if (half) { later.push(row); prev = null; } else { rows.push(row); prev = row; prevY = y; }
@@ -1388,6 +1416,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       flush();
     }
     if (!rows.length) throw new Error('Found the table header but no transaction lines.');
+    signsFromSections(rows);
     rejoinCharWraps(rows);
     const hasSplit = rows.some(r => r.debit || r.credit);
     const q = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -1400,6 +1429,18 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const iso = d => d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
     const isoS = s => s || null;
     return { rows, csv, warnings, periodEnd: end, periodStartISO: isoS(balStart) || iso(start), periodEndISO: isoS(balEnd) || iso(end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: statementBalance(allLines) || datedBalance(allLines, rows, order) };
+  }
+
+  // Amounts under a heading such as "Withdrawals" are printed without a sign, and a minus there means money back.
+  // When most of them have a minus, the statement prints the signs itself and they stay as they are.
+  // A card that prints its payments with a minus prints all signs the other way round.
+  function signsFromSections(rows) {
+    const neg = r => r.amount.startsWith('-'), flip = r => { r.amount = neg(r) ? r.amount.slice(1) : '-' + r.amount; };
+    const ins = rows.filter(r => r.section === 'in'), outs = rows.filter(r => r.section === 'out'), pays = ins.filter(r => r.payments);
+    const plainOuts = outs.filter(neg).length * 2 <= outs.length;
+    if (plainOuts) outs.forEach(flip);
+    if (outs.length && plainOuts && pays.length && pays.every(neg)) pays.forEach(flip);
+    for (const r of rows) { delete r.section; delete r.payments; }
   }
 
   // "New Balance $1,234.56" / "Ending balance 3,853.43" / "Closing balance (12.00)" from the statement summary.
