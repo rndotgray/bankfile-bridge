@@ -12,12 +12,15 @@ Guides by bookkeepers and posts on Xero Community say Xero expects money out as 
 
 ## Steps
 
+Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
+
 1. Check that the PDF has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in.
-3. Check the **Preview**. Money in should be positive and money out negative. The statement's opening balance plus the net total should equal its closing balance.
-4. If every sign is the wrong way round (common on credit cards), turn on **Flip signs**.
-5. Under **Make a file for**, choose **Xero, Wave, GnuCash, others (.ofx)** and click **Download**. If no ending balance was read, the page asks for it first.
-6. In Xero, open the bank account and import the statement file.
+3. Under **Currency**, pick the currency of the account. The page starts with USD.
+4. Check the **Preview**. Money in should be positive and money out negative. The statement's opening balance plus the net total should equal its closing balance.
+5. If every sign is the wrong way round (common on credit cards), turn on **Flip signs**.
+6. Under **Make a file for**, choose **Xero, Wave, GnuCash, others (.ofx)** and click **Download**. If no ending balance was read, the page asks for it first.
+7. In Xero, open the bank account and import the statement file.
 
 ## What we tested
 
@@ -46,4 +49,4 @@ For PDF statements in general, see [Your bank only gives PDF statements](pdf-onl
 - Nothing is uploaded. The page blocks all network connections, so the statement stays on your computer.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
-_Last checked: December 21, 2026._
+_Last checked: December 24, 2026._

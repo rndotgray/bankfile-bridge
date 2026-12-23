@@ -11,6 +11,8 @@ A statement from a Polish bank usually has four things an import screen doesn't 
 
 ## Steps
 
+Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
+
 1. Download the statement from your bank as CSV if you can. A PDF works too if it has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
 3. Under **Currency**, pick PLN.
@@ -58,4 +60,4 @@ If your statement doesn't convert correctly in the free version, please open an 
 - Nothing is uploaded. The page blocks all network connections, so the statement stays on your computer.
 - The free version converts the first 10 transactions of each file. That is enough to check the dates and signs before you buy. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
-_Last checked: December 21, 2026._
+_Last checked: December 24, 2026._
