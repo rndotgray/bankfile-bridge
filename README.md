@@ -33,7 +33,7 @@ Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your st
 
 | Checked | Not yet checked |
 |---|---|
-| Conversion and preview in current Chrome and Edge on Windows (v0.2.2; later versions by automated tests) | Importing into Quicken (Windows or Mac) |
+| Chrome on Windows: five published PDF samples, made-up CSV files and the page itself (v0.2.33); Edge on Windows (v0.2.2) | Importing into Quicken (Windows or Mac) |
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
 | Synthetic CSV and text-PDF statements | Real statements from most banks |
 | Firefox 153 on Linux: made-up sample, four PDF statements and a QFX download (v0.2.30) | Safari itself, Firefox on Windows or Mac |
@@ -52,12 +52,14 @@ Up to v0.2.27, a file with "credit" or "card" anywhere in its name, such as `deb
 
 Up to v0.2.30, a credit card file without "card" in its name, such as `activity.csv`, was treated as a checking account without a note. If your card's file lists purchases as positive amounts and you converted it that way, the signs are the wrong way round. Convert it again with **Account type** set to Credit card and **Flip signs** on. Since v0.2.31, the page points this out when the file has a "payment - thank you" line or a card number column.
 
+Up to v0.2.33, a CSV with transactions in more than one currency was added up as if they were all in the same currency. Since v0.2.34, the page asks which currency to convert first.
+
 Up to v0.2.32, some kinds of bank CSV could give wrong amounts. If you converted one of them, convert it again and compare the total with your statement:
 
-- Files without a header row that have separate money-out and money-in columns (used by some Canadian banks): purchases became positive and deposits were left out.
-- Files with unsigned amounts and "Debit" or "Credit" in another column, such as "Type of Transaction" or "Credit Debit Indicator" (Navy Federal): debits became positive.
-- Files with a "Fee" column or lines marked pending or reverted (such as Revolut's): fees were ignored and those lines were converted.
-- Files with a "Local Currency Amount" column beside debit and credit columns (such as AIB's): debits became positive.
+- Files without a header row that have separate money-out and money-in columns: purchases became positive and deposits were left out.
+- Files with unsigned amounts and "Debit" or "Credit" in another column, such as "Type of Transaction" or "Credit Debit Indicator": debits became positive.
+- Files with a "Fee" column or lines marked pending or reverted: fees were ignored and those lines were converted.
+- Files with a "Local Currency Amount" column beside debit and credit columns: debits became positive.
 
 ## Bank stopped offering QFX or QBO downloads?
 

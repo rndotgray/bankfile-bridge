@@ -61,7 +61,7 @@
 /* Import checker core: no DOM, so the tests can run it in Node */
 (function (root) {
   'use strict';
-  const VERSION = '0.0.7';
+  const VERSION = '0.0.8';
 
   function detectDelimiter(text) {
     const lines = text.split(/\r?\n/).filter(l => l.trim()).slice(0, 30);
@@ -173,8 +173,14 @@
     }
     if (col.date < 0) for (let k = 0; k < width; k++) if (share(k, isDate) > 0.6) { col.date = k; break; }
     if (header) for (const kind of ['balance', 'debit', 'credit', 'amount', 'indicator']) { const k = header.findIndex(n => KW[kind].test(n)); if (k >= 0) col[kind] = k; }
+    // no headings: two columns next to each other of which every line fills exactly one are money out and money in
+    const plain = k => dated.every(i => { const v = String(cells[i][k] || '').trim(); return !v || (isMoney(v) && !isDate(v) && !/^[-−+(]/.test(v)); });
+    if (!header) for (let k = 0; k + 1 < width && col.debit < 0; k++)
+      if (dated.length && plain(k) && plain(k + 1) && dated.every(i => !String(cells[i][k] || '').trim() !== !String(cells[i][k + 1] || '').trim())) { col.debit = k; col.credit = k + 1; }
+    // the column that says debit or credit in every line, whatever its heading ("Type of Transaction")
+    if (header && dated.length) { const k = header.findIndex((_, x) => dated.every(i => /^\s*(debit|credit|dr|cr)\s*$/i.test(cells[i][x] || ''))); if (k >= 0) col.indicator = k; }
     if (col.amount < 0 && col.debit < 0 && col.credit < 0) {
-      for (let k = 0; k < width; k++) if (k !== col.date && k !== col.balance && share(k, isMoney) > 0.6) { col.amount = k; break; }
+      for (let k = 0; k < width; k++) if (k !== col.date && k !== col.balance && share(k, v => isMoney(v) && !isDate(v)) > 0.6) { col.amount = k; break; }
     }
     // description: the column with the longest average text that isn't a date or money
     let bestLen = -1;
@@ -183,12 +189,13 @@
       const len = dated.reduce((s, i) => s + String(cells[i][k] || '').replace(/[\d\s.,-]/g, '').length, 0);
       if (len > bestLen) { bestLen = len; col.desc = k; }
     }
-    const moneyCols = [col.amount, col.debit, col.credit].filter(k => k >= 0);
+    const moneyCols = col.amount >= 0 ? [col.amount] : [col.debit, col.credit].filter(k => k >= 0);
+    const signed = col.amount >= 0 && dated.some(i => /^\s*[-−(]|-\s*$/.test(String(cells[i][col.amount] || '')));
 
     // layout
     const layout = col.amount >= 0 ? 3 : (col.debit >= 0 && col.credit >= 0 ? 4 : 0);
     if (width > layout && layout) add(null, 'columns', `The file has ${width} columns. QuickBooks Online takes 3 (Date, Description, Amount) or 4 (Date, Description, Credit, Debit).`, 'Delete the other columns (such as Balance or Reference), or map only those columns when you upload.', ['QBO'], 'intuit');
-    if (col.indicator >= 0 && col.amount >= 0) add(null, 'drcr', `Money in and money out are told apart by a separate column ("${header[col.indicator]}"), so every amount is positive.`, `Make money out negative in the Amount column and delete the "${header[col.indicator]}" column.`, ['QBO', 'Xero'], 'unconfirmed');
+    if (col.indicator >= 0 && col.amount >= 0 && !signed) add(null, 'drcr', `Money in and money out are told apart by a separate column ("${header[col.indicator]}"), so every amount is positive.`, `Make money out negative in the Amount column and delete the "${header[col.indicator]}" column.`, ['QBO', 'Xero'], 'unconfirmed');
     if (layout === 4) add(null, 'split', 'Money in and money out are in two columns.', 'For Xero, use one Amount column with money out as a negative number, or map both columns if Xero offers it. For QuickBooks Online, choose the 4-column layout when you upload.', ['Xero'], 'unconfirmed');
 
     // date shapes: the most common one is "the format"; others are flagged
@@ -272,7 +279,7 @@
       const key = [date, String(c[col.desc] || '').trim().toLowerCase(), ...vals, col.balance >= 0 ? String(c[col.balance] || '').trim() : ''].join('\u0001');
       if (seen.has(key)) add(n, 'duplicate', `Same date, description and amount as line ${seen.get(key)}.`, 'Check on your statement whether these are two transactions before you delete one. If the dates are already in the account, compare them with the account too.', ['QBO', 'Xero'], 'unconfirmed', raw);
       else seen.set(key, n);
-      if (filled.length > 1 && (col.debit >= 0 && col.credit >= 0)) add(n, 'both', 'This line has both money in and money out.', 'Keep one of the two.', ['QBO', 'Xero'], 'unconfirmed', raw);
+      if (filled.filter(v => /[1-9]/.test(v)).length > 1 && (col.debit >= 0 && col.credit >= 0)) add(n, 'both', 'This line has both money in and money out.', 'Keep one of the two.', ['QBO', 'Xero'], 'unconfirmed', raw);
       const desc = String(c[col.desc] || '');
       if (/[^\x20-\x7e\r\n]/.test(desc)) add(n, 'chars', `The description has characters outside plain English letters and digits ("${desc.replace(/[\x20-\x7e\r\n]/g, '').slice(0, 10)}").`, 'If the upload fails, try replacing them with plain letters.', ['QBO'], 'unconfirmed', raw);
       if (desc.length > 250) add(n, 'longdesc', `The description is ${desc.length} characters long.`, 'If the upload fails, shorten it in a copy of the file and try the copy. We have not confirmed a length limit.', ['QBO'], 'unconfirmed', raw);
