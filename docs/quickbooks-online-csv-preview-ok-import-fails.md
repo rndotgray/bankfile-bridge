@@ -1,6 +1,6 @@
 # QuickBooks Online shows the CSV preview but the import fails
 
-You uploaded a bank CSV, QuickBooks Online showed the preview, and then the import failed or added fewer transactions than the preview listed. Before you change the file and try again, check what actually landed in the account. Then work out whether the problem is in the file or in the account.
+You uploaded a bank CSV, QuickBooks Online showed the preview, and then the import failed or added fewer transactions than the preview listed. The message may say "We can't upload everything from your file" and count the transactions with "missing or invalid info". Before you change the file and try again, check what actually landed in the account. Then work out whether the problem is in the file or in the account.
 
 We have not reproduced this exact error in our own QuickBooks Online company. The checks below come from what QuickBooks asks of a bank CSV and from test files we made, so treat them as a way to narrow the problem down, not as a list of confirmed causes.
 
@@ -9,6 +9,8 @@ We have not reproduced this exact error in our own QuickBooks Online company. Th
 Open the bank or credit card account you picked during the upload and confirm it is the one you meant. Then look in its Banking feed for rows from this file. A failed import can still have added some of them, and uploading the whole file again would add those twice: the QuickBooks Online CSV has no transaction IDs, so QuickBooks can't skip rows it has already seen.
 
 Write down three things before you change anything: how many rows the preview showed, the exact error message, and how many rows were added.
+
+If the account is a subaccount or has subaccounts, check whether its parent or one of the subaccounts is connected to online banking. Intuit's help page says that connection can cause an upload error, and explains how to disconnect it, upload the file and connect it again: [Fix bank upload errors](https://quickbooks.intuit.com/learn-support/en-us/help-article/bank-transactions/fix-bank-upload-errors-quickbooks-online/L6FBh3zDC_US_en_US). Read the page before you disconnect anything. We have not tested this ourselves.
 
 ## 2. Make sure the amount column is mapped and filled in
 
@@ -41,4 +43,4 @@ To make a clean 3-column file from your bank's CSV or a text PDF, see [make a cl
 - Nothing is uploaded. The page blocks all network connections.
 - The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
-_Last checked: December 20, 2026._
+_Last checked: December 23, 2026._
