@@ -52,6 +52,7 @@
     <div class="limit" style="margin-top:8px">No statement to hand? <button type="button" id="trySample" style="font-size:13px;padding:2px 8px">Try a made-up sample</button></div>
     <div id="fileInfo" class="limit" style="margin-top:8px"></div>
     <div id="batchNote" class="limit"></div>
+    <div id="resetNote" class="limit" role="status"></div>
   </div>
 
   <div class="card hidden" id="settings">
@@ -818,7 +819,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.25' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.26' };
 });
 
 /*
@@ -1506,21 +1507,23 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     pdfBalance = ex.statementBalance || null;
     pdfNotes = BFBPDF.pdfNotes(pdfPages);
   }
-  async function loadPdf(f) {
+  async function loadPdf(f, no) {
     try {
       if (!window.pdfjsLib) throw new Error('The PDF reader is not included in this copy.');
       const data = new Uint8Array(await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsArrayBuffer(f); }));
       const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false, verbosity: 0 }).promise;
-      pdfPages = await BFBPDF.itemsFromPdf(pdf, pdfjsLib.OPS);
+      const pages = await BFBPDF.itemsFromPdf(pdf, pdfjsLib.OPS);
+      if (no !== fileNo) return;
+      pdfPages = pages;
       if (!pdfPages.some(p => p.some(i => i.str.trim()))) throw new Error(pdfPages.some(p => Object.keys(p.hidden || {}).length)
         ? 'The text in this PDF is not visible on the page (it is probably a scan or photo with a hidden text layer). BankFile Bridge reads only visible text. Download the CSV from your bank instead.'
         : 'This PDF has no text layer (it is probably a scan or photo). Download the CSV from your bank instead.');
       pdfToText();
-      userMap = {};
       $('fileInfo').textContent = `${f.name} · ${(f.size / 1024).toFixed(1)} KB · ${pdf.numPages} page(s)` + pdfInfo;
       buildMapping(); run();
     } catch (e) {
-      pdfPages = null;
+      if (no !== fileNo) return;
+      pdfPages = null; text = null;
       $('error').textContent = 'Could not read this PDF: ' + (e && e.message || e);
     }
   }
@@ -1551,22 +1554,40 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       r.readAsText(f, 'utf-8');
     });
   }
+  // Every setting belongs to one file: opening the next one starts from the defaults, or a sign flip, account
+  // number or balance would end up in another account. Only the output format stays. Returns this file's number,
+  // so a slow file can't show up after a newer one was opened.
+  const PER_FILE = { acctType: 'account type', acctId: 'account number', currency: 'currency', dateOrder: 'date order', dateColumn: 'date column',
+    invert: 'Flip signs', bankId: 'bank ID', intuBid: 'INTU.BID', openBal: 'opening balance', endBal: 'ending balance' };
+  let fileNo = 0;
+  function newFile() {
+    const cleared = [];
+    for (const id in PER_FILE) {
+      const e = $(id), def = e.type === 'checkbox' ? e.defaultChecked : e.tagName === 'SELECT' ? e.options[0].value : e.defaultValue;
+      const k = e.type === 'checkbox' ? 'checked' : 'value';
+      if (e[k] !== def) { cleared.push(PER_FILE[id]); e[k] = def; }
+    }
+    text = null; last = null; batch = null; pdfPages = null; userMap = {};
+    $('settings').classList.add('hidden'); $('result').classList.add('hidden');
+    $('error').textContent = ''; $('batchNote').textContent = ''; $('fileInfo').textContent = '';
+    $('resetNote').textContent = cleared.length ? `Settings from the file before were cleared (${cleared.join(', ')}). Check them for this file.` : '';
+    return ++fileNo;
+  }
   function loadFiles(files) {
     if (!files.length) return;
-    $('batchNote').textContent = '';
     if (files.length === 1) { load(files[0]); return; }
     if (FREE_LIMIT) { load(files[0]); $('batchNote').textContent = `Free version: converts one file at a time, so only ${files[0].name} was read.`; return; }
     loadBatch(files);
   }
   async function loadBatch(files) {
-    $('error').textContent = '';
+    const no = newFile();
     const pdfs = files.filter(isPdf);
     if (pdfs.length) { $('error').innerHTML = `<div class="err">Several files at once works with CSV files only. Convert ${esc(pdfs.map(f => f.name).join(', '))} one at a time.</div>`; return; }
     try {
       const texts = await Promise.all(files.map(readText));
+      if (no !== fileNo) return;
       batch = files.map((f, i) => ({ name: f.name, text: texts[i], size: f.size }));
-    } catch (e) { batch = null; $('error').textContent = 'Could not read the files: ' + (e && e.message || e); return; }
-    pdfPages = null; userMap = {};
+    } catch (e) { if (no !== fileNo) return; $('error').textContent = 'Could not read the files: ' + (e && e.message || e); return; }
     fileName = 'combined-' + (files[0].name.replace(/\.[^.]+$/, '') || 'statement');
     if (files.some(f => /(card|credit|amex|discover|visa|mastercard)/i.test(f.name))) $('acctType').value = 'CREDITCARD';
     text = batch[0].text;
@@ -1577,21 +1598,19 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   const SAMPLE_CSV = 'Date,Description,Amount,Balance\n12/01/2026,OPENING DEPOSIT,2500.00,2500.00\n12/03/2026,GROCERY MART #123,-84.17,2415.83\n' +
     '12/05/2026,ELECTRIC CO PAYMENT,-112.40,2303.43\n12/10/2026,PAYROLL ACME INC,1850.00,4153.43\n12/16/2026,CHECK 1042,-300.00,3853.43\n';
   $('trySample').addEventListener('click', () => {
-    batch = null; pdfPages = null; fileName = 'sample-checking';
-    $('error').textContent = ''; $('batchNote').textContent = '';
+    newFile(); fileName = 'sample-checking';
     start(SAMPLE_CSV, { name: 'sample-checking.csv (made up)', size: SAMPLE_CSV.length });
   });
   function load(f) {
-    batch = null;
+    const no = newFile();
     fileName = f.name.replace(/\.[^.]+$/, '') || 'statement';
-    $('error').textContent = '';
     if (/(card|credit|amex|discover|visa|mastercard)/i.test(f.name)) $('acctType').value = 'CREDITCARD';
-    if (isPdf(f)) { loadPdf(f); return; }
-    pdfPages = null;
-    readText(f).then(t => start(t, f), e => { $('error').textContent = 'Could not read this file: ' + (e && e.message || e); });
+    if (isPdf(f)) { loadPdf(f, no); return; }
+    readText(f).then(t => { if (no === fileNo) start(t, f); }, e => { if (no === fileNo) $('error').textContent = 'Could not read this file: ' + (e && e.message || e); });
   }
   function start(t, f) {
-    text = t; userMap = {};
+    if (!t.trim()) { $('error').textContent = `${f.name} is empty.`; return; }
+    text = t;
     $('fileInfo').textContent = `${f.name} · ${(f.size / 1024).toFixed(1)} KB`;
     if (/(card|credit|amex|discover|visa|mastercard)/i.test(f.name)) $('acctType').value = 'CREDITCARD';
     buildMapping(); run();
