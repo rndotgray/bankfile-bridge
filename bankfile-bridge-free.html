@@ -591,6 +591,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       // Debit and credit columns with one of them filled in each line are the booked amounts; "Amount" beside them is another number or the same without its sign
       const filled = c => dated.filter(r => /[1-9]/.test(r[c] || '')).length;
       if (map.amount !== undefined && map.debit !== undefined && map.credit !== undefined && dated.length > 1 && filled(map.debit) && filled(map.credit) && dated.every(r => /[1-9]/.test(r[map.debit] || '') !== /[1-9]/.test(r[map.credit] || ''))) delete map.amount;
+      // "Amount 1" and "Amount 2": other numbers in every line, and neither heading says which one is the account's
+      if (map.amount !== undefined && header.rank.amount === 100) {
+        const name = c => norm(rows[header.row][c]).replace(/\d+/g, '#'), twin = rows[header.row].map((h, c) => c).filter(c => c !== map.amount && name(c) === name(map.amount) && (matchKind(rows[header.row][c]) || {}).kind === 'amount' && matchKind(rows[header.row][c]).rank === 100 && dated.length > 1 && dated.every(r => /[1-9]/.test(r[c] || '') && /[1-9]/.test(r[map.amount] || '') && digits(r[c]) !== digits(r[map.amount])));
+        if (twin.length) dontKnow(twin, [map.amount]);
+      }
       const sides = [map.debit, map.credit].filter(c => c !== undefined);
       if (sides.length && map.amount !== undefined && dated.length && dated.every(r => /\d/.test(r[map.amount] || ''))) {
         // the amount stands in every line: one side alone, or a side that never changes, adds nothing to it
@@ -698,7 +703,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (ways.length !== 1) return r;
       joined.push(ways[0]); return ways[0];
     });
-    const isTotal = r => sumLine(r, map) || (csv && !a.header && r.some(v => /balance|sald|solde|likut/i.test(v || '') && sumLine([v], { desc: 0 }))); // without headings the word can stand in any column
+    const isTotal = r => sumLine(r, map) || (csv && !a.header && r.some(v => /balance|sald|sold|likut|käive|egyenleg|z[ůo]stat|bakiye/i.test(v || '') && sumLine([v], { desc: 0 }))); // without headings the word can stand in any column
     // One download with several accounts in it ("Account Number", "Account Name"): one file is for one account
     const accounts = csv ? findAccounts(a, map, body) : null;
     if (accounts && options.onlyAccount && options.onlyAccount !== 'all') {
@@ -829,7 +834,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (crOnly) warnings.push('Only money in is marked in this file ("CR"), so amounts without a mark were read as money out. Check a few lines in the preview.');
     // Lines the bank marks as not (yet) booked, and fees listed beside the amount (Revolut)
     const stateCol = head.findIndex(h => /^(?:(?:payout|transaction|payment) )?(?:state|status)$/.test(h));
-    const WAITING = /^(?:umsatz )?(?:pending|on hold|hold|held|authori[sz]ed|authori[sz]ation|processing|in process|scheduled|vorgemerkt|en attente|pendiente|pendente|in attesa|in behandeling|gereserveerd|oczekuj[ąa]c[aey]|venter|väntar|autorizzat[oa]|autorizad[oa]|autoris[ée]e?|failed|declined|rejected|reverted|cancell?ed|rechazad[oa]|anulad[oa]|cancelad[oa]|recusad[oa]|abgelehnt|storniert|geweigerd|geannuleerd|annul[ée]e?|rifiutat[oa]|annullat[oa]|odrzucon[aey]|avvisad|avslått|afvist|refus[ée]e?|reserver(?:et|t)|reserverad|varaus)$/i, dayCols = [map.txdate, map.postdate].filter(c => c !== undefined);
+    const WAITING = /^(?:umsatz )?(?:pending|on hold|hold|held|authori[sz]ed|authori[sz]ation|processing|in process|scheduled|vorgemerkt|en attente|pendiente|pendente|in attesa|in behandeling|gereserveerd|oczekuj[ąa]c[aey]|venter|väntar|autorizzat[oa]|autorizad[oa]|autoris[ée]e?|failed|declined|rejected|reverted|cancell?ed|rechazad[oa]|anulad[oa]|cancelad[oa]|recusad[oa]|abgelehnt|storniert|geweigerd|geannuleerd|annul[ée]e?|rifiutat[oa]|annullat[oa]|odrzucon[aey]|avvisad|avslått|afvist|slettet|raderad|deleted|voided|annulleret|poistettu|refus[ée]e?|reserver(?:et|t)|reserverad|varaus)$/i, dayCols = [map.txdate, map.postdate].filter(c => c !== undefined);
     const yesNo = csv ? head.findIndex(h => /^(?:is )?(?:posted|booked|cleared|settled)\??$/.test(h)) : -1, impact = csv ? head.indexOf('balance impact') : -1;
     // a line of its own such as "Pending transactions", up to the next such line or "Posted transactions"
     const waitingRows = new Set(); let waiting = false;
@@ -839,7 +844,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       else if (waiting) waitingRows.add(r);
     });
     const notBooked = r => (csv && (waitingRows.has(r) || (impact >= 0 && /^memo$/i.test(r[impact] || '')) || (yesNo >= 0 && /^(?:no?|false|0)$/i.test(r[yesNo] || '')) ||
-      r.some((v, c) => c !== map.desc && c !== map.memo && c !== typeCol && WAITING.test(v || '')))) || stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled|in[ _]transit|not (?:yet )?(?:posted|booked)|unposted|vorgemerkt|vormerkung|noch nicht gebucht|en attente|pendiente|pendente|in attesa|in behandeling|oczekuj[ąa]c[aey]|nierozliczon[aey])$/i.test(r[stateCol] || '');
+      r.some((v, c) => (!a.header || (c !== map.desc && c !== map.memo)) && c !== typeCol && WAITING.test(v || '')))) || stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled|in[ _]transit|not (?:yet )?(?:posted|booked)|unposted|vorgemerkt|vormerkung|noch nicht gebucht|en attente|pendiente|pendente|in attesa|in behandeling|oczekuj[ąa]c[aey]|nierozliczon[aey])$/i.test(r[stateCol] || '');
     // Amounts in different currencies can't be added up. options.onlyCurrency: a code, or 'all' if they are all in the account's currency
     const money = r => [map.amount, map.debit, map.credit].some(c => c !== undefined && r[c]);
     const currencyCounts = countCurrencies(a.header, map, body.filter(r => !notBooked(r) && money(r) && parseDate(r[dateIdx], det.order)));
@@ -1095,7 +1100,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   // "Total" and "Closing balance" as a line among the transactions
   function sumLine(r, map) {
     const cells = [r[map.desc], r[map.memo]].filter(Boolean);
-    return cells.map(v => /^\s*\p{L}(?:\s\p{L}){3,}\s*$/u.test(v) ? v.replace(/\s/g, '') : v).some(v => /^saldo$|^(?:grand |sub ?)?totals?:?$|^(?:open(?:ing)?|clos(?:e|ing)|beginning|starting|ending|previous|available|current) balance\b(?: (?:as of|on|at)\b.*)?:?$|^balance (?:brought |carried )?(?:forward|b\/?f|c\/?f)$|^saldo (?:inicial|final|anterior|iniziale|finale|do dia|początkowe|końcowe)$|^(?:anfangs|end|schluss|begin|eind)saldo$|^(?:inn?|ind|ut|ud)gående saldo$|^(?:likutis (?:pradžiai|pabaigai)|apyvarta)$|^(?:ancien |nouveau )solde$|^solde (?:initial|final|précédent|de clôture)$/i.test(v.trim()));
+    return cells.map(v => /^\s*\p{L}(?:\s\p{L}){3,}\s*$/u.test(v) ? v.replace(/\s/g, '') : v).some(v => /^saldo$|^(?:grand |sub ?)?totals?:?$|^(?:open(?:ing)?|clos(?:e|ing)|beginning|starting|ending|previous|available|current) balance\b(?: (?:as of|on|at)\b.*)?:?$|^balance (?:brought |carried )?(?:forward|b\/?f|c\/?f)$|^saldo (?:inicial|final|anterior|iniziale|finale|contabile|disponibile|precedente|disponible|contable|actual|atual|dispon[ií]vel|do dia|początkowe|końcowe)$|^(?:alg|lõpp|alku|loppu)saldo$|^käive$|^(?:nyitó|záró) ?egyenleg$|^(?:počáteční|konečný|počiatočný|konečný) (?:zůstatek|zostatok|stav)$|^sold (?:ini[tț]ial|final)$|^(?:açılış|kapanış|devreden) bakiyesi?$|^(?:anfangs|end|schluss|begin|eind)saldo$|^(?:inn?|ind|ut|ud)gående saldo$|^(?:likutis (?:pradžiai|pabaigai)|apyvarta)$|^(?:ancien |nouveau )solde$|^solde (?:initial|final|précédent|de clôture)$/i.test(v.trim()));
   }
 
   // The answer is for all files of one bank. A file that shows its signs settles it for those that don't

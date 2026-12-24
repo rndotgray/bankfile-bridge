@@ -110,3 +110,8 @@ test('"Net" that is the amount less the fee, and an amount column without a numb
   assert.deepEqual(amounts(r), PAID); assert.match(r.warnings.join(' '), /taken off the amounts, as the "Net" column does/);
   assert.deepEqual(amounts(run('Date,Details,Intl.Amount,Amount(in Rs)\n2026-08-27,Shop,0,-85.12\n2026-08-28,Pay,0,1200.00\n2026-08-30,Cafe,0.70 USD,-60.00\n')), PAID);
 });
+test('balances, a turnover and a deleted line are not transactions, and "Amount 1" beside "Amount 2" stops', () => {
+  assert.deepEqual(amounts(run('Data;Addebiti;Accrediti;Descrizione\n01/08/2026;;486,10;SALDO INIZIALE\n27/08/2026;85,12;;SPESA\n28/08/2026;;1200,00;BONIFICO\n30/08/2026;60,00;;BAR\n31/08/2026;;1540,98;SALDO CONTABILE\n31/08/2026;;1540,98;SALDO DISPONIBILE\n')), PAID);
+  assert.deepEqual(amounts(run('Dato;Tekst;Beløb;Saldo;Status\n27.08.2026;Butik;-85,12;914,88;Udført\n28.08.2026;Løn;1200,00;2114,88;Udført\n29.08.2026;Biograf;-240,00;;Slettet\n30.08.2026;Café;-60,00;2054,88;Udført\n')), PAID);
+  assert.throws(() => run('Date,Description,Amount 1,Amount 2\n2026-08-27,A,-85.12,-15.38\n2026-08-28,B,1200.00,64.10\n'), /more than one column could be the amount/);
+});
