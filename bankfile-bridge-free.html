@@ -1344,10 +1344,14 @@ accounts: severalAccounts(results) }),
       out.opening = list[0].balance - list[0].amount;
       out.closing = list[list.length - 1].balance;
       out.checked.push('balance column');
-      // every balance moves by the amount, but the other way: a card whose balance is what is owed, or an account with its signs turned
-      const turned = list => list.every((t, i) => !i || list[i - 1].balance - t.amount === t.balance);
-      if (out.mismatches.length && (turned(txns) || turned(txns.slice().reverse())))
-        out.message = 'The balances move the other way from the amounts. That is right for a card whose balance is what you owe. If this is a bank account, money in and money out are the wrong way round: change your answer, or use "Flip signs".';
+      // Two files that are right although the sums don't fit, told apart by the dates: a card whose balance is what is owed, and a
+      // column with the balance before each transaction. Within one day they look the same, and nothing is said.
+      const day = t => t.date.y * 10000 + t.date.m * 100 + t.date.d, up = day(txns[txns.length - 1]) - day(txns[0]), old = up < 0 ? txns.slice().reverse() : txns;
+      const owed = l => l.every((t, i) => !i || l[i - 1].balance - t.amount === t.balance), before = l => l.every((t, i) => !i || l[i - 1].balance + l[i - 1].amount === t.balance), csv = !options.fromPdf;
+      if (out.mismatches.length && csv && (before(old) || (!up && before(old.slice().reverse()))))
+        out.message = up ? 'Each balance in this file is the one before its transaction, so the ending balance leaves out the last one. Compare the ending balance with your statement.' : '';
+      else if (out.mismatches.length && csv && owed(old))
+        out.message = 'In this file the balance goes up when money goes out. That fits a card, where the balance is what you owe. If this is a bank account, compare a few lines in the preview with your statement.';
       else if (out.mismatches.length) {
         const shown = out.mismatches.slice(0, 3).map(x => `line ${x.line} shows ${f(x.got)}, expected ${f(x.expected)} (off by ${f(x.diff)})`);
         out.message = `The balance column doesn't add up at ${out.mismatches.length} line(s): ${shown.join('; ')}${out.mismatches.length > 3 ? '; …' : ''}. ` +

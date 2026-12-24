@@ -175,7 +175,14 @@ test('"Money In/Out" without any sign: falling balances are asked about too', ()
 });
 test('a card whose balance is what is owed: the note says so, and does not call right signs wrong', () => {
   const csv = 'Date,Details,Paid Out/In,Balance\n2026-08-27,SHOP A,92.30,192.30\n2026-08-28,ACME B,-50.00,142.30\n2026-08-30,CAFE C,41.15,183.45\n', card = run(csv, { invertSign: true });
-  assert.equal(card.transactions.map(t => t.amount).join(), '-9230,5000,-4115'); assert.match(card.balanceCheck.message, /^The balances move the other way/); assert.doesNotMatch(card.balanceCheck.message, /add up/);
+  assert.equal(card.transactions.map(t => t.amount).join(), '-9230,5000,-4115'); assert.match(card.balanceCheck.message, /^In this file the balance goes up when money goes out\. That fits a card/); assert.doesNotMatch(card.balanceCheck.message, /[Ff]lip|wrong way/); assert.doesNotMatch(card.balanceCheck.message, /add up/);
   assert.equal(run(csv).balanceCheck.message, '');
   assert.match(run(csv.replace('142.30', '143.30'), { invertSign: true }).balanceCheck.message, /^The balance column doesn't add up/);
+});
+test('a column with the balance before each transaction: right signs are not called wrong', () => {
+  const rows = ['2026-08-27,SHOP A,-92.30,1000.00', '2026-08-28,ACME B,50.00,907.70', '2026-08-30,CAFE C,-41.15,957.70'], f = (l, o) => run('Date,Details,Amount,Balance\n' + l.join('\n') + '\n', o);
+  for (const l of [rows, rows.slice().reverse()]) { const m = f(l).balanceCheck.message; assert.match(m, /^Each balance in this file is the one before its transaction/); assert.doesNotMatch(m, /sign|card|wrong/); }
+  const day = l => l.map(x => x.replace(/^2026-08-\d\d/, '2026-08-27')); // one day: a card and this can't be told apart
+  for (const l of [rows, rows.slice().reverse()]) assert.equal(f(day(l)).balanceCheck.message, '');
+  assert.match(f(rows.map((x, i) => i === 1 ? x.replace('907.70', '908.70') : x)).balanceCheck.message, /^The balance column doesn't add up/);
 });
