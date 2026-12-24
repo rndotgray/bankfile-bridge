@@ -74,16 +74,19 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 | Synthetic CSV and text-PDF statements | Real statements from most banks |
 | Firefox 153 on Linux: 74 made-up CSV and PDF inputs opened and saved in all four formats, with the same results as Chrome (v0.2.42) | Safari itself, Firefox on Windows or Mac |
 | WebKit 2.52 on Linux, the browser engine that Safari is built on: the same files, with the same results (same version) | |
-| Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: dates and amounts were right on all 62 lines (v0.2.39). In one, the ending balance, the last day of the period and some descriptions were wrong; v0.2.40 changes how these are read. Two statements cover two accounts each, and the page puts both accounts into one file | |
+| Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: dates and amounts were right on all 62 lines (v0.2.39). In one, the ending balance, the last day of the period and some descriptions were wrong; v0.2.40 changes how these are read. Two statements cover two accounts each; since v0.2.43 the page asks which account to convert | |
+| 15 other published text-PDF samples, most of them "how to read your statement" guides (v0.2.43): 10 could not be read, and the page said so. On 4, the page held the download and asked for a check. On 1, a card statement, an interest line was left out with only a general note | Most of these layouts with a real statement |
 
 If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
 
 ## Limits
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
-- Statements that cover more than one account aren't supported. Download each account separately, or use its CSV.
+- One file holds one account. When a PDF covers several accounts, the page asks which one to convert. Open the PDF again for the next one.
+- When a PDF's own balances, totals or dates don't fit the lines that were read, or a line with an amount was left out, the page says so and holds the download until you have checked. It can't notice every mistake, so compare the number of transactions and the total with your statement. If your bank offers a CSV, use that.
 - Tested in current Chrome and Edge on Windows, and in Firefox on Linux. On a Mac, try the free version first.
 - GnuCash turns the time in the file into the time zone of your computer. The page picks a time that fits the computer you convert on, so import the file on a computer set to the same time zone.
+- On credit card PDFs, check fees and interest: fees can get the opposite sign of purchases, and interest lines without a date can be left out.
 - Statement layouts vary. If yours doesn't convert correctly, please open an issue describing the layout (don't attach a real statement).
 
 ## License
