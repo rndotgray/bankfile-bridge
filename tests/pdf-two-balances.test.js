@@ -45,7 +45,7 @@ test('page: two different ending balances are asked about before anything is sav
       await open(); await page.selectOption('#format', 'qfx');
       assert.match(await page.innerText('#need'), /says "Ending balance 887\.29", but the balance on the last transaction line is 945\.00/); assert.ok(await page.isDisabled('#download'));
       await page.selectOption('#format', 'qbocsv'); assert.ok(!(await page.isDisabled('#download')));
-      await page.selectOption('#format', 'qfx'); await page.click(`.answer:has-text("${button}")`);
+      await page.selectOption('#format', 'qfx'); await page.click(`.answer:has-text("${button}")`); assert.match(await page.innerText('#stats'), new RegExp(`Ending balance\\s*${bal}`));
       const q = await save(); assert.match(q, new RegExp(`<LEDGERBAL>\\s*<BALAMT>${bal}`)); assert.match(q, /<LEDGERBAL>\s*<BALAMT>[^<]*<DTASOF>20260312/); assert.match(q, /<DTEND>20260312/);
     }
   } finally { await browser.close(); }

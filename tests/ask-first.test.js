@@ -147,3 +147,30 @@ test('page: the currency chosen in the file sets the decimals, also after a curr
   await open('k.csv', HEAD + row('12/14/2026', 'A', 'USD', '10.55') + row('12/15/2026', 'B', 'JPY', '500'));
   await page.click('.answer:has-text("Only JPY")'); assert.match(await page.innerText('#stats'), /\b500 JPY/);
 }));
+test('page: picking the same currency again reads the dates the same way', { skip }, () => withPage(async (page, open) => {
+  const day = () => page.innerText('#preview tr:nth-child(2) td');
+  const csv = PAYPAL.replace(/12\/1(\d)\/2026/g, '02/0$1/2026');
+  const setBy = async c => { await page.$eval('#currency', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, c); };
+  await open('a.csv', csv); await page.click('.answer:has-text("Only USD")'); const first = await day(); assert.match(first, /2026-02-04/);
+  await setBy('EUR'); await page.click('.answer:has-text("Only USD")'); assert.equal(await day(), first);
+  // a currency set by hand before the first pick still decides the order
+  await open('b.csv', csv); await setBy('GBP'); await page.click('.answer:has-text("Only USD")'); assert.match(await day(), /2026-04-02/);
+  await setBy('EUR'); await page.click('.answer:has-text("Only USD")'); assert.match(await day(), /2026-04-02/);
+}));
+test('page: the QuickBooks Online CSV says how its dates are written', { skip }, () => withPage(async (page, open) => {
+  await open('a.csv', 'Date,Description,Amount\n14/12/2026,A,-1.00\n03/12/2026,B,2.00\n'); await page.selectOption('#format', 'qbocsv'); assert.match(await page.innerText('#dlName'), /day\/month\/year/);
+  await open('b.csv', 'Date,Description,Amount\n12/14/2026,A,-1.00\n12/03/2026,B,2.00\n'); assert.match(await page.innerText('#dlName'), /month\/day\/year/);
+  await page.selectOption('#format', 'qfx'); assert.match(await page.innerText('#dlName'), /\.qfx$/);
+}));
+// v0.2.42: found while importing into GnuCash. The page said "Change it if the account is in KWD", but KWD wasn't in the menu
+test('page: the one currency of a file can be chosen even if it is not in the menu', { skip }, () => withPage(async (page, open) => {
+  for (const [name, csv, cur, net] of [['kwd.csv', 'Date,Description,Amount,Currency\n2026-11-03,CAFE,-1.255,KWD\n2026-11-14,SALARY,900.500,KWD\n', 'KWD', '899.245'],
+    ['sek.csv', 'Date,Description,Amount (SEK)\n2026-11-03,CAFE,-45.50\n2026-11-14,SALARY,900.00\n', 'SEK', '854.50']]) {
+    await open(name, csv); assert.equal(await page.inputValue('#currency'), 'USD'); assert.match(await page.innerText('#msgs'), new RegExp('are in ' + cur));
+    await page.selectOption('#currency', cur, { timeout: 2000 }); assert.match(await page.innerText('#stats'), new RegExp(net.replace('.', '\\.') + ' ' + cur));
+    await page.selectOption('#format', 'ofx'); await page.evaluate(() => { document.querySelector('#advanced').open = true; }); await page.fill('#endBal', net); await page.fill('#endDate', '2026-11-14');
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+    const t = fs.readFileSync(await d.path(), 'utf8'); assert.match(t, new RegExp('<CURDEF>' + cur)); assert.match(t, cur === 'KWD' ? /<TRNAMT>-1\.255/ : /<TRNAMT>-45\.50/);
+    assert.equal((await page.$$eval('#currency option', o => o.map(x => x.value))).filter(v => v === cur).length, 1);
+  }
+}));

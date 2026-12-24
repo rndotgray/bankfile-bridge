@@ -1,0 +1,55 @@
+# Problems in older versions of BankFile Bridge
+
+The version is at the bottom of the page. If one of these fits a file you converted, [download the current version](https://github.com/rndotgray/bankfile-bridge#download), convert the file again and compare it with your statement.
+
+If you downloaded v0.2.25 or earlier (the version is at the bottom of the page), download it again. In those versions, settings from one file, such as "Flip signs", the account number and the ending balance, stayed on when you opened the next file, so the second file could get the wrong signs, account details or balance. Check any file you converted that way against the original statement. Since v0.2.26, each file starts from the default settings.
+
+Up to v0.2.27, a file with "credit" or "card" anywhere in its name, such as `debit-credit.csv` or `credit-union-checking.csv`, was set to **Credit card** as the account type. If you converted a checking or savings account from a file with such a name, download the page again, convert the file again and check **Account type**.
+
+Up to v0.2.30, a credit card file without "card" in its name, such as `activity.csv`, was treated as a checking account without a note. If your card's file lists purchases as positive amounts and you converted it that way, the signs are the wrong way round. Convert it again with **Account type** set to Credit card and **Flip signs** on. Since v0.2.31, the page points this out when the file has a "payment - thank you" line or a card number column.
+
+Up to v0.2.33, a CSV with transactions in more than one currency was added up as if they were all in the same currency. Since v0.2.34, the page asks which currency to convert first. In the full version, combining files that are each in a different currency did the same up to v0.2.35.
+
+In the full version up to v0.2.36, each combined file had its date order worked out on its own. If one file had a day above 12 and another didn't, 02/04 could be read as April 2 in one and February 4 in the other. If you combined such files, compare the dates with your statements.
+
+In v0.2.36 only, if **Currency** was set to one without cents, such as JPY, and you then chose "Only USD" for a file with several currencies, the amounts were rounded to whole dollars. Download the page again and convert the file again.
+
+Up to v0.2.41, descriptions could be wrong in two kinds of PDF. The dates, amounts and signs were right.
+
+- If the bank prints the date and amount level with the middle of a two-line description, the first line could go to the transaction before.
+- If the description column has no heading, or one the page doesn't know, dates inside a description were left out, and text below the table could be added to the last transaction.
+
+If the descriptions matter to you, convert the PDF again with the current version.
+
+Up to v0.2.41, some letters outside plain English were lost in .qbo, .qfx and .ofx files: "ŁÓDŹ" became "?ODZ" and "MÜNCHEN" became "MUeNCHEN". Now they become "LODZ" and "MUENCHEN". Characters with no plain equivalent, such as Japanese letters, are still written as "?", and the page now says so. Dates and amounts were right.
+
+Up to v0.2.41, .qbo, .qfx and .ofx files imported into GnuCash on a computer set to New Zealand time during daylight saving time could show transactions one day late. The same happened in Samoa, the Chatham Islands and the Line Islands. If that fits, convert the file again and compare the dates.
+
+Up to v0.2.41, if all the amounts were in a currency that isn't in the **Currency** menu, such as SEK or KWD, the page told you to change **Currency** to it but didn't offer it. The file was then marked with the wrong currency, and currencies with three decimals were rounded to two. Convert such a file again and choose the currency. It is in the menu once the file is open.
+
+Up to v0.2.40, the ending balance could be the one from the first transaction of the last day instead of the last one. This happened when a file with a balance column lists the newest transaction first and all its transactions are on one day, or when it lists the days newest first but the transactions within a day oldest first. The transactions themselves were right. If your file looks like this, compare the ending balance with your statement.
+
+Up to v0.2.39, three things could go wrong in a PDF:
+
+- If the ending balance in the summary differs from the balance on the last transaction line (for example, when pages are missing), the file got the one from the last line without a word. The page now asks which one to use.
+- If a description wraps and one of its lines says only something like "CARD PURCHASE" or "REFUND", and the table has a single Amount column without signs, the lines after it could come out with the wrong sign.
+- If the bank prints the first line of a description above the date and amount, that text went to the transaction before.
+
+If your PDF looks like one of these, convert it again with the current version and compare it with your statement.
+
+Up to v0.2.38, in a PDF whose first table stands under a heading such as "Withdrawals" and has one unsigned Amount column, the lines of that first table came out as money in. In a PDF whose sections are headed "Payments" and "Purchases" and where payments have a minus, payments and refunds came out as money out. If your PDF looks like this, convert it again with the current version and compare the signs with your statement.
+
+From v0.2.34 to v0.2.37, if you turned on **Flip signs** for a CSV without column headings and then answered "Yes, money out", all the signs came out the wrong way round. Convert the file again with the current version.
+
+Up to v0.2.37, a CSV without column headings that has money out and money in as two columns could come out with wrong signs or missing lines if some lines had no amount at all (such as a note), or if it had a check number column. Convert such a file again and compare the number of transactions and the total with your statement.
+
+Up to v0.2.37, amounts in Hungarian forints or New Taiwan dollars lost their decimals, and Kuwaiti dinars and other currencies with three decimals were rounded to two. These currencies are not in the **Currency** menu until you open a file that uses them (since v0.2.42; from v0.2.34 to v0.2.41, only if the file had more than one currency).
+
+Up to v0.2.34, a column such as "balance_transaction_id" could be read as the balance, which put a wrong ending balance in the file, and lines with a payout status of "failed" were converted. If your CSV has such a column, convert it again.
+
+Up to v0.2.32, some kinds of bank CSV could give wrong amounts. If you converted one of them, convert it again and compare the total with your statement:
+
+- Files without a header row that have separate money-out and money-in columns: purchases became positive and deposits were left out.
+- Files with unsigned amounts and "Debit" or "Credit" in another column, such as "Type of Transaction" or "Credit Debit Indicator": debits became positive.
+- Files with a "Fee" column or lines marked pending or reverted: fees were ignored and those lines were converted.
+- Files with a "Local Currency Amount" column beside debit and credit columns: debits became positive.

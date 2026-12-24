@@ -40,7 +40,7 @@
 <body>
 <main>
   <h1>BankFile Bridge</h1>
-  <p class="sub">Turn your bank's CSV download or PDF statement into a file QuickBooks, Quicken or Xero can import.
+  <p class="sub">Turn your bank's CSV download or PDF statement into a QBO, QFX, OFX or CSV file that QuickBooks, Quicken or Xero can import.
     <span class="privacy">Your file never leaves this computer: this page works offline and is blocked from sending anything.</span></p>
   <p class="limit" id="limitNote"></p>
 
@@ -694,7 +694,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       transactions: txns, skipped, warnings, balanceCheck,
       meta: { delimiter: a.delim, header: a.header, mapping: map, dateOrder: det.order, dateAmbiguous: det.ambiguous, dateProven: !!det.proven, decimalComma, digits,
         count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1], endingBalance: endBal,
-        periodStart: period.start, periodEnd: period.end, truncated, currencies, currencyCounts, orderGuessed: a.orderGuessed },
+        periodStart: period.start, periodEnd: period.end, truncated, currencies, currencyCounts, fileCurrency: fileCur, orderGuessed: a.orderGuessed },
     };
   }
 
@@ -858,18 +858,21 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return { start: start || first, end: end || last, fromStatement: !!(start || end) };
   }
 
+  function fitText(t, max) {
+    let e = escapeText(t); while (e.length > max) { t = t.slice(0, -1); e = escapeText(t); }
+    return e;
+  }
+
   // OFX NAME is limited to 32 characters: cut at a word boundary when possible.
   function nameField(desc) {
-    let t = asciiSafe(desc, 0).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    let t = plainText(desc);
     if (t.length > 32) {
       const cut = t.slice(0, 33);
       const sp = cut.lastIndexOf(' ');
       t = (sp >= 16 ? cut.slice(0, sp) : t.slice(0, 32)).trim();
     }
     // escaping can lengthen the text; keep the escaped form within 32
-    let e = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    while (e.length > 32) { t = t.slice(0, -1); e = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-    return e;
+    return fitText(t, 32);
   }
 
   function fnv1a64(str) {
@@ -881,14 +884,36 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   }
 
   // ---------- Writers ----------
-  function asciiSafe(s, max) {
-    let t = String(s || '').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/ß/g, 'ss').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-')
-      .replace(/€/g, 'EUR').replace(/£/g, 'GBP').replace(/¥/g, 'JPY')
-      .replace(/[^\x20-\x7e]/g, '?').replace(/\s+/g, ' ').trim();
-    if (max && t.length > max) t = t.slice(0, max);
-    return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Plain letters only. An umlaut in a word in capitals becomes two capitals (GRÜSSE: GRUESSE)
+  function plainText(s) {
+    const pair = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss', æ: 'ae', œ: 'oe', þ: 'th' };
+    return String(s || '').normalize('NFC').replace(/\S*[äöüßæœþÄÖÜẞÆŒÞ]\S*/g, word => {
+      const caps = /\p{Lu}.*\p{Lu}/u.test(word) && !/\p{Ll}/u.test(word.replace(/ß/g, ''));
+      return word.replace(/[äöüßæœþÄÖÜẞÆŒÞ]/g, c => { const two = pair[c.toLowerCase()]; return caps ? two.toUpperCase() : c === c.toLowerCase() ? two : two[0].toUpperCase() + two[1]; });
+    }).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[łŁøØđĐðÐħĦıŀĿ]/g, c => ({ ł: 'l', Ł: 'L', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D', ð: 'd', Ð: 'D', ħ: 'h', Ħ: 'H', ı: 'i', ŀ: 'l', Ŀ: 'L' })[c])
+      .replace(/[\u2018\u2019\u201a\u2032]/g, "'").replace(/[\u201c\u201d\u201e\u2033«»]/g, '"').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\u2026/g, '...').replace(/[•·]/g, '*')
+      .replace(/€/g, 'EUR').replace(/£/g, 'GBP').replace(/¥/g, 'JPY').replace(/ª/g, 'a').replace(/º/g, 'o').replace(/°/g, ' ').replace(/№/g, 'No.')
+      .replace(/[\u200b-\u200f\u2060\ufe0f\ufeff]/g, '').replace(/\s+/g, ' ').replace(/[^\x20-\x7e]/gu, '?').trim();
   }
+  const escapeText = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function asciiSafe(s, max) {
+    let t = plainText(s);
+    if (max && t.length > max) t = t.slice(0, max);
+    return escapeText(t);
+  }
+  // How many descriptions have characters that become "?" in the file, and the first of them
+  function lostLetters(result) {
+    const q = s => (s.match(/\?/g) || []).length, l = result.transactions.filter(t => [t.desc, t.memo].some(x => q(plainText(x)) > q(String(x || ''))));
+    return { count: l.length, first: l.length ? l[0].desc : '' };
+  }
+  // The time written after each date. A time without a zone counts as UTC, and GnuCash turns it into the computer's own time:
+  // noon would be the next day in New Zealand in summer (UTC+13). 10:59 is the same day from UTC-10 to UTC+13; the few
+  // places outside that get a time of their own. zones: how far the computer is ahead of UTC over the year, in minutes
+  function timeOfDay(zones) {
+    return Math.max(...zones) > 720 && Math.min(...zones) > 0 ? '090000' : Math.min(...zones) < -600 ? '120000' : '105900';
+  }
+
 
   function stamp(now) {
     const d = now || new Date();
@@ -923,22 +948,23 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     lines.push(cc ? '<CCSTMTRS>' : '<STMTRS>', `<CURDEF>${asciiSafe(acct.currency, 3)}`);
     if (cc) lines.push('<CCACCTFROM>', `<ACCTID>${asciiSafe(acct.id, 22)}`, '</CCACCTFROM>');
     else lines.push('<BANKACCTFROM>', `<BANKID>${asciiSafe(acct.bankId, 9)}`, `<ACCTID>${asciiSafe(acct.id, 22)}`, `<ACCTTYPE>${acct.type}`, '</BANKACCTFROM>');
-    lines.push('<BANKTRANLIST>', `<DTSTART>${result.meta.periodStart || result.meta.start}120000`, `<DTEND>${result.meta.periodEnd || result.meta.end}120000`);
+    const time = timeOfDay(acct.zones || [0]);
+    lines.push('<BANKTRANLIST>', `<DTSTART>${result.meta.periodStart || result.meta.start}${time}`, `<DTEND>${result.meta.periodEnd || result.meta.end}${time}`);
     for (const x of t) {
       const type = x.checkNum ? 'CHECK' : (x.amount < 0 ? 'DEBIT' : 'CREDIT');
-      lines.push('<STMTTRN>', `<TRNTYPE>${type}`, `<DTPOSTED>${ymd(x.date)}120000`, `<TRNAMT>${fmtAmount(x.amount, digits)}`,
+      lines.push('<STMTTRN>', `<TRNTYPE>${type}`, `<DTPOSTED>${ymd(x.date)}${time}`, `<TRNAMT>${fmtAmount(x.amount, digits)}`,
         `<FITID>${x.fitid}`);
       if (x.checkNum) lines.push(`<CHECKNUM>${asciiSafe(x.checkNum, 12)}`);
       const name = nameField(x.desc);
       lines.push(`<NAME>${name || 'UNKNOWN'}`);
-      const fullDesc = asciiSafe(x.desc, 255);
-      const memo = [fullDesc !== name ? fullDesc : '', asciiSafe(x.memo, 255)].filter(Boolean).join(' / ').slice(0, 255);
+      const fullDesc = plainText(x.desc);
+      const memo = fitText([escapeText(fullDesc) !== name ? fullDesc : '', plainText(x.memo)].filter(Boolean).join(' / '), 255); // never cut inside "&amp;"
       if (memo) lines.push(`<MEMO>${memo}`);
       lines.push('</STMTTRN>');
     }
     lines.push('</BANKTRANLIST>');
     const bal = acct.endingBalance != null ? acct.endingBalance : (result.meta.endingBalance != null ? result.meta.endingBalance : 0);
-    lines.push('<LEDGERBAL>', `<BALAMT>${fmtAmount(bal, digits)}`, `<DTASOF>${acct.balanceDate || result.meta.periodEnd || result.meta.end}120000`, '</LEDGERBAL>');
+    lines.push('<LEDGERBAL>', `<BALAMT>${fmtAmount(bal, digits)}`, `<DTASOF>${acct.balanceDate || result.meta.periodEnd || result.meta.end}${time}`, '</LEDGERBAL>');
     lines.push(cc ? '</CCSTMTRS>' : '</STMTRS>', cc ? '</CCSTMTTRNRS>' : '</STMTTRNRS>', cc ? '</CREDITCARDMSGSRSV1>' : '</BANKMSGSRSV1>', '</OFX>', '');
     return lines.join('\r\n');
   }
@@ -958,7 +984,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.41' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, lostLetters, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.42' };
 });
 
 /*
@@ -1141,9 +1167,43 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return null;
   }
 
+  // The Description column, or where the text of the rows starts when the table has no such heading
+  function descColumn(cols, textX) {
+    return cols.find(c => c.kind === 'desc') || (textX && cols.some(c => c.kind === 'date' && c.left < textX - 10) ? { kind: 'desc', left: textX } : undefined);
+  }
+  // Where most rows start their text after the date, or 0. When no row has text on its own line, where the lines next to the rows start
+  function rowTextLeft(allLines, cols) {
+    const date = cols.find(c => c.kind === 'date'), money = cols.filter(c => ['debit', 'credit', 'amount', 'balance'].includes(c.kind)), n = {};
+    if (!date || !money.length) return 0;
+    const right = Math.min(...money.map(c => c.left)), beside = {};
+    for (const lines of allLines) for (const [i, l] of lines.entries()) {
+      const its = joinDates(l.items, right).flatMap(it => it.x < right ? splitDate(it) : [it]);
+      if (!its.some(it => it.x > date.left && MONEY.test(it.str.trim()))) continue;
+      const dates = its.filter(it => it.x < right && looksLikeDate(it.str));
+      if (!dates.length || Math.abs(dates[0].x - date.left) > 25) continue;
+      const text = its.find(it => it.x > dates[0].x + 10 && !dates.includes(it) && !MONEY.test(it.str.trim()));
+      if (text) { const x = Math.round(text.x); n[x] = (n[x] || 0) + 1; continue; }
+      for (const o of [lines[i - 1], lines[i + 1]]) if (o && Math.abs(o.y - l.y) < 20 && o.items[0].x > dates[0].x + 10 && o.items[0].x < right && !o.items.some(it => MONEY.test(it.str.trim()))) {
+        const x = Math.round(o.items[0].x); beside[x] = (beside[x] || 0) + 1;
+      }
+    }
+    const best = Object.entries(Object.keys(n).length ? n : beside).sort((a, b) => b[1] - a[1])[0];
+    return best ? +best[0] : 0;
+  }
+
+  // The same for each table: header line -> where its text starts
+  function textLefts(allLines) {
+    const map = new Map(), all = allLines.flat();
+    let head = null, from = 0;
+    const close = to => { if (head) map.set(all[from], rowTextLeft([all.slice(from + 1, to)], head) || rowTextLeft(allLines, head)); };
+    all.forEach((l, i) => { const c = headerCols(l); if (c) { close(i); head = c; from = i; } });
+    close(all.length);
+    return map;
+  }
+
   // "CARD PURCHASE" or "REFUND" alone in the Description column is part of a description, not the heading of a section
-  function inDescription(its, cols) {
-    const desc = cols.find(c => c.kind === 'desc'), left = Math.min(...its.map(i => i.x));
+  function inDescription(its, cols, textX) {
+    const desc = descColumn(cols, textX), left = Math.min(...its.map(i => i.x));
     return !!desc && cols.some(c => c.kind === 'date' && c.left < desc.left - 10) && Math.abs(left - desc.left) < 5;
   }
 
@@ -1190,30 +1250,34 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // Some statements print the first line of a long description above the line with the date and the amount. Such a line stands
   // closer to the row below it than to the row above it. Returns the lines (a Set) that belong to the row below.
-  function linesAboveTheirRow(allLines, headPageIdx, first) {
+  // A row that has no description text of its own takes the line right above it, unless that is all the row before has.
+  function linesAboveTheirRow(allLines, headPageIdx, first, lefts) {
     const lead = new Set(), tops = [];
-    let cols = first.cols;
+    let cols = first.cols, textX = 0;
     allLines.forEach((lines, p) => {
       if (p < headPageIdx) return;
-      let between = null, last = null; // plain description lines since the last row; that row
+      let between = null, last = null, fed = true; // plain description lines since the last row; that row; whether that row has a description
       for (let i = p === headPageIdx ? first.index : 0; i < lines.length; i++) {
         const l = lines[i], hdr = headerCols(l);
-        if (hdr) { cols = hdr; between = []; last = null; continue; }
-        const desc = cols.find(c => c.kind === 'desc');
+        if (hdr) { cols = hdr; textX = lefts.get(l); between = []; last = null; continue; }
+        const desc = descColumn(cols, textX);
         if (!desc || sideBySide(cols)) { between = null; last = null; continue; }
         const money = l.items.some(it => it.x > desc.left && MONEY.test(it.str.trim()));
-        const dated = joinDates(l.items, desc.left - 2).flatMap(it => it.x < desc.left - 2 ? splitDate(it) : [it]).some(it => it.x < desc.left + 5 && looksLikeDate(it.str));
+        const its = joinDates(l.items, desc.left - 2).flatMap(it => it.x < desc.left - 2 ? splitDate(it) : [it]);
+        const isDate = it => it.x < desc.left + 5 && looksLikeDate(it.str), dated = its.some(isDate);
         if (dated && money) {
+          const bare = its.every(it => isDate(it) || MONEY.test(it.str.trim())), before = lead.size;
           if (between && between.length) {
             const ys = (last ? [last] : []).concat(between, l).map(x => x.y), gaps = ys.slice(1).map((y, k) => ys[k] - y);
             const end = gaps[gaps.length - 1];
             if (last) {
               const big = Math.max(...gaps), at = gaps.lastIndexOf(big);
               if (big > end + 0.5 && end < 20) between.slice(at).forEach(x => lead.add(x));
-            } else if (end < 20) tops.push(between[between.length - 1]);
+              else if (bare && end < 20 && end <= gaps[gaps.length - 2] + 0.5 && (fed || between.length > 1)) lead.add(between[between.length - 1]);
+            } else if (end < 20) (bare ? lead : { add: x => tops.push(x) }).add(between[between.length - 1]);
           }
-          last = l; between = [];
-        } else if (!dated && !money && between && l.items[0].x >= desc.left - 5 && !SKIP.test(l.text) && (inDescription(l.items, cols) || !sectionKind(l.text))) between.push(l);
+          last = l; between = []; fed = !bare || lead.size > before;
+        } else if (!dated && !money && between && l.items[0].x >= desc.left - 5 && !SKIP.test(l.text) && (inDescription(l.items, cols, textX) || !sectionKind(l.text))) between.push(l);
         else { between = null; last = null; }
       }
     });
@@ -1345,7 +1409,8 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const start = periodStart(preText, order);
     const lastDay = end && balanceDay(allLines.flat(), preText, order, end);
     const rows = [];
-    const above = linesAboveTheirRow(allLines, headPageIdx, firstHeader);
+    const lefts = textLefts(allLines.slice(headPageIdx)), above = linesAboveTheirRow(allLines, headPageIdx, firstHeader, lefts);
+    let textX = 0;
     let balStart = null, balEnd = null; // dates of opening and closing balance rows inside the table
     let cols = firstHeader.cols, blocks = sideBySide(cols);
     let section = null; // 'in' | 'out' | 'ignore' | null, from headings like "ELECTRONIC WITHDRAWALS"
@@ -1377,7 +1442,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
           || (dateCols.some(isValue) ? dateCols.filter(c => !isValue(c)).pop() : null)) : null;
         const useDate = postCol ? (opts.dateColumn === 'transaction' ? dateCols.find(c => c !== postCol) : postCol)
           : opts.dateColumn === 'transaction' ? dateCols[0] : dateCols[dateCols.length - 1];
-        const descCol = cols.find(c => c.kind === 'desc');
+        const descCol = descColumn(cols, textX);
         const checkCol = cols.find(c => c.kind === 'checknum');
         const moneyCols = cols.filter(c => ['debit', 'credit', 'amount', 'balance'].includes(c.kind));
         const firstMoneyLeft = Math.min(...moneyCols.map(c => c.right)) - 60;
@@ -1398,7 +1463,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         if (typ && dates.length && money.length && /^(MEMO|NOTE|INFO|TOTAL|SUMMARY|BALANCE)$/.test(typV)) { prev = null; pending = null; return; }
         const descText = joinItems(its.filter(it => !dates.includes(it) && !money.includes(it) && it !== chk && !(sign && it === typ)));
         if (!dates.length && !money.length) {
-          const sec = !inDescription(its, cols) && sectionKind(text);
+          const sec = !inDescription(its, cols, textX) && sectionKind(text);
           if (sec) { section = sec; payments = /payment/i.test(text); prev = null; pending = null; return; }
         }
         if (section === 'ignore') { prev = null; pending = null; return; }
@@ -1453,7 +1518,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
           prev = null;
         } else if (!dates.length && !money.length && prev && descText && prevY - y < lineH * 1.6 &&
           (!descCol || its[0].x >= descCol.left - 5)) {
-          prev.desc += ' ' + descText; prevY = y; // wrapped description
+          prev.desc = [prev.desc, descText].filter(Boolean).join(' '); prevY = y; // wrapped description
           if (prev.parts) prev.parts.push({ text: descText, right: descRight(its, dates, money, chk) });
         } else {
           prev = null; pending = null;
@@ -1462,7 +1527,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       for (let i = i0; i < lines.length; i++) {
         const l = lines[i];
         const hdr = headerCols(l);
-        if (hdr) { flush(); cols = hdr; blocks = sideBySide(hdr); prev = null; pending = null; continue; }
+        if (hdr) { flush(); cols = hdr; textX = lefts.get(l); blocks = sideBySide(hdr); prev = null; pending = null; continue; }
         // a line of dots, dashes or underscores is a rule, not a wrapped description
         if (/^[\s.\-_=*·•…]+$/.test(l.text)) { prev = null; pending = null; continue; }
         if (above.has(l)) { lead.push(l); prev = null; pending = null; continue; }
@@ -1834,6 +1899,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     invert: 'Flip signs', bankId: 'bank ID', intuBid: 'INTU.BID', openBal: 'opening balance', endBal: 'ending balance', endDate: 'balance date', noBal: '0.00 for an unknown balance' };
   let onlyCur = ''; // the answer when a file mixes currencies: a code, or 'all'
   let dateCur = ''; // the currency set by hand: picking one from the file must not turn 04/05 from April 5 into May 4
+  let picked = {}; // dateCur when a currency was first picked from the file: picking it again reads the dates the same way
   let fileNo = 0, typeFromName = false; // set from the file name, so resetting it is not worth a note
   $('acctType').addEventListener('change', () => { typeFromName = false; });
   function newFile() {
@@ -1844,7 +1910,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (e[k] !== def) { if (id !== 'acctType' || !typeFromName) cleared.push(PER_FILE[id]); e[k] = def; }
     }
     typeFromName = false;
-    text = null; last = null; batch = null; pdfPages = null; userMap = {}; onlyCur = ''; dateCur = ''; keptBalance = ''; autoCleared.clear();
+    text = null; last = null; batch = null; pdfPages = null; userMap = {}; onlyCur = ''; dateCur = ''; keptBalance = ''; picked = {}; autoCleared.clear();
     $('settings').classList.add('hidden'); $('result').classList.add('hidden');
     $('error').textContent = ''; $('batchNote').textContent = ''; $('fileInfo').textContent = '';
     $('resetNote').textContent = cleared.length ? `Settings from the file before were cleared (${cleared.join(', ')}). Check them for this file.` : '';
@@ -1879,6 +1945,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   $('trySample').addEventListener('click', () => {
     newFile(); fileName = 'sample-checking';
     start(SAMPLE_CSV, { name: 'sample-checking.csv (made up)', size: SAMPLE_CSV.length });
+    $('fileInfo').textContent += '. Choose a format below, then click Download.';
   });
   function load(f) {
     const no = newFile();
@@ -2006,13 +2073,19 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return BFB.parseAmount(v, false, BFB.minorDigitsFor($('currency').value)) === null ? null : { value: v, date: pdfBalance.date || statementEnd() };
   }
 
+  // A currency found in the file can be chosen even if it isn't in the menu
+  function offerCurrency(c) {
+    const e = $('currency'); if (c && ![...e.options].some(o => o.value === c)) e.add(new Option(c));
+  }
+
   // What only the person can answer before anything is written: which currency, and which column is money out.
   // Returns { text, buttons: [[label, action]] }, or null.
   function question(r) {
     const m = r.meta, cur = $('currency').value;
     if (m.currencies && !onlyCur) {
       const pick = c => () => {
-        const e = $('currency'); if (![...e.options].some(o => o.value === c)) e.add(new Option(c));
+        const e = $('currency'); offerCurrency(c);
+        if (c in picked) dateCur = picked[c]; else picked[c] = dateCur;
         e.value = c; onlyCur = c; run();
       };
       return { text: (m.files ? 'These files have' : 'This file has') + ' transactions in more than one currency, and one file can hold only one. Pick the currency of the account you import into; nothing is exchanged. ',
@@ -2067,10 +2140,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       }
       last = null; $('result').classList.add('hidden'); $('error').innerHTML = `<div class="err">${esc(e.message)} Open "Columns" above to pick them by hand.</div>`; return; }
     const m = last.meta, cur = $('currency').value;
+    offerCurrency(m.fileCurrency);
     $('stats').innerHTML = `<div>Transactions<b>${m.count}</b></div><div>Net total<b>${m.currencies && !onlyCur ? 'choose a currency' : `${m.totalText} ${cur}`}</b></div>
       <div>From<b>${fmtD(m.start)}</b></div><div>To<b>${fmtD(m.end)}</b></div>` +
       (m.periodStart !== m.start || m.periodEnd !== m.end ? (m.truncated ? `<div>Converted period (first ${m.count} transactions)<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>` : `<div>Statement period<b>${fmtD(m.periodStart)} – ${fmtD(m.periodEnd)}</b></div>`) : '') + `` +
-      (m.endingBalance !== null ? `<div>Ending balance<b>${BFB.fmtAmount(m.endingBalance, m.digits)}</b></div>` : '');
+      ((typedBalance('endBal') ?? m.endingBalance) !== null ? `<div>Ending balance<b>${BFB.fmtAmount(typedBalance('endBal') ?? m.endingBalance, m.digits)}</b></div>` : '');
     if (m.files) $('stats').insertAdjacentHTML('afterbegin', `<div>Files combined<b>${m.files}</b></div>`);
     const notes = last.warnings.slice();
     if (pdfPages) {
@@ -2100,6 +2174,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         notes.push(`Check the signs: ${pos} of ${tx.length} amounts are positive. On a credit card, purchases should be negative and payments positive. Some card exports (for example Amex) list purchases as positive; if so, turn on "Flip signs".`);
     }
     const fmt = $('format').value;
+    const lost = fmt === 'qbocsv' ? { count: 0 } : BFB.lostLetters(last);
+    if (lost.count) notes.push(`${lost.count} description(s) have characters this file format can't hold, such as Japanese or Greek letters or emoji. Each one is written as "?" (the first: "${lost.first.slice(0, 60)}"). Dates and amounts are not affected.`);
+    if (fmt === 'ofx' && ($('acctId').value || '0000') === '0000')
+      notes.push('The account number is still the placeholder 0000. Your software may use it to tell your accounts apart: if you import a second account that also says 0000, its transactions can end up in the first one without a question. Enter the last 4 digits of each account in "Account number".');
     if ((fmt === 'qbo' || fmt === 'qfx') && (($('acctId').value || '0000') === '0000' || (($('bankId').value || '000000000') === '000000000' && $('acctType').value !== 'CREDITCARD')))
       notes.push('Account number and bank ID are still placeholders. QuickBooks and Quicken use them to pick the account, so enter the last 4 digits of your account in "Account number" (and your routing number under Advanced for bank accounts). If QuickBooks Desktop says the bank is not supported, ask your bank or Intuit whether it still supports Web Connect.');
     if (fmt !== 'qbocsv' && m.endingBalance === null && !$('endBal').value.trim())
@@ -2130,23 +2208,27 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     $('skippedSum').textContent = `${last.skipped.length} line(s) skipped`;
     $('skipped').innerHTML = last.skipped.map(s => `<tr><td>${s.file ? esc(s.file) + ', ' : ''}line ${s.line}</td><td>${esc(s.reason)}</td><td>${esc(s.raw)}</td></tr>`).join('');
     $('skippedBox').classList.toggle('hidden', !last.skipped.length);
-    $('dlName').textContent = outName();
+    $('dlName').textContent = outName() + ($('format').value === 'qbocsv' ? ` (dates are ${csvOrder() === 'DMY' ? 'day/month/year' : 'month/day/year'}; pick the same order if QuickBooks asks)` : '');
     $('result').classList.remove('hidden');
   }
 
+  // QuickBooks Online reads dates in the company's own format: follow the statement, or for month-name dates the currency
+  function csvOrder() {
+    const cur = $('currency').value;
+    return (pdfPages ? (pdfOrder || (['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'].includes(cur) ? 'DMY' : 'MDY')) : last.meta.dateOrder) === 'DMY' ? 'DMY' : 'MDY';
+  }
   function outName() { const f = $('format').value; return `${fileName}.${f === 'qbocsv' ? 'quickbooks-online.csv' : f}`; }
 
   $('download').onclick = () => {
     if (!last || question(last) || balanceNeeded(last.meta)) return;
     const f = $('format').value, cur = $('currency').value;
     let out;
-    // QuickBooks Online reads dates in the company's own format: follow the statement, or for month-name dates the currency
-    const srcOrder = pdfPages ? (pdfOrder || (['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'].includes(cur) ? 'DMY' : 'MDY')) : last.meta.dateOrder;
-    if (f === 'qbocsv') out = BFB.toQBOnlineCSV(last, srcOrder === 'DMY' ? 'DMY' : 'MDY', cur);
+    if (f === 'qbocsv') out = BFB.toQBOnlineCSV(last, csvOrder(), cur);
     else {
       const eb = $('endBal').value.trim();
       const digits = last.meta.digits;
-      out = BFB.toOFX(last, f, { type: $('acctType').value, id: $('acctId').value || '0000', bankId: $('bankId').value || '000000000',
+      const y = last.meta.end.slice(0, 4), zones = [0, 6].map(m => -new Date(y, m, 1).getTimezoneOffset());
+      out = BFB.toOFX(last, f, { zones, type: $('acctType').value, id: $('acctId').value || '0000', bankId: $('bankId').value || '000000000',
         intuBid: $('intuBid').value || '3000', currency: cur,
         endingBalance: eb ? BFB.parseAmount(eb, false, digits) : null, balanceDate: $('endDate').value.replace(/-/g, '') });
     }
