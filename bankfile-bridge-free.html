@@ -471,7 +471,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // ---------- Inference for files without a header ----------
   function inferColumns(table) {
-    table = table.map(r => r.some(v => /^[-–—−]+$/.test(v)) ? r.map(v => /^[-–—−]+$/.test(v) ? '' : v) : r); // "-" stands for an empty cell
+    const dash = v => /^[-–—−]+$/.test(v), empty = c => table.some(r => dash(r[c])) && !table.some(r => /^\+$/.test(r[c] || '')) && table.some(r => r.some(v => dateTokens(v)) && /^\D{0,3}\d[\d.,]*\D{0,3}$/.test(r[c] || ''));
+    const blank = [...Array(Math.max(...table.map(r => r.length)))].map((_, c) => empty(c)); // "-" stands for an empty cell in a column of numbers, and for the sign in others
+    table = table.map(r => r.some(dash) ? r.map((v, c) => blank[c] && dash(v) ? '' : v) : r);
     // headings this page doesn't know, and a closing balance, would blur what stands in the columns
     const lines = table.filter(r => r.some(v => dateTokens(v)) && !r.some(v => sumLine([v], { desc: 0 }))), rows = lines.length ? lines : table;
     const width = Math.max(...rows.slice(0, 50).map(r => r.length));
