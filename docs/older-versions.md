@@ -53,3 +53,20 @@ Up to v0.2.32, some kinds of bank CSV could give wrong amounts. If you converted
 - Files with unsigned amounts and "Debit" or "Credit" in another column, such as "Type of Transaction" or "Credit Debit Indicator": debits became positive.
 - Files with a "Fee" column or lines marked pending or reverted: fees were ignored and those lines were converted.
 - Files with a "Local Currency Amount" column beside debit and credit columns: debits became positive.
+
+Up to v0.2.42, these PDF statements could come out wrong, often without a note on the page. If you converted one, compare the number of transactions, the signs and the total with your statement, or convert it again with the current version.
+
+- Statements with two accounts: the second account could get the wrong signs, and a "Summary by check number" was added as extra transactions.
+- Lines whose description starts with "Total" or contains "Balance" or "Continued", such as TOTAL WINE or NEW BALANCE STORE, were left out.
+- Amounts with a long dash behind them (`13.45–`), and amounts of 1,000 or more printed without a comma or right up against the next column, were left out.
+- Amounts printed slightly higher than their dates could go to the transaction before.
+- Section headings or lines printed on a dark or shaded bar could be taken for hidden text. Transactions or signs were then wrong.
+- A line without a date, where the bank prints each date only once a day, was left out.
+- When every line was money out and the amounts had no sign, they came out as money in.
+- Money in and money out on one line were turned into the difference.
+
+Up to v0.2.42, three kinds of CSV could come out wrong:
+
+- Card files with no signs and a Type column (Purchase, Payment, Refund): every line came out as money in, and "Flip signs" then turned the payments round as well.
+- German files with lines marked "Vorgemerkt" (not booked yet): those lines were converted too.
+- Square sales files: the fees were used as the amount.
