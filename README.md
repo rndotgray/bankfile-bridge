@@ -14,7 +14,7 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 3. Click **Try a made-up sample**, or drop in your own statement. The sample has the same data as `samples/checking-us.csv`; the preview should show Transactions 5, From 2026-12-01, To 2026-12-16 and Ending balance 3853.43.
 4. Choose your format and download. To check an import without touching your real books, import into a new test account or a sample company file.
 
-Have a copy from before? The version is at the bottom of the page. In v0.2.41 and earlier, some kinds of file could come out with wrong signs, dates, balances or descriptions. [Which files, and what to check](docs/older-versions.md).
+Have a copy from before? The version is at the bottom of the page. In v0.2.44 and earlier, some kinds of file could come out with wrong signs, dates, balances or descriptions. [Which files, and what to check](docs/older-versions.md).
 
 `SHA256SUMS.txt` lists the SHA-256 checksum of `bankfile-bridge-free.html` and that of `import-checker.html`. `samples/` has six made-up statements in different layouts; the first three come with the QFX each one converts to. `samples/README.md` lists the expected results.
 
@@ -83,6 +83,8 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
 - One file holds one account. When a PDF or CSV covers several accounts and the page recognizes them, it asks which one to convert; open the file again for the next one. It doesn't recognize every such file, and then the accounts end up in one list.
+- When a statement prints no year, or its dates don't fit the transactions, the page asks for the year of the last transaction. The year in your file is then the one you gave: the page can't tell when it is wrong.
+- When the transactions in a PDF are a picture, or part of a date or amount is missing from its text, they can't be read, even if other text on the page can.
 - When a PDF's own balances, totals or dates don't fit the lines that were read, or a line with an amount was left out, the page says so and holds the download until you have checked. It can't notice every mistake, so compare the number of transactions and the total with your statement. If your bank offers a CSV, use that.
 - When a CSV doesn't show whether 03/04 is March 4 or April 3, or which amounts are money out, the page asks before you can download. Your answer stays on the page, and you can change it. The page can't tell when an answer is wrong.
 - Some CSV files list payments under Credit and deposits under Debit. The page may not notice this when the descriptions are only shop names and there is no balance column. Check in the preview that money out is negative.
