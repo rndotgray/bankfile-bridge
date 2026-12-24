@@ -271,6 +271,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   function bothSides(c) {
     c = c.replace(/\((?:usd|cad|aud|nzd|gbp|eur|chf|sek|nok|dkk|pln|inr|sgd|hkd|zar|jpy|mxn|brl|rs\.?|£|€|\$|[+\-−]|dr\.?|cr\.?)\)|\bin (?:usd|cad|aud|nzd|gbp|eur|chf|inr|sgd|hkd|zar)$/g, ' ').replace(/\b(?:amounts?|amt|betrag|umsatz|montant|importe|importo|valor|bedrag|kwota|value)\b\.?/g, ' ').replace(/^\s*\((.*)\)\s*$/, '$1').trim();
     const p = c.split(/\s*(?:[\/&|+()]|\s[-–]\s|\b(?:or|and|und|oder|et|ou|y|o|e|of|en)\b)\s*/).filter(Boolean);
+    if (/^(?:paid|money|cash) (?:in out|out in)$/.test(c)) return 'both'; // "MONEY_IN_OUT"
     if (p.length !== 2) return '';
     const lead = (p[0].match(/^(?:paid|money|cash) /) || [''])[0], q = p[1], first = SIDE_OUT.test(p[0]) ? 'out' : SIDE_IN.test(p[0]) ? 'in' : '', second = [q, lead + q].some(x => SIDE_OUT.test(x)) ? 'out' : [q, lead + q].some(x => SIDE_IN.test(x)) ? 'in' : '';
     if (!first || !second || first === second) return '';
@@ -947,12 +948,17 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const known = useIndicator || typeCol >= 0 || crOnly || takeFee || /^net\b/.test(head[map.amount] || '') || moneyRows.some(r => /^\s*\+/.test(r[map.amount]));
     const signs = oneColumn && !againstSigns ? signsOf(moneyRows, { amt: r => num(r, map.amount), bal: r => map.balance !== undefined && r[map.balance] ? parseAmount(r[map.balance], decimalComma, digits) : null,
       text: r => `${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`.trim(), known, plain: plainAmounts(moneyRows), cells: r => r.filter((_, c) => c !== map.desc && c !== map.memo) }) : { kind: '' };
+    const sureWords = l => { const told = side => l.map(([r, v]) => Math.sign(v) * side(`${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`)), plain = told(plainSide); return plain.some(x => x > 0) && !plain.concat(told(wordSide)).some(x => x < 0); };
     // "Debit/(Credit)": the heading says that money out has no minus. If the balances fall by it too, that is so. If they rise
     // by it, this is a card and they are what is owed, or the signs are not what the heading says: the page asks.
     const oneWay = signs.byBalance && new Set(signs.byBalance.values()).size === 1; // no signs at all under this heading: all of it is money out
     const turnAll = a.turnedHead && (signs.opposite || oneWay); if (turnAll) { signs.kind = ''; signs.proved = true; delete signs.byBalance; }
     else if (a.turnedHead && signs.proved) signs.proved = false;
-    else if (!signs.kind && !signs.byBalance && a.header && map.amount !== undefined && oneColumn && !moneyRows.some(r => /^\s*\+/.test(r[map.amount])) && bothSides(norm(a.header[map.amount])) && moneyRows.filter(r => num(r, map.amount) > 0).length * 2 >= moneyRows.length) { signs.proved = false; sidesUnclear = true; }
+    else if (!signs.kind && !signs.byBalance && a.header && map.amount !== undefined && oneColumn && bothSides(norm(a.header[map.amount])) === 'both') {
+      // "Paid Out/In", -92.30 and 2010.97, and a balance that moves by them: an account, or a card on which 2010.97 was spent
+      // and the balance is what is owed. The two look the same, so only a description that can hardly be anything else tells.
+      if (!sureWords(moneyRows.map(r => [r, num(r, map.amount)]))) { signs.proved = false; sidesUnclear = true; }
+    }
     if (sidesUnclear && oneColumn && !signs.kind && !signs.proved && moneyRows.length) { signs.kind = 'one'; signs.row = moneyRows.find(r => num(r, map.amount) > 0) || moneyRows[0]; }
     if (signs.kind === 'one' && signs.row) { // not a line that has a counterpart with the other sign on the same day
       const alone = r => !moneyRows.some(x => x !== r && r[dateIdx] === x[dateIdx] && num(x, map.amount) === -num(r, map.amount));
@@ -975,12 +981,13 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       }
     }
     const side = new Map(); // the sign of each line, where it doesn't stand in the amount
-    // Balances that mostly rise: money came in, or it is a card and they are what is owed. One line tells.
-    if (signs.byBalance && [...signs.byBalance.values()].filter(v => v > 0).length * 2 >= signs.byBalance.size) {
-      const up = [...signs.byBalance].find(([, v]) => v > 0)[0], said = (options.oldestOut || {})['up ' + up.join('|')];
-      const told = [...signs.byBalance].map(([r, v]) => v * wordSide(`${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`)).filter(Boolean), bank = told.length && told.every(x => x > 0); // "PAYROLL" where the balance rises
+    // Balances that mostly rise, or a heading for both sides: it is an account, or a card and they are what is owed. One line tells.
+    const eitherWay = map.amount !== undefined && a.header && bothSides(norm(a.header[map.amount])) === 'both';
+    if (signs.byBalance && signs.byBalance.size && (eitherWay || [...signs.byBalance.values()].filter(v => v > 0).length * 2 >= signs.byBalance.size)) {
+      const [up, way] = [...signs.byBalance].find(([, v]) => v > 0) || [...signs.byBalance][0], said = (options.oldestOut || {})['up ' + up.join('|')];
+      const told = [...signs.byBalance].map(([r, v]) => v * wordSide(`${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`)).filter(Boolean), bank = eitherWay ? sureWords([...signs.byBalance]) : told.length && told.every(x => x > 0); // "PAYROLL" where the balance rises
       if (said === undefined && !bank) { signs.kind = 'up'; signs.row = up; }
-      else if (said) signs.byBalance.forEach((v, r) => signs.byBalance.set(r, -v));
+      else if (said !== undefined && said === way > 0) signs.byBalance.forEach((v, r) => signs.byBalance.set(r, -v));
     }
     if (signs.byBalance && signs.kind === 'up') signs.byBalance.forEach((v, r) => side.set(r, v));
     else if (signs.byBalance) { signs.byBalance.forEach((v, r) => side.set(r, v)); const said = (options.oldestOut || {})[signs.row.join('|')]; if (said !== undefined) { side.set(signs.row, said ? -1 : 1); signs.kind = ''; } }
@@ -1141,6 +1148,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (/\b(?:rent|mortgage|withdrawal|atm|purchase|(?:service|monthly|maintenance|overdraft|late|annual) (?:fee|charge)|fee|bill ?pay(?:ment)?|insurance|electric|utilit(?:y|ies)|grocer(?:y|ies)|supermarket|supplies|subscription|interest charged?|payment to|(?:transfer|zelle) to|(?:vendor|supplier|loan) payment)\b/i.test(t)) return -1;
     return 0;
   }
+  // words that hardly stand on a card the other way round: a salary, a dividend, cash from a machine, the rent. Not "deposit"
+  // (a hotel's), "fee" or "supplies" (a refund of one), nor a transfer (it can be how the card was paid).
+  const PAY_IN = /(?<!\p{L})(?:payroll|salary|wages|direct dep(?:osit)?|dividends?|lohn|gehalt|salaire|n[óo]mina|sueldo|stipendio|sal[áa]rio|lön|lønn?|salaris|wynagrodzenie|palkka)(?!\p{L})/iu;
+  const CASH_OUT = /(?<!\p{L})(?:atm|(?:cash )?withdrawal|mortgage|rent(?![ -]a\b)|bankomat|geldautomat|bargeldauszahlung|retrait|retiro|cajero|prelievo|geldopname|kontanth[æa]vning|uttag|wyp[łl]ata|miete|loyer|alquiler|affitto|aluguel|huur|hyra|husleje)(?!\p{L})/iu;
+  const plainSide = t => /\b(?:revers|refund|return|credit|adjust|fee|storno|r[üu]ck)/i.test(t) || PAY_IN.test(t) === CASH_OUT.test(t) ? 0 : PAY_IN.test(t) ? 1 : -1;
   const MONEY_IN = /\b(?:pagamento recebido|pago recibido|estorno|reembolso|devoluci[oó]n|remboursement|rimborso|erstattung|gutschrift|terugbetaling|payments?|pymt|pmt|autopay|directpay|refund(?:ed)?|returns?|returned|credits?|reversal|cash ?back|rewards?|deposits?|payroll|salary)\b/i;
   const THANKS = /\b(?:payment|pymt|pmt)\b.{0,12}\bthank you|\bthank you\b.{0,12}\b(?:payment|pymt|pmt)\b/i;
 

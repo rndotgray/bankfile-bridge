@@ -158,3 +158,18 @@ test('a minus in one of two columns: the headings above them tell which side it 
   const card = f('Buchung am;Was;Belastung in CHF;Gutschrift in CHF'); assert.equal(card.meta.orderGuessed, false); assert.equal(card.transactions.map(t => t.amount).join(), '4510,1200,-15710');
   assert.equal(f('A;B;C;D').meta.orderGuessed, true);
 });
+test('"Paid Out/In" with signs: an account, or a card whose balance is what is owed, look the same, so one line is asked', () => {
+  const f = (h, ...d) => run(`Date,Details,${h},Balance\n2026-08-27,${d[0]},-92.30,1907.70\n2026-08-28,${d[1]},2010.97,3918.67\n2026-08-30,${d[2]},-41.15,3877.52\n`), asked = r => r.meta.signs && r.meta.signs.kind;
+  for (const h of ['Paid Out/In', 'Money In/Out', 'MONEY_IN_OUT']) {
+    assert.equal(asked(f(h, 'SHOP A', 'ACME B', 'CAFE C')), 'one');
+    const bank = f(h, 'SHOP A', 'ACME PAYROLL', 'CAFE C'); assert.ok(!asked(bank)); assert.equal(bank.transactions.map(t => t.amount).join(), '-9230,201097,-4115');
+    assert.ok(!asked(f(h, 'ATM 12 MAIN ST', 'ACME B', 'CAFE C')));
+  }
+  // these words can stand on a card the other way round
+  for (const d of [['SHOP A', 'HOTEL DEPOSIT', 'CAFE C'], ['PURCHASE RETURN', 'ACME B', 'CAFE C'], ['ATM FEE REVERSAL', 'ACME B', 'C'], ['TRANSFER TO CARD', 'ACME B', 'C'], ['BUDGET RENT A CAR', 'TFL LON', 'C'], ['PAYMENT THANK YOU', 'ACME PAYROLL', 'C']]) assert.match(asked(f('Paid Out/In', ...d)) || '', /one|flip/, d.join());
+});
+test('"Money In/Out" without any sign: falling balances are asked about too', () => {
+  const o = { currency: 'EUR' }, f = () => run('Date,Balance,MONEY_IN_OUT,Details\n2026-06-28,2958.08,59.44,ACME\n2026-07-01,2853.08,105.00,ACME\n', o), sg = f().meta.signs; assert.equal(sg.kind, 'up');
+  o.oldestOut = { [sg.key]: false }; const next = f().meta.signs; assert.equal(next.kind, 'oldest'); o.oldestOut[next.key] = false; // a card: both were paid in
+  assert.equal(f().transactions.map(t => t.amount).join(), '5944,10500'); o.oldestOut = { [sg.key]: true, [next.key]: true }; assert.equal(f().transactions.map(t => t.amount).join(), '-5944,-10500');
+});
