@@ -173,3 +173,9 @@ test('"Money In/Out" without any sign: falling balances are asked about too', ()
   o.oldestOut = { [sg.key]: false }; const next = f().meta.signs; assert.equal(next.kind, 'oldest'); o.oldestOut[next.key] = false; // a card: both were paid in
   assert.equal(f().transactions.map(t => t.amount).join(), '5944,10500'); o.oldestOut = { [sg.key]: true, [next.key]: true }; assert.equal(f().transactions.map(t => t.amount).join(), '-5944,-10500');
 });
+test('a card whose balance is what is owed: the note says so, and does not call right signs wrong', () => {
+  const csv = 'Date,Details,Paid Out/In,Balance\n2026-08-27,SHOP A,92.30,192.30\n2026-08-28,ACME B,-50.00,142.30\n2026-08-30,CAFE C,41.15,183.45\n', card = run(csv, { invertSign: true });
+  assert.equal(card.transactions.map(t => t.amount).join(), '-9230,5000,-4115'); assert.match(card.balanceCheck.message, /^The balances move the other way/); assert.doesNotMatch(card.balanceCheck.message, /add up/);
+  assert.equal(run(csv).balanceCheck.message, '');
+  assert.match(run(csv.replace('142.30', '143.30'), { invertSign: true }).balanceCheck.message, /^The balance column doesn't add up/);
+});

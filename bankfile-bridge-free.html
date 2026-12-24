@@ -1344,7 +1344,11 @@ accounts: severalAccounts(results) }),
       out.opening = list[0].balance - list[0].amount;
       out.closing = list[list.length - 1].balance;
       out.checked.push('balance column');
-      if (out.mismatches.length) {
+      // every balance moves by the amount, but the other way: a card whose balance is what is owed, or an account with its signs turned
+      const turned = list => list.every((t, i) => !i || list[i - 1].balance - t.amount === t.balance);
+      if (out.mismatches.length && (turned(txns) || turned(txns.slice().reverse())))
+        out.message = 'The balances move the other way from the amounts. That is right for a card whose balance is what you owe. If this is a bank account, money in and money out are the wrong way round: change your answer, or use "Flip signs".';
+      else if (out.mismatches.length) {
         const shown = out.mismatches.slice(0, 3).map(x => `line ${x.line} shows ${f(x.got)}, expected ${f(x.expected)} (off by ${f(x.diff)})`);
         out.message = `The balance column doesn't add up at ${out.mismatches.length} line(s): ${shown.join('; ')}${out.mismatches.length > 3 ? '; …' : ''}. ` +
           'A transaction may be missing from the file, listed twice, or have the wrong sign. Check these lines against your statement before importing. ' +
