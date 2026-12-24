@@ -5,7 +5,7 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 - One HTML file. Download it, open it in Chrome or Edge, drop in a statement.
 - Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`). The page's one outside link, to the paid version, opens only if you click it.
 - No account, no install.
-- Free for the first 10 transactions of each file, so you can check that your own statement converts correctly. The [paid version](https://payhip.com/b/xcP1b) has no limit ($39 once).
+- Free for the first 10 transactions of each file, so you can check how the dates, amounts and signs of those lines come out for your own statement. The [paid version](https://payhip.com/b/xcP1b) has no limit ($39 once).
 
 ## Download
 
@@ -40,7 +40,7 @@ From your bank, download the CSV if there is one; otherwise use the PDF statemen
 | Check the running balance column, and the opening and ending balances you enter | Yes | Yes |
 | Updates | This repository | 1 year of free updates |
 
-The free version lets you check that your own statement converts correctly before you buy.
+Before you buy, use the free version to check the first 10 transactions of your own statement. It can't show whether the rest of the statement is right.
 Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your statements correctly and you email us within 14 days of purchase).
 
 ## Bank stopped offering QFX or QBO downloads?
@@ -82,7 +82,7 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 ## Limits
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
-- One file holds one account. When a PDF covers several accounts, the page asks which one to convert. Open the PDF again for the next one.
+- One file holds one account. When a PDF covers several accounts and the page recognizes them, it asks which one to convert; open the PDF again for the next one. It doesn't recognize every such PDF, and then the accounts end up in one list.
 - When a PDF's own balances, totals or dates don't fit the lines that were read, or a line with an amount was left out, the page says so and holds the download until you have checked. It can't notice every mistake, so compare the number of transactions and the total with your statement. If your bank offers a CSV, use that.
 - Tested in current Chrome and Edge on Windows, and in Firefox on Linux. On a Mac, try the free version first.
 - GnuCash turns the time in the file into the time zone of your computer. The page picks a time that fits the computer you convert on, so import the file on a computer set to the same time zone.

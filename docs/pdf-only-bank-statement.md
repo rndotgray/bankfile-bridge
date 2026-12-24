@@ -2,7 +2,7 @@
 
 If the PDF has selectable text (you can highlight a word in it), you can turn it into QFX, QBO, OFX or a QuickBooks Online CSV on your own computer, then check the result against the ending balance printed on the statement. Scanned PDFs (pictures of paper) can't be read this way.
 
-The free version converts the first 10 transactions of each file. That is enough to check that your statement reads correctly.
+The free version converts the first 10 transactions of each file. That lets you check the dates, amounts and signs of those lines, not the rest of the statement.
 
 ## Check your PDF first
 
