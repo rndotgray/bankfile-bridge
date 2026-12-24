@@ -47,6 +47,6 @@ For the columns QuickBooks Online accepts, see [QuickBooks Online won't accept y
 ## Notes
 
 - Nothing is uploaded. The page blocks all network connections.
-- The free version converts the first 10 transactions of each file. That is enough to check the dates before you buy. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- The free version converts the first 10 transactions of each file. Use it to check the dates of those lines before you buy. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
 _Last checked: December 23, 2026._
