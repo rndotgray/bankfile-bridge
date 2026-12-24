@@ -90,3 +90,17 @@ Up to v0.2.44, these CSV files could come out wrong without a note on the page. 
 - German amounts without cents (`1.450`) were read as 1.45, and amounts with a decimal comma could be 100 times too large if empty cells contained `0.00`.
 - Lines whose date or amount could not be read were left out and listed only under the skipped lines.
 - Files that list payments under "Credit" and deposits under "Debit", as in the 4-column example in QuickBooks' help: all signs came out the wrong way round, with at most a general note about the signs. Now the page shows you one line and asks.
+
+Up to v0.2.45, these PDFs could not be read, and the page said so:
+
+- Statements that print no year anywhere. Now the page asks for the year.
+- Statements that print all amounts without cents, such as "$1,500".
+- Statements that write the dates with the whole month name first, such as "April 1".
+- Statements with a frame, an arrow or another shape drawn around the table: the text inside was taken for covered text and left out.
+
+Up to v0.2.45, the year could come out wrong in these PDFs. The page held the download, but did not name the year:
+
+- Samples with dates such as `4-1-20XX` were read as 2020.
+- Statements whose lines have no year, with a day-first date such as `15/10/25` at the top. The transactions could be dated one year too early. This can still happen when the PDF stores the date in pieces, so check the date range the page shows.
+
+Up to v0.2.45, the first transaction of a PDF could be left out without a message when its date could not be read. Now the page names the line and holds the download. If you converted a PDF, check that the first transaction in your statement is in your file.

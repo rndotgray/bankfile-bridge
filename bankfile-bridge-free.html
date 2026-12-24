@@ -1240,7 +1240,7 @@ accounts: severalAccounts(results) }),
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, lostLetters, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.45' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, lostLetters, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.46' };
 });
 
 /*
@@ -1363,7 +1363,7 @@ accounts: severalAccounts(results) }),
         // a whole date right against a description that starts with a digit ("07/05/2026" + "07/04 CARD"): keep them apart
         const dateThenDigit = p && looksLikeDate(p.str.trim()) && /[\/.\-\s]\d{2,4}$/.test(p.str.trim()) && /^\d/.test(it.str);
         const bar = p && (/^[|¦│]$/.test(p.str.trim()) || /^[|¦│]$/.test(it.str.trim()));
-        if (p && !twoHeads && !dateThenDigit && !bar && it.x - (p.x + p.w) < 1.5 && (!(MONEY.test(p.str.trim()) || MONEY.test(it.str.trim())) || (/^[-−–($£€]*\d{1,3}(,\d{3})*,?$/.test(p.str.trim()) && MONEY.test((p.str + it.str).trim()) && it.x - (p.x + p.w) < 1) || (MONEY.test(p.str.trim()) && /^([-−–)]|CR|DR)$/.test(it.str.trim())))) { p.str += (spaced.has(it) && !/\s$/.test(p.str) ? ' ' : '') + it.str; p.w = it.x + it.w - p.x; }
+        if (p && !twoHeads && !dateThenDigit && !bar && it.x - (p.x + p.w) < 1.5 && (!(MONEY.test(p.str.trim()) || MONEY.test(it.str.trim())) || (/^[-−–($£€]*\d{1,3}(,\d{3})*,?$/.test(p.str.trim()) && MONEY.test((p.str + it.str).trim()) && it.x - (p.x + p.w) < 1) || (/^[-−–(]?[$£€]$/.test(p.str.trim()) && MONEY.test(it.str.trim()) && it.x - (p.x + p.w) < 1) || (MONEY.test(p.str.trim()) && /^([-−–)]|CR|DR)$/.test(it.str.trim())))) { p.str += (spaced.has(it) && !/\s$/.test(p.str) ? ' ' : '') + it.str; p.w = it.x + it.w - p.x; }
         else merged.push({ str: it.str, x: it.x, y: it.y, w: it.w });
       }
       l.items = merged;
@@ -1434,6 +1434,11 @@ accounts: severalAccounts(results) }),
     if (hdr[0].kind !== 'date' || sideBySide(hdr)) return 0;
     const ref = l.items.find(it => /^(?:ref\b|reference|trans(?:action)? (?:id|no|number))/i.test(it.str.trim())), left = ref ? Math.min(ref.x, hdr[0].left) : hdr[0].left;
     return l.items.every(it => it.x > left - 3 || (it.x + it.w < left - 3 && !/^(?:ref|no\b|number|#|type|code|id\b|tran)/i.test(it.str.trim()))) ? left : 0;
+  }
+  // Where the table ends, when its last column holds amounts and nothing in the heading stands to the right of it (0: not known)
+  function headEnd(l, hdr) {
+    const right = Math.max(...hdr.map(c => c.right)), last = hdr.find(c => c.right === right);
+    return last.kind !== 'desc' && last.kind !== 'type' && !sideBySide(hdr) && l.items.every(it => it.x < right) ? right : 0;
   }
   const ACCOUNT_WORD = /saving|checking|share|account|money market|certificate|suffix|loan/i;
   const THANKS = /\bpa?y(?:men|m)t\b.{0,20}\bthank|\bthank you\b.{0,12}\bpa?y(?:men|m)t\b/i;
@@ -1534,12 +1539,13 @@ accounts: severalAccounts(results) }),
       if (p < headPageIdx) return;
       let between = null, last = null, fed = true; // plain description lines since the last row; that row; whether that row has a description
       for (let i = p === headPageIdx ? first.index : 0; i < lines.length; i++) {
-        const l = lines[i], hdr = headerCols(l);
+        const l = lines[i], hdr = headerCols(l), items = l.own || l.items;
         if (hdr) { cols = hdr; textX = lefts.get(l); between = []; last = null; continue; }
+        if (!items.length) continue;
         const desc = descColumn(cols, textX);
         if (!desc || sideBySide(cols)) { between = null; last = null; continue; }
-        const money = l.items.some(it => it.x > desc.left && MONEY.test(it.str.trim()));
-        const its = joinDates(l.items, desc.left - 2).flatMap(it => it.x < desc.left - 2 ? splitDate(it) : [it]);
+        const money = items.some(it => it.x > desc.left && MONEY.test(it.str.trim()));
+        const its = joinDates(items, desc.left - 2).flatMap(it => it.x < desc.left - 2 ? splitDate(it) : [it]);
         const isDate = it => it.x < desc.left + 5 && looksLikeDate(it.str), dated = its.some(isDate);
         if (dated && money) {
           const bare = its.every(it => isDate(it) || MONEY.test(it.str.trim())), before = lead.size;
@@ -1553,7 +1559,7 @@ accounts: severalAccounts(results) }),
             } else if (end < 20) (bare ? lead : { add: x => tops.push(x) }).add(between[between.length - 1]);
           }
           last = l; between = []; fed = !bare || lead.size > before;
-        } else if (!dated && !money && between && l.items[0].x >= desc.left - 5 && !SKIP.test(l.text) && (inDescription(l.items, cols, textX) || !sectionKind(l.text))) between.push(l);
+        } else if (!dated && !money && between && items[0].x >= desc.left - 5 && !SKIP.test(joinItems(items)) && (inDescription(items, cols, textX) || !sectionKind(joinItems(items)))) between.push(l);
         else { between = null; last = null; }
       }
     });
@@ -1632,7 +1638,10 @@ accounts: severalAccounts(results) }),
     return [{ str: head, x: it.x, y: it.y, w: per * head.length }, { str: rest, x: restX, y: it.y, w: it.x + it.w - restX }];
   }
 
-  function looksLikeDate(s) { return /^(\d{1,4}[\/.-]\d{1,2}([\/.-]\d{2,4})?|\d{1,2}\.?[\s\/.-][A-Za-zÀ-ÿ]{3,10}\.?([\s\/.-]\d{2,4})?|\d{1,2}\s+de\s+[A-Za-zÀ-ÿ]{3,10}\s+del?\s+\d{4}|[A-Za-z]{3}\.?\s+\d{1,2}(,?\s+\d{4})?)$/i.test(String(s).trim()); }
+  // "4-1-20XX" and "May 1, 20XX" without the year, also when the description stands right against them
+  const noYear = t => t.replace(/(\b\d{1,2}[\/.-]\d{1,2})[\/.-](?:20|19)(?:XX|YY|__|\?\?)(?!\d) ?/g, '$1 ').replace(/(\b\d{1,2}[\/.-]\d{1,2})[\/.-](?:20|19)?(?:XX|YY|__|\?\?)(?![A-Za-z\d])/gi, '$1')
+    .replace(/(\b[A-Za-z]{3,9}\.? \d{1,2}|\b\d{1,2} [A-Za-z]{3,9}\.?),? (?:20|19)(?:XX|YY|__|\?\?)(?!\d) ?/g, '$1 ').trimEnd();
+  function looksLikeDate(s) { const full = String(s).trim().match(/^([A-Za-z]{4,9})\.?\s+\d{1,2}(,?\s+\d{4})?$/); return (!!full && monthWord(full[1])) || /^(\d{1,4}[\/.-]\d{1,2}([\/.-]\d{2,4})?|\d{1,2}\.?[\s\/.-][A-Za-zÀ-ÿ]{3,10}\.?([\s\/.-]\d{2,4})?|\d{1,2}\s+de\s+[A-Za-zÀ-ÿ]{3,10}\s+del?\s+\d{4}|[A-Za-z]{3}\.?\s+\d{1,2}(,?\s+\d{4})?)$/i.test(String(s).trim()); }
 
   function cleanMoney(s) {
     s = String(s).trim();
@@ -1819,11 +1828,62 @@ accounts: severalAccounts(results) }),
     return { doubts, verified, reversed };
   }
 
+  // A statement that prints all its amounts without cents ("$1,500"): written with cents, so that they are read as amounts
+  function wholeAmounts(allLines) {
+    const at = allLines.findIndex(ls => findHeader(ls));
+    if (at < 0) return;
+    const head = findHeader(allLines[at]), table = allLines.flatMap((ls, p) => (p < at ? [] : p === at ? ls.slice(head.index + 1) : ls));
+    const whole = /^([-−–(]?\s?[$£€]\s?[-−–]?(?:\d{1,3}(?:,\d{3})+|\d{1,9}))(\)?)$/, ends = head.cols.filter(c => ['debit', 'credit', 'amount', 'balance'].includes(c.kind));
+    if (table.some(l => l.items.some(it => MONEY.test(it.str.trim())))) return;
+    const near = it => ends.some(c => it.x < c.right + 15 && it.x + it.w > c.left - 15), found = table.map(l => l.items.filter(it => whole.test(it.str.trim()) && near(it)));
+    if (found.filter(f => f.length).length < 3) return;
+    table.forEach((l, i) => { if (found[i].length) { for (const it of found[i]) it.str = it.str.trim().replace(whole, '$1.00$2'); l.text = joinItems(l.items); } });
+  }
+
+  // The last day of a table whose dates have no year, when the statement names no year at all: the day before the longest
+  // stretch of the calendar without a date. { m, d } or null
+  function lastDayOfYearless(lines, cols, order) {
+    const left = cols.filter(c => c.kind === 'date').map(c => c.left), days = new Map();
+    for (const l of lines) {
+      if (!l.items.some(it => MONEY.test(it.str.trim()))) continue;
+      for (const it of l.items.flatMap(splitDate)) {
+        if (!looksLikeDate(it.str) || !left.some(x => Math.abs(it.x - x) < 25)) continue;
+        if (readDate(it.str, order, null)) return null; // this one has a year
+        const iso = readDate(it.str, order, { y: 2000, m: 12, d: 31 });
+        if (iso) days.set(Date.parse(iso) / 864e5, iso);
+      }
+    }
+    const all = [...days.keys()].sort((a, b) => a - b);
+    if (!all.length) return null;
+    const gaps = all.map((a, i) => (i + 1 < all.length ? all[i + 1] : all[0] + 366) - a), most = Math.max(...gaps);
+    if (most < 120) return null;
+    const last = days.get(all[gaps.lastIndexOf(most)]);
+    return { m: +last.slice(5, 7), d: +last.slice(8) };
+  }
+
+  // Do the lines under the header have dates in digits only ("03/04")? Then their order matters too
+  function numericRows(pages, header) {
+    const left = header.cols.filter(c => c.kind === 'date').map(c => c.left);
+    return pages.flat().some(l => l.items.some(it => /^\d{1,2}[\/.-]\d{1,2}(?![\d.])/.test(it.str.trim()) && left.some(x => Math.abs(it.x - x) < 25)));
+  }
+
   function extract(pages, opts) {
     opts = opts || {};
     const warnings = [];
     const allLines = pages.map(groupLines);
+    // "4-1-20XX", "May 1, 20XX": a sample without a year, not the year 2020
+    for (const l of allLines.flat()) {
+      if (!/XX|YY|__|\?\?/i.test(l.text)) continue;
+      l.items.forEach((it, i) => {
+        const next = l.items[i + 1], cut = /\d[\/.-]\d{1,2}[\/.-](?:20|19)$/.test(it.str.trim()) && next && /^(?:XX|YY|__|\?\?)(?![A-Za-z\d])/i.test(next.str.trim()) && next.x - it.x - it.w < 6;
+        if (cut) { it.str = it.str.trim().slice(0, -3); next.str = next.str.trim().slice(2).trim(); } else it.str = noYear(it.str);
+      });
+      l.items = l.items.filter(it => it.str.trim()); l.text = noYear(joinItems(l.items));
+    }
+    // "05/02/": the year was left blank after the last slash
+    for (const l of allLines.flat()) for (const it of l.items) if (/^\s*\d{1,2}\/\d{1,2}\/\s*$/.test(it.str)) { it.str = it.str.trim().slice(0, -1); it.noYear = true; }
     for (let p = 0; p < allLines.length; p++) allLines[p] = joinHeadings(allLines[p]);
+    wholeAmounts(allLines);
     let uneven = 0, colsNow = null;
     for (const l of allLines.flat()) { const h = headerCols(l); if (h) colsNow = h; else if (colsNow) cutAmounts(l, colsNow); }
     const headAt = allLines.findIndex(ls => findHeader(ls));
@@ -1843,7 +1903,8 @@ accounts: severalAccounts(results) }),
         if (+m[2] > 12 && +m[1] <= 12) mdy = true;
       }
       // dates inside a sentence count too ("Statement period 1/01/2013 to 31/01/2013")
-      for (const l of allLines.flat()) for (const m of l.text.matchAll(/(?<![\d\/.-])(\d{1,2})([\/.-])(\d{1,2})\2(?:19|20)\d{2}(?!\d)/g)) {
+      for (const l of allLines.flat()) for (const m of l.text.matchAll(/(?<![\d\/.-])(\d{1,2})([\/.-])(\d{1,2})\2(?:19|20)\d{2}(?!\d)|(?<![\d\/.-])(\d{1,2})\/(\d{1,2})\/\d{2}(?![\d\/])/g)) {
+        if (m[4]) { m[1] = m[4]; m[3] = m[5]; }
         if (+m[1] > 12 && +m[1] <= 31 && +m[3] >= 1 && +m[3] <= 12) dmy = true;
         if (+m[3] > 12 && +m[3] <= 31 && +m[1] >= 1 && +m[1] <= 12) mdy = true;
       }
@@ -1876,16 +1937,43 @@ accounts: severalAccounts(results) }),
       }
       if (numeric) warnings.push(`Dates are ambiguous (no day above 12). Read as ${order === 'DMY' ? 'day/month/year' : 'month/day/year'}; change this under "Dates in the file are" if wrong.`);
     }
+    const pictured = pages.findIndex(p => p.bigPicture);
+    if (!firstHeader && pictured >= 0) throw new Error(`Could not find a transaction table in the text of this PDF, and a large part of page ${pictured + 1} is a picture. If your transactions are in that picture, this page can't read them, because it reads only text. Download the CSV from your bank instead, or the PDF statement from the bank's website rather than a scan or a screenshot.`);
     if (!firstHeader) throw new Error('Could not find a transaction table. The page looks for a header row with column names such as Date and Amount, Withdrawals and Deposits, Paid out and Paid in, or some Spanish, Portuguese, German, French, Italian, Dutch and Polish names (Fecha, Cargo, Abono, Débito, Crédito, Soll, Haben, Débit, Crédit, Dare, Avere, Af, Bij, Obciążenia, Uznania). Other column names are not recognized yet. If your bank offers a CSV download, use that instead: you can pick its columns by hand under "Columns".');
     // period end from all text before the first table header on the page where it is found
     const headPageIdx = allLines.findIndex(ls => findHeader(ls));
     const preText = allLines.slice(0, headPageIdx + 1).map((ls, pi) => ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index).map(l => l.text).join(' ')).join(' ');
     const noDue = allLines.slice(0, headPageIdx + 1).map((ls, pi) => withoutDueDates(ls.filter((_, li) => pi < headPageIdx || li < firstHeader.index)).join(' ')).join(' ');
     const periodText = period(noDue, order) ? noDue : preText;
-    const range = statementRange(allLines.flat(), order), end = range ? range.end : periodEnd(periodText, order);
-    const start = range ? range.start : periodStart(periodText, order);
-    const lastDay = end && balanceDay(allLines.flat(), periodText, order, end);
+    const range = statementRange(allLines.flat(), order);
+    let end = range ? range.end : periodEnd(periodText, order), askYear = null;
+    let start = range ? range.start : periodStart(periodText, order);
+    const yearless = lastDayOfYearless(allLines.slice(headPageIdx).flatMap((ls, k) => (k ? ls : ls.slice(firstHeader.index + 1))), firstHeader.cols, order);
+    // The year comes from the dates at the top. When the last transaction is far from them, they were read in the wrong order or say something else
+    const fit = e => { const at = Date.UTC(e.y - (yearless.m > e.m || (yearless.m === e.m && yearless.d > e.d) ? 1 : 0), yearless.m - 1, yearless.d); return Date.UTC(e.y, e.m - 1, e.d) - at <= 100 * 864e5; };
+    let unfit = false;
+    if (end && yearless && !fit(end)) {
+      const other = !orderSure && periodEnd(periodText, order === 'DMY' ? 'MDY' : 'DMY');
+      if (other && !numericRows(allLines.slice(headPageIdx), firstHeader) && fit(other)) { end = other; start = null; } else { unfit = true; end = null; start = null; }
+    }
+    if (!end) {
+      askYear = yearless && { ...yearless, unfit };
+      if (askYear) end = { y: opts.year || new Date().getFullYear(), m: askYear.m, d: askYear.d };
+      if (askYear && !orderSure && !orderHinted && (!opts.dateOrder || opts.dateOrder === 'auto')) {
+        const two = allLines.flat().flatMap(l => l.items.map(it => it.str.trim().match(/^(\d{1,2})[\/-](\d{1,2})$/))).find(m => m && m[1] !== m[2] && +m[1] <= 12 && +m[2] <= 12);
+        if (two) askOrder = [+two[1], +two[2], ''];
+      }
+    }
+    const lastDay = end && !askYear && balanceDay(allLines.flat(), periodText, order, end);
     const rows = [];
+    // a note beside the table, right of its last column, is not part of the lines: l.own is the line without it
+    let edge = 0;
+    for (const l of allLines.slice(headPageIdx).flat()) {
+      const hdr = headerCols(l);
+      if (hdr) { edge = headEnd(l, hdr); continue; }
+      const beyond = it => it.x > edge + 10 && /[a-z]{2}/i.test(it.str) && !looksLikeDate(it.str) && !/^\s*(?:CR|DR|OD)\b\.?\s*$/i.test(it.str);
+      if (edge && l.items.some(beyond)) l.own = l.items.filter(it => !beyond(it));
+    }
     const lefts = textLefts(allLines.slice(headPageIdx)), above = linesAboveTheirRow(allLines, headPageIdx, firstHeader, lefts);
     let textX = 0;
     let balStart = null, balEnd = null; // dates of opening and closing balance rows inside the table
@@ -2034,7 +2122,7 @@ accounts: severalAccounts(results) }),
           delete row.marked;
           if (!row.desc && row.check) row.desc = 'CHECK ' + row.check;
           if (lead.length && !half) {
-            row.desc = [...lead.map(x => x.text), row.desc].filter(Boolean).join(' ');
+            row.desc = [...lead.map(x => (x.own ? joinItems(x.own) : x.text)), row.desc].filter(Boolean).join(' ');
             parts = null;
           }
           lead = [];
@@ -2053,6 +2141,8 @@ accounts: severalAccounts(results) }),
         } else {
           // an amount in its column beside a description but without a date, or a dated line whose amount can't be read
           if (inColumn.some(it => /[1-9]/.test(it.str)) && descText && !dates.length && (prev || (rows.length && (!descCol || its[0].x >= descCol.left - 5)))) unread.push(text);
+          // it starts where the dates stand and has a digit there: most likely a date that can't be read
+          else if (inColumn.some(it => /[1-9]/.test(it.str)) && descText && !dates.length && /\d/.test(its[0].str) && Math.abs(its[0].x - dateCols[0].left) < 12 && !/%/.test(text)) unread.push(text);
           else if (inColumn.some(it => /[1-9]/.test(it.str)) && descText && !dates.length && lastRow && lastRow.page === p + 1 && gap.length < 4 && its[0].x >= dateCols[0].left - 25) loose.push(text);
           prev = null; pending = null;
         }
@@ -2073,8 +2163,9 @@ accounts: severalAccounts(results) }),
         if (!own && seeAccount(l)) {
           if (was && account !== was && section) { section = null; payments = false; resets++; unreset = true; } account.lines.push(l); sinceRow.push(l); if (!sectionKind(l.text)) { prev = null; pending = null; continue; } }
         sinceRow.push(l);
+        if (l.own && !l.own.length) continue;
         if (above.has(l)) { lead.push(l); prev = null; pending = null; continue; }
-        if (!blocks) { readLine(l.items, cols, l.text, l.y, 0); continue; }
+        if (!blocks) { readLine(l.own || l.items, cols, l.own ? joinItems(l.own) : l.text, l.y, 0); continue; }
         // a side-by-side table ("Number Date Amount | Number Date Amount"): each half is read on its own
         blocks.forEach((b, k) => {
           const its = l.items.filter(it => it.x >= b.from && it.x < b.to && !/^[|¦│]$/.test(it.str.trim()));
@@ -2183,7 +2274,7 @@ accounts: severalAccounts(results) }),
     const isoS = s => s || null;
     const closing = statementBalance([used]) || datedBalance([used], rows, order);
     const ownPeriod = { start: isoS(balStart) || iso(start), end: isoS(balEnd) || iso(lastDay || end) };
-    const check = audit(rows, balances, closing, end && ownPeriod.start !== ownPeriod.end ? ownPeriod : null);
+    const check = audit(rows, balances, closing, end && !askYear && ownPeriod.start !== ownPeriod.end ? ownPeriod : null);
     // On a card: are purchases printed as positive amounts? The balances say it, or the sign of a payment
     // a statement that doesn't name a limit or a minimum payment is a card when it thanks for the payment
     const thanks = !lender && !rows.some(x => x.balance) && rows.some(x => THANKS.test(x.desc));
@@ -2210,7 +2301,7 @@ accounts: severalAccounts(results) }),
     doubts.push(...check.doubts);
     if (accounts[opts.account] && accounts[opts.account].found && !check.verified && outs.length) doubts.push('The signs of this account come from a heading in the statement and could not be checked against its balances.');
     const dateHeads = [...new Set(allLines.flat().map(l => headerCols(l)).filter(Boolean).map(c => c.filter(x => x.kind === 'date')).filter(d => d.length > 1).map(d => d.map(x => x.text).join('" and "')))];
-    return { rows, csv, warnings, doubts, sums: { n: rows.length, in: rows.reduce((n, x) => n + Math.max(0, rowCents(x)), 0), out: -rows.reduce((n, x) => n + Math.min(0, rowCents(x)), 0) }, askOrder, cardSigns, lender: lender || thanks, verified: check.verified, accounts: several.length > 1 ? several : [], twoDates: dateHeads.length === 1 && !sideBySide(firstHeader.cols) ? dateHeads[0] : '', periodEnd: end, periodStartISO: isoS(balStart) || iso(start), periodEndISO: isoS(balEnd) || iso(lastDay || end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: closing };
+    return { rows, csv, warnings, doubts, sums: { n: rows.length, from: rows.map(x => x.date).sort()[0], to: rows.map(x => x.date).sort().pop(), in: rows.reduce((n, x) => n + Math.max(0, rowCents(x)), 0), out: -rows.reduce((n, x) => n + Math.min(0, rowCents(x)), 0) }, askOrder, askYear, cardSigns, lender: lender || thanks, verified: check.verified, accounts: several.length > 1 ? several : [], twoDates: dateHeads.length === 1 && !sideBySide(firstHeader.cols) ? dateHeads[0] : '', periodEnd: end, periodStartISO: isoS(balStart) || iso(start), periodEndISO: isoS(balEnd) || iso(lastDay || end), dateOrder: order, dateOrderSure: orderSure, dateOrderHinted: orderHinted, statementBalance: closing };
   }
 
   // Amounts under a heading such as "Withdrawals" are printed without a sign, and a minus there means money back.
@@ -2280,6 +2371,41 @@ accounts: severalAccounts(results) }),
     const v = [a[0], a[1], a[2]].map(Number);
     return a.BYTES_PER_ELEMENT !== 1 && v.every(n => n <= 1) ? v.map(n => Math.round(n * 255)) : v;
   }
+  // The outline of a filled path as polygons, or null when it is one plain rectangle (its box says it all).
+  // Arrows, L-shaped frames and several thin lines in one path have a box far bigger than what is painted.
+  function shapeOf(ops, args, ctm, OPS) {
+    if (!ops || !ops.length || !args) return null;
+    const subs = [];
+    let cur = null, k = 0, x = 0, y = 0;
+    const at = (px, py) => { if (!cur) subs.push(cur = [apply(ctm, x, y)]); cur.push(apply(ctm, px, py)); };
+    const curve = (a, b, c, d, e, f) => { const x0 = x, y0 = y; for (const t of [0.25, 0.5, 0.75, 1]) { const u = 1 - t, m = (p0, p1, p2, p3) => u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; at(m(x0, a, c, e), m(y0, b, d, f)); } x = e; y = f; };
+    for (const op of ops) {
+      if (op === OPS.rectangle) { const [a, b, w, h] = [args[k], args[k + 1], args[k + 2], args[k + 3]]; k += 4; subs.push([[a, b], [a + w, b], [a + w, b + h], [a, b + h]].map(q => apply(ctm, q[0], q[1]))); cur = null; x = a; y = b; }
+      else if (op === OPS.moveTo) { x = args[k++]; y = args[k++]; subs.push(cur = [apply(ctm, x, y)]); }
+      else if (op === OPS.lineTo) { const a = args[k++], b = args[k++]; at(a, b); x = a; y = b; }
+      else if (op === OPS.curveTo) { curve(args[k], args[k + 1], args[k + 2], args[k + 3], args[k + 4], args[k + 5]); k += 6; }
+      else if (op === OPS.curveTo2) { curve(x, y, args[k], args[k + 1], args[k + 2], args[k + 3]); k += 4; }
+      else if (op === OPS.curveTo3) { curve(args[k], args[k + 1], args[k + 2], args[k + 3], args[k + 2], args[k + 3]); k += 4; }
+      else if (op === OPS.closePath) cur = null;
+      else return null;
+    }
+    const real = subs.filter(q => q.length > 2);
+    if (!real.length) return null;
+    const same = (a, b) => Math.abs(a - b) < 0.05, q = real[0].filter((v, i, l) => { const w = l[(i + 1) % l.length]; return !(same(v[0], w[0]) && same(v[1], w[1])); });
+    if (real.length === 1 && q.length === 4 && q.every((v, i) => { const w = q[(i + 1) % 4]; return same(v[0], w[0]) || same(v[1], w[1]); })) return null;
+    return real;
+  }
+  // Is this point painted by a filled path? Nonzero winding, or even-odd when the PDF says so
+  function painted(p, x, y) {
+    if (!inside(p.box, x, y)) return false;
+    if (!p.box.shape) return true;
+    let wind = 0, cross = 0;
+    for (const q of p.box.shape) for (let i = 0; i < q.length; i++) {
+      const [x0, y0] = q[i], [x1, y1] = q[(i + 1) % q.length];
+      if ((y0 > y) !== (y1 > y) && x < x0 + (y - y0) / (y1 - y0) * (x1 - x0)) { cross++; wind += y1 > y0 ? 1 : -1; }
+    }
+    return p.evenOdd ? cross % 2 === 1 : wind !== 0;
+  }
   // Walk the operator list. Returns text-drawing events and painted areas (filled paths, pictures), in drawing order.
   function replay(opList, OPS) {
     const texts = [], paints = [];
@@ -2288,6 +2414,7 @@ accounts: severalAccounts(results) }),
     let tm = [1, 0, 0, 1, 0, 0], tlm = tm, leading = 0, path = null;
     const IMG = new Set(['paintImageXObject', 'paintInlineImageXObject', 'paintImageXObjectRepeat', 'paintInlineImageXObjectGroup', 'paintJpegXObject'].map(k => OPS[k]).filter(v => v !== undefined));
     const FILL = new Set(['fill', 'eoFill', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke'].map(k => OPS[k]).filter(v => v !== undefined));
+    const EO = new Set(['eoFill', 'eoFillStroke', 'closeEOFillStroke'].map(k => OPS[k]));
     const show = (i, glyphs) => {
       const o = apply(st.ctm, tm[4], tm[5]);
       texts.push({ i, x: o[0], y: o[1], mode: st.mode, fill: st.fill, alpha: st.alpha });
@@ -2335,6 +2462,7 @@ accounts: severalAccounts(results) }),
         case OPS.constructPath: {
           const mm = a[2];
           path = mm && mm.length >= 4 && isFinite(mm[0]) ? boxOf(st.ctm, mm[0], mm[1], mm[2], mm[3]) : null;
+          if (path) path.shape = shapeOf(a[0], a[1], st.ctm, OPS);
           break;
         }
         default:
@@ -2346,7 +2474,7 @@ accounts: severalAccounts(results) }),
               paints.push({ i, kind: 'box', box: flat ? { x0: b.x0, x1: b.x1, y0: b.y0 - w, y1: b.y1 + w } : { x0: b.x0 - w, x1: b.x1 + w, y0: b.y0, y1: b.y1 }, fill: st.stroke, alpha: st.alpha });
             }
             path = null;
-          } else if (FILL.has(fn) && path) { paints.push({ i, kind: 'box', box: path, fill: st.fill, alpha: st.alpha }); path = null; }
+          } else if (FILL.has(fn) && path) { paints.push({ i, kind: 'box', box: path, fill: st.fill, alpha: st.alpha, evenOdd: EO.has(fn) }); path = null; }
           else if (IMG.has(fn)) paints.push({ i, kind: 'picture', box: boxOf(st.ctm, 0, 0, 1, 1), fill: null, alpha: st.alpha, name: typeof a[0] === 'string' ? a[0] : null });
           else if (fn === OPS.endPath) path = null;
       }
@@ -2380,24 +2508,29 @@ accounts: severalAccounts(results) }),
       else if (ev && ev.alpha === 0) why = 'invisible';
       else if (ev) {
         let bg = null;
-        for (const p of paints) if (p.i < ev.i && inside(p.box, cx, cy)) bg = p;
+        for (const p of paints) if (p.i < ev.i && painted(p, cx, cy)) bg = p;
         const bgFill = bg ? (bg.kind === 'box' && bg.alpha >= 0.99 ? bg.fill : undefined) : [255, 255, 255];
         if (bgFill && near(ev.fill, bgFill)) why = 'the same colour as the background';
-        else if (paints.some(p => p.i > ev.i && p.alpha >= 0.99 && inside(p.box, x + Math.min(2, w / 2), cy) && inside(p.box, x + w - Math.min(2, w / 2), cy)))
+        else if (paints.some(p => p.i > ev.i && p.alpha >= 0.99 && painted(p, x + Math.min(2, w / 2), cy) && painted(p, x + w - Math.min(2, w / 2), cy)))
           why = 'covered by a box or picture';
+        // a note somebody laid over the statement: a see-through box over text that was there first, with text of its own on it
+        else if (paints.some(p => p.kind === 'box' && p.i < ev.i && p.alpha >= 0.5 && p.alpha < 0.99 && painted(p, cx, cy) && texts.filter(t => t.i < p.i && painted(p, t.x + 1, t.y + 2)).length > 1))
+          why = 'in a note on top of other text';
       }
       // the colour and what lies on top are worked out here, not seen: the page asks when such text has dates or amounts
-      if (why) { hide(why); if (/colour|covered/.test(why)) unsure.push({ str: it.str, x, y, w }); continue; }
+      if (why) { hide(why); if (/colour|covered|note/.test(why)) unsure.push({ str: it.str, x, y, w, note: /note/.test(why) }); continue; }
       // the same text drawn twice in the same place (to look bold) is one piece of text
       if (kept.some(k => k.str === it.str && Math.abs(k.x - x) < 0.6 && Math.abs(k.y - y) < 0.6)) { hide('drawn twice in the same place'); continue; }
       const v = { str: it.str, x, y, w };
       kept.push(v); out.push(v);
     }
     // pictures with no visible text on them may hold transactions that cannot be read
+    const area = b => Math.max(0, Math.min(b.x1, page.x1) - Math.max(b.x0, page.x0)) * Math.max(0, Math.min(b.y1, page.y1) - Math.max(b.y0, page.y0));
+    const bigPictures = page ? paints.filter(p => p.kind === 'picture' && area(p.box) > area(page) * 0.15).map(p => p.name) : [];
     const pictures = paints.filter(p => p.kind === 'picture' && p.box.x1 - p.box.x0 >= 60 && p.box.y1 - p.box.y0 >= 6 &&
       (!page || (p.box.x1 > page.x0 && p.box.x0 < page.x1 && p.box.y1 > page.y0 && p.box.y0 < page.y1)) &&
       !kept.some(k => inside(p.box, k.x + k.w / 2, k.y + 2))).map(p => Object.assign({ name: p.name }, p.box));
-    return { items: out, hidden, pictures, unsure };
+    return { items: out, hidden, pictures, bigPictures, unsure };
   }
 
   // Helper for browsers / Node: turn a pdf.js document into pages of items.
@@ -2414,6 +2547,7 @@ accounts: severalAccounts(results) }),
       arr.hidden = v.hidden;
       arr.pictures = [];
       arr.unsure = v.unsure;
+      arr.bigPicture = v.bigPictures.some(name => !blankPicture(page, name));
       for (const b of v.pictures) if (!blankPicture(page, b.name)) arr.pictures.push(b);
       pages.push(arr);
     }
@@ -2443,10 +2577,9 @@ accounts: severalAccounts(results) }),
   }
 
   // Lines of text left out because of their colour or something on top of them that look like transactions
-  function hiddenRows(pages) {
-    return pages.flatMap(p => (p.unsure && p.unsure.length ? groupLines(p.unsure) : [])).filter(l => l.items.some(it => MONEY.test(it.str.trim())) && l.items.some(it => looksLikeDate(it.str))).map(l => l.text);
-  }
-  const withHidden = pages => pages.map(p => { const a = p.concat(p.unsure || []); a.hidden = Object.fromEntries(Object.entries(p.hidden || {}).filter(([k]) => !/colour|covered/.test(k))); a.pictures = p.pictures; a.unsure = []; return a; });
+  const hiddenLines = list => groupLines(list || []).filter(l => l.items.some(it => MONEY.test(it.str.trim()) || /^[-−–(]?[$£€]\s?\d[\d,]*\)?$/.test(it.str.trim())) && l.items.some(it => splitDate({ str: noYear(it.str.trim()).replace(/\/$/, ''), x: it.x, y: it.y, w: it.w }).some(d => looksLikeDate(d.str))));
+  function hiddenRows(pages) { return pages.flatMap(p => hiddenLines(p.unsure).map(l => l.text)); }
+  const withHidden = pages => pages.map(p => { const notes = hiddenLines((p.unsure || []).filter(u => u.note)).map(l => l.y), a = p.concat((p.unsure || []).filter(u => !u.note || notes.some(y => Math.abs(y - u.y) < 3.05))); a.hidden = Object.fromEntries(Object.entries(p.hidden || {}).filter(([k]) => !/colour|covered|note/.test(k))); a.pictures = p.pictures; a.unsure = []; return a; });
 
   // Notes for the page about text left out and pictures in the transaction table
   function pdfNotes(pages) {
@@ -2501,15 +2634,16 @@ accounts: severalAccounts(results) }),
   function isPdf(f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; }
   // what was read, to compare with the statement: count, money in, money out
   const pdfCount = r => {
+    const days = pdfSums.from ? `, dates from ${pdfSums.from} to ${pdfSums.to}` : '';
     const add = f => BFB.fmtAmount(r.transactions.filter(f).reduce((n, t) => n + Math.abs(t.amount), 0), r.meta.digits).replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ',');
-    if (!r.meta.truncated) return `${r.transactions.length} transactions, money in ${add(t => t.amount > 0)}, money out ${add(t => t.amount < 0)}`;
+    if (!r.meta.truncated) return `${r.transactions.length} transactions, money in ${add(t => t.amount > 0)}, money out ${add(t => t.amount < 0)}${days}`;
     const f = c => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }), turn = $('invert').checked; // the free version: the whole statement, not only the first lines
-    return `${pdfSums.n} transactions, money in ${f(turn ? pdfSums.out : pdfSums.in)}, money out ${f(turn ? pdfSums.in : pdfSums.out)}`;
+    return `${pdfSums.n} transactions, money in ${f(turn ? pdfSums.out : pdfSums.in)}, money out ${f(turn ? pdfSums.in : pdfSums.out)}${days}`;
   };
   let signsOk = false, signWords = false, oldestOut = {}, onlyAccount = ''; // answers about a CSV file
-  let pdfSigns = '', pdfSums = { n: 0, in: 0, out: 0 }, pdfDoubts = [], doubtsOk = '', pdfAccounts = [], pdfAccount = '', pdfUnseen = [], pdfTwoDates = '', pdfAskOrder = null;
+  let pdfSigns = '', pdfSums = { n: 0, in: 0, out: 0 }, pdfDoubts = [], doubtsOk = '', pdfAccounts = [], pdfAccount = '', pdfUnseen = [], pdfTwoDates = '', pdfAskOrder = null, pdfAskYear = null, pdfYear = 0;
   function pdfToText() {
-    const ex = BFBPDF.extract(pdfPages, { account: pdfAccount, dateOrder: $('dateOrder').value, dateColumn: $('dateColumn').value, currency: $('currency').value });
+    const ex = BFBPDF.extract(pdfPages, { account: pdfAccount, year: pdfYear, dateOrder: $('dateOrder').value, dateColumn: $('dateColumn').value, currency: $('currency').value });
     text = ex.csv;
     pdfPeriod = { start: ex.periodStartISO, end: ex.periodEndISO };
     pdfOrder = ex.dateOrderSure || ex.dateOrderHinted ? ex.dateOrder : null; // month-name dates say nothing about day/month order
@@ -2517,7 +2651,7 @@ accounts: severalAccounts(results) }),
     pdfBalance = ex.statementBalance || null;
     pdfNotes = BFBPDF.pdfNotes(pdfPages);
     pdfSigns = ex.lender && ex.cardSigns !== 'right' && ex.sums.n ? ex.cardSigns || 'ask' : '';
-    pdfSums = ex.sums; pdfDoubts = ex.doubts; pdfAskOrder = ex.askOrder; pdfAccounts = ex.accounts; pdfTwoDates = ex.twoDates;
+    pdfSums = ex.sums; pdfDoubts = ex.doubts; pdfAskOrder = ex.askOrder; pdfAskYear = ex.askYear; pdfAccounts = ex.accounts; pdfTwoDates = ex.twoDates;
     if (ex.lender && !isCardName(fileName)) pdfNotes.unshift(`This looks like a credit card statement. If it is, set Account type to Credit card.`);
     if (pdfTwoDates) pdfNotes.push(`Each line has more than one date ("${pdfTwoDates}"). ${$('dateColumn').value === 'transaction' ? 'The transaction date' : 'The date the bank booked it'} is used; you can change this under "If there are two dates".`);
     if (!ex.verified && !ex.doubts.length) pdfNotes.push(`The page couldn't check these ${ex.rows.length} transactions against a balance in the statement. Compare the number of transactions and the total with your statement before you import.`);
@@ -2604,7 +2738,7 @@ accounts: severalAccounts(results) }),
       if (e[k] !== def) { if (id !== 'acctType' || !typeFromName) cleared.push(PER_FILE[id]); e[k] = def; }
     }
     typeFromName = false;
-    text = null; last = null; batch = null; pdfPages = null; pdfSigns = ''; signsOk = false; signWords = false; oldestOut = {}; onlyAccount = ''; pdfDoubts = []; doubtsOk = ''; pdfAccounts = []; pdfAccount = ''; pdfUnseen = []; userMap = {}; onlyCur = ''; answers = []; dateCur = ''; keptBalance = ''; picked = {}; autoCleared.clear();
+    text = null; last = null; batch = null; pdfPages = null; pdfSigns = ''; signsOk = false; signWords = false; oldestOut = {}; onlyAccount = ''; pdfDoubts = []; doubtsOk = ''; pdfAccounts = []; pdfAccount = ''; pdfYear = 0; pdfUnseen = []; userMap = {}; onlyCur = ''; answers = []; dateCur = ''; keptBalance = ''; picked = {}; autoCleared.clear();
     $('settings').classList.add('hidden'); $('result').classList.add('hidden');
     $('error').textContent = ''; $('batchNote').textContent = ''; $('fileInfo').textContent = '';
     $('resetNote').textContent = cleared.length ? `Settings from the file before were cleared (${cleared.join(', ')}). Check them for this file.` : '';
@@ -2784,10 +2918,10 @@ accounts: severalAccounts(results) }),
   const SET = { dateOrder: 'value', invert: 'checked', currency: 'value' };
   function answer(ask, label, act) {
     const now = () => Object.fromEntries(Object.entries(SET).map(([id, k]) => [id, $(id)[k]]));
-    const before = now(), vars = { signsOk, signWords, oldestOut: Object.assign({}, oldestOut), onlyAccount, pdfSigns, doubtsOk, pdfAccount, pdfUnseen, pdfPages, userMap: Object.assign({}, userMap), onlyCur, dateCur, picked: Object.assign({}, picked) };
+    const before = now(), vars = { signsOk, signWords, oldestOut: Object.assign({}, oldestOut), onlyAccount, pdfSigns, doubtsOk, pdfAccount, pdfYear, pdfUnseen, pdfPages, userMap: Object.assign({}, userMap), onlyCur, dateCur, picked: Object.assign({}, picked) };
     const a = { ask: ask.short || ask.text.split(/(?<=[.?]) /).filter(x => /\?/.test(x)).pop() || ask.text.split(/(?<=\.) /)[0], label, set: {}, undo: () => {
       answers = answers.slice(0, answers.indexOf(a));
-      ({ signsOk, signWords, oldestOut, onlyAccount, pdfSigns, doubtsOk, pdfAccount, pdfUnseen, pdfPages, userMap, onlyCur, dateCur, picked } = vars);
+      ({ signsOk, signWords, oldestOut, onlyAccount, pdfSigns, doubtsOk, pdfAccount, pdfYear, pdfUnseen, pdfPages, userMap, onlyCur, dateCur, picked } = vars);
       for (const id in SET) $(id)[SET[id]] = before[id];
       if (pdfPages) { pdfToText(); pdfSigns = vars.pdfSigns; }
       buildMapping(); run();
@@ -2874,7 +3008,12 @@ accounts: severalAccounts(results) }),
         buttons: pdfAccounts.map(a => [`${a.label} (${a.count})`, reread(() => { pdfAccount = a.id; })]).concat([['All in one file', reread(() => { pdfAccount = 'all'; })]]) };
     if (pdfPages && pdfAskOrder) {
       const [a, b, y] = pdfAskOrder, name = monthDay, pickOrder = v => reread(() => { $('dateOrder').value = v; });
-      return { text: `The dates can be read two ways. What is ${pad(a)}/${pad(b)}/${y} in this statement? `, buttons: [[name(b, a), pickOrder('DMY')], [name(a, b), pickOrder('MDY')]] };
+      return { text: `The dates can be read two ways. What is ${pad(a)}/${pad(b)}${y && '/' + y} in this statement? `, buttons: [[name(b, a), pickOrder('DMY')], [name(a, b), pickOrder('MDY')]] };
+    }
+    if (pdfPages && pdfAskYear && !pdfYear) {
+      const now = new Date(), { m: mo, d } = pdfAskYear, last = now.getFullYear() - (mo > now.getMonth() + 1 || (mo === now.getMonth() + 1 && d > now.getDate()) ? 1 : 0), year = y => reread(() => { pdfYear = y; });
+      return { text: `${pdfAskYear.unfit ? "The transactions have no year, and the dates elsewhere in this statement don't fit them." : "This statement doesn't print a year."} What is the year of its last transaction, on ${monthDay(mo, d)}? `, input: { label: 'Another year', year, max: now.getFullYear() },
+        buttons: [0, 1, 2].map(k => [String(last - k), year(last - k)]) };
     }
     // A card statement prints purchases as positive amounts: not to be saved that way round without a decision
     const flip = v => () => { $('invert').checked = v; pdfSigns = ''; run(); };
@@ -2983,6 +3122,13 @@ accounts: severalAccounts(results) }),
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'answer'; b.style.cssText = 'padding:4px 12px;margin:4px 6px 0 0'; b.textContent = label; b.onclick = () => answer(ask, label, act);
       $('need').append(b);
+    }
+    if (ask && ask.input) {
+      const i = document.createElement('input'), b = document.createElement('button');
+      i.type = 'number'; i.min = 1990; i.max = ask.input.max; i.id = 'otherYear'; i.style.cssText = 'width:9em;margin:4px 6px 0 0'; i.setAttribute('aria-label', ask.input.label); i.placeholder = ask.input.label;
+      b.type = 'button'; b.style.cssText = 'padding:4px 12px;margin:4px 6px 0 0'; b.textContent = 'Use this year';
+      b.onclick = () => { const y = +i.value; if (Number.isInteger(y) && y >= 1990 && y <= ask.input.max) answer(ask, String(y), ask.input.year(y)); else i.focus(); };
+      $('need').append(i, b);
     }
     const printed = need && !ask && !$('endBal').value.trim() && balanceOnPage();
     if (printed) {

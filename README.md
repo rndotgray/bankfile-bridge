@@ -83,6 +83,8 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
 - One file holds one account. When a PDF or CSV covers several accounts and the page recognizes them, it asks which one to convert; open the file again for the next one. It doesn't recognize every such file, and then the accounts end up in one list.
+- When a statement prints no year, or its dates don't fit the transactions, the page asks for the year of the last transaction. The year in your file is then the one you gave: the page can't tell when it is wrong.
+- When the transactions in a PDF are a picture, or part of a date or amount is missing from its text, they can't be read, even if other text on the page can.
 - When a PDF's own balances, totals or dates don't fit the lines that were read, or a line with an amount was left out, the page says so and holds the download until you have checked. It can't notice every mistake, so compare the number of transactions and the total with your statement. If your bank offers a CSV, use that.
 - When a CSV doesn't show whether 03/04 is March 4 or April 3, or which amounts are money out, the page asks before you can download. Your answer stays on the page, and you can change it. The page can't tell when an answer is wrong.
 - Some CSV files list payments under Credit and deposits under Debit. The page may not notice this when the descriptions are only shop names and there is no balance column. Check in the preview that money out is negative.
