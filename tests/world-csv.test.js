@@ -123,3 +123,32 @@ test('a balance heading with other words in it is still a balance', () => {
   for (const h of ['Balance', 'Account Balance', 'Balance on account', 'Card balance', 'Available balance number', 'Running balance (account currency)', 'Saldo account', 'Account Name Balance'])
     assert.equal(run(`Date,Description,Amount,${h}\n2026-08-27,Shop,-85.12,914.88\n2026-08-28,Pay,1200.00,2114.88\n2026-08-30,Cafe,-60.00,2054.88\n`).transactions.map(t => t.balance).join(), "91488,211488,205488", h);
 });
+test('three decimals: read as such when another column shows it, asked when it only may be', () => {
+  const rows = 'Date;Description;Amount;Original amount;Exchange rate\n2026-08-27;Shop;-45,100;41,55;1,0853\n2026-08-28;Pay;120,000;110,57;1,0853\n';
+  assert.equal(run(rows).transactions.map(t => t.amount).join(), '-4510,12000');
+  const may = 'Date;Description;Amount;Balance\n2026-08-27;Shop;45,100;954,90\n';
+  assert.equal(run(may).meta.points.sign, ',');
+  assert.equal(run(may, { decimalComma: true }).transactions[0].amount, 4510);
+  assert.equal(run(may, { decimalComma: false }).transactions[0].amount, 4510000);
+  // rupiah: the rate is 15,033, not 15.033
+  const idr = run('Date;Description;Amount;Original amount;Exchange rate;Currency\n2026-08-27;Shop;-45.100;3,00;15.033;IDR\n2026-08-28;Pay;150.330;10,00;15.033;IDR\n', { currency: 'IDR' });
+  assert.equal(idr.transactions.map(t => t.amount).join(), '-4510000,15033000'); assert.equal(idr.meta.points, null);
+});
+test('a card without headings that has a minus on payments: the page asks', () => {
+  const r = run('2026-08-27,SHOP A,45.10,\n2026-08-28,SHOP B,12.00,\n2026-08-30,PAYMENT,,-57.10\n');
+  assert.equal(r.meta.orderGuessed, true);
+});
+test('the same amount in two currencies: one of the columns is used, and the balance never is', () => {
+  for (const h of ['Importe cuenta;Importe local', 'Beløp kontovaluta;Beløp lokal valuta', '口座通貨額;現地通貨額', 'A;B']) {
+    const r = run(`Tarih;Metin;${h};Bakiye\n2026-08-27;Shop;-45,10;-45,10;954,90\n2026-08-28;Pay;1200,00;1200,00;2154,90\n2026-08-30;Cafe;-60,00;-60,00;2094,90\n`);
+    assert.equal(r.transactions.map(t => t.amount).join(), '-4510,120000,-6000', h);
+  }
+  assert.equal(run('Date,Text,Importe cuenta,Importe local\n2026-08-27,Shop,45.10,45.10\n2026-08-28,Cafe,60.00,60.00\n2026-08-30,Refund,-12.00,-12.00\n').meta.signs.kind, 'one');
+});
+test('"Debit/(Credit)" and the balances: they agree, or the page asks', () => {
+  const f = (a, b) => run(`Date,Description,Debit/(Credit),Balance\n2026-08-27,ABC,${a[0]},${b[0]}\n2026-08-28,DEF,${a[1]},${b[1]}\n2026-08-30,GHI,${a[2]},${b[2]}\n`);
+  const bank = f(['85.12', '-1200.00', '60.00'], ['914.88', '2114.88', '2054.88']);
+  assert.equal(bank.transactions.map(t => t.amount).join(), '-8512,120000,-6000'); assert.equal(bank.meta.signs, null); assert.equal(bank.warnings.length, 0);
+  assert.equal(f(['85.12', '-100.00', '60.00'], ['185.12', '85.12', '145.12']).meta.signs.kind, 'one'); // a card: what is owed
+  assert.equal(f(['-85.12', '1200.00', '-60.00'], ['914.88', '2114.88', '2054.88']).meta.signs.kind, 'one');
+});

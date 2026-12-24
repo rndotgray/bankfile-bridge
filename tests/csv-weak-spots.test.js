@@ -30,7 +30,11 @@ test('signs: the kinds of question, and what needs none', () => {
   assert.equal(kind('08/28/2026,SHOP,5.00\n08/27/2026,FUEL,9.00\n08/26/2026,REFUND,-1.00\n'), 'one');
   assert.equal(kind('08/28/2026,SHOP,-5.00\n08/27/2026,PAYROLL,9.00\n'), null);
   assert.equal(kind('08/28/2026,SHOP,+5.00\n08/27/2026,PAYROLL,9.00\n'), null);
-  assert.equal(kind('08/28/2026,IN,5.00,105.00\n08/27/2026,IN,9.00,100.00\n', 'Date,Description,Amount,Balance'), 'oldest'); // the balances prove all but the first line
+  // the balances rise: money in, or what is owed on a card. One line tells, then they prove all but the first line
+  const rise = 'Date,Description,Amount,Balance\n08/28/2026,IN,5.00,105.00\n08/27/2026,IN,9.00,100.00\n', up = conv(rise).meta.signs; assert.equal(up.kind, 'up');
+  assert.equal(conv(rise, { oldestOut: { [up.key]: false } }).meta.signs.kind, 'oldest');
+  assert.deepEqual(list(conv(rise, { oldestOut: { [up.key]: true } })).slice(0, 1), ['8/28 -500']); // a card
+  assert.equal(kind('08/28/2026,PAYROLL,5.00,105.00\n08/27/2026,IN,9.00,100.00\n', 'Date,Description,Amount,Balance'), 'oldest'); // the words say it
   assert.equal(kind('08/28/2026,IN,5.00,95.00\n08/27/2026,OUT,-9.00,90.00\n08/26/2026,IN,1.00,99.00\n', 'Date,Description,Amount,Balance'), null);
   const words = conv('Date,Description,Amount\n08/28/2026,SHOP,5.00\n08/27/2026,PAYMENT RECEIVED,9.00\n', { signWords: true });
   assert.deepEqual(list(words), ['8/28 -500', '8/27 900']); assert.equal(words.meta.signs.moneyIn.length, 1);
@@ -40,8 +44,9 @@ test('signs: from a type column, a D/C column, "CR", or the balances', () => {
   assert.deepEqual(list(conv('Date,Description,Amount,Kind\n08/28/2026,A,5.00,D\n08/27/2026,B,9.00,C\n')), ['8/28 -500', '8/27 900']);
   assert.deepEqual(list(conv('Date,Description,Amount,Credit or Debit\n08/28/2026,A,5.00,Debit\n08/27/2026,B,9.00,Credit\n')), ['8/28 -500', '8/27 900']);
   const c = conv('Date,Description,Amount\n08/28/2026,A,5.00\n08/27/2026,B,9.00 CR\n'); assert.deepEqual(list(c), ['8/28 -500', '8/27 900']); says(c, /Only money in is marked/);
-  const b = 'Date,Description,Amount,Balance\n08/28/2026,A,5.00,104.00\n08/27/2026,B,9.00,109.00\n08/26/2026,C,1.00,100.00\n', q = conv(b); assert.equal(q.meta.signs.kind, 'oldest');
-  assert.deepEqual(list(conv(b, { oldestOut: { [q.meta.signs.key]: true } })), ['8/28 -500', '8/27 900', '8/26 -100']);
+  const b = 'Date,Description,Amount,Balance\n08/28/2026,A,5.00,104.00\n08/27/2026,B,9.00,109.00\n08/26/2026,C,1.00,100.00\n', u = conv(b).meta.signs; assert.equal(u.kind, 'up'); const bank = { [u.key]: false }, q = conv(b, { oldestOut: bank }); assert.equal(q.meta.signs.kind, 'oldest');
+  assert.deepEqual(list(conv(b, { oldestOut: { ...bank, [q.meta.signs.key]: true } })), ['8/28 -500', '8/27 900', '8/26 -100']);
+  assert.deepEqual(list(conv(b, { oldestOut: { [u.key]: true, [conv(b, { oldestOut: { [u.key]: true } }).meta.signs.key]: true } })), ['8/28 500', '8/27 -900', '8/26 -100']); // a card, its balance is what is owed
   assert.deepEqual(list(conv('Date,Description,Debit,Credit\n08/28/2026,A,5.00,\n08/27/2026,RETURN,-9.00,\n')), ['8/28 -500', '8/27 900']);
 });
 test('lines that are not transactions of the account', () => {
