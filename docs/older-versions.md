@@ -112,6 +112,9 @@ Up to v0.2.46, some CSV files from banks outside the US were converted with the 
 - One column for both sides, with a heading such as "Money In/Out": every line could be read as money in. Under "Cargo/Abono" with the letters C and A, money out could be read as money in.
 - Files that also have a column for the number of debits or credits, or a summary table above the transactions: a count or a reference number could be used as the amount.
 - Card files with the amount in the shop's currency beside separate debit and credit columns: the shop's amount could be used.
+- Amounts written with three decimals, such as `45.100` for 45.10: they could be read as 45,100.00.
+- Card files without headings that have a minus only on payments: purchases could be read as money in, and payments as money out.
+- Card files without any minus sign whose balance column shows what is owed: the direction could be the wrong way round.
 - Lines for a refused or deleted payment, or an opening or closing balance, with the words in another language: they could be converted as transactions.
 
 Compare the amounts and the number of transactions with your statement. If they don't fit, convert the file again. If the page can't tell which column is the amount, it now stops and asks you to choose it under **Columns**.

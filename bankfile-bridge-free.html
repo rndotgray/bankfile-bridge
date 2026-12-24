@@ -264,6 +264,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   // "Money In/Out", "Soll/Haben", "Cargo/Abono": one heading that names both sides stands over one column with signs, or over
   // the word that says which side it is. In "Debit/(Credit)" the parentheses are around money in: the signs are turned round.
   const SIDE_OUT = /^(?:debits?|dr|withdrawals?|(?:paid|money|cash|amount) out|out|soll|belastung(?:en)?|d[ée]bits?|cargos?|debe|dare|uscit[ae]|addebit[io]|af|d[ée]bitos?|sa[ií]das?|obci[ąa][żz]eni[ae]|ut|uttag|retiros?|ausg[aä]nge?|spent)$/;
+  // the same as a word of a longer heading ("Lastschrift in CHF"), for two columns that have nothing else to tell them apart
+  const HEAD_OUT = /(?<!\p{L})(?:debits?|withdrawals?|(?:paid|money) out|soll|lastschrift(?:en)?|belastung(?:en)?|d[ée]bits?|cargos?|dare|uscite|addebiti?|d[ée]bitos?|sa[ií]das?|obci[ąa][żz]eni[ae]|ut|uttag|h[æa]vet|otto|terhel[ée]s|v[ýy]daj(?:e)?|bor[çc])(?!\p{L})/iu;
+  const HEAD_IN = /(?<!\p{L})(?:credits?|deposits?|(?:paid|money) in|haben|gutschrift(?:en)?|cr[ée]dits?|abonos?|avere|entrate|accrediti?|cr[ée]ditos?|entradas?|uznani[ae]|inn|ins[äa]ttning|indsat|pano|j[óo]v[áa][íi]r[áa]s|p[řr][íi]jem|alacak)(?!\p{L})/iu;
   const SIDE_IN = /^(?:credits?|cr|deposits?|(?:paid|money|cash|amount) in|in|haben|gutschrift(?:en)?|cr[ée]dits?|abonos?|haber|avere|entrat[ae]|accredit[io]|bij|cr[ée]ditos?|entradas?|uznani[ae]|inn|ins[äa]ttning|dep[oó]sitos?|eing[aä]nge?|received)$/;
   function bothSides(c) {
     c = c.replace(/\((?:usd|cad|aud|nzd|gbp|eur|chf|sek|nok|dkk|pln|inr|sgd|hkd|zar|jpy|mxn|brl|rs\.?|£|€|\$|[+\-−]|dr\.?|cr\.?)\)|\bin (?:usd|cad|aud|nzd|gbp|eur|chf|inr|sgd|hkd|zar)$/g, ' ').replace(/\b(?:amounts?|amt|betrag|umsatz|montant|importe|importo|valor|bedrag|kwota|value)\b\.?/g, ' ').replace(/^\s*\((.*)\)\s*$/, '$1').trim();
@@ -525,7 +528,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     for (let c = 0; c + 1 < width; c++)
       if (plain(c) && plain(c + 1) && stats[c].n + stats[c + 1].n > 0 && paid.every(r => nil(r[c]) !== nil(r[c + 1])) && (used2(c) && used2(c + 1) || !numCols.some(x => x.signed) || (stats[c].n && stats[c + 1].n && sums(c)))) pairs.push(c); // an empty side is blank or 0.00
     const pair = pairs.sort((a, b) => whole(a) + whole(a + 1) - whole(b) - whole(b + 1) || a - b)[0];
-    if (outIn.length === 1) { [map.debit, map.credit] = outIn[0]; map.minus = true; } // on a card the minus is on what was paid in, so the page asks
+    if (outIn.length === 1) { // on a card the minus is on what was paid in: the headings above the two columns tell, or the page asks
+      const says = c => { const h = norm(above[c]), o = HEAD_OUT.test(h), i = HEAD_IN.test(h); return o === i ? '' : o ? 'out' : 'in'; }, [m, p] = outIn[0], told = says(m) + '/' + says(p);
+      [map.debit, map.credit] = told === 'in/out' ? [p, m] : [m, p]; if (told === 'out/in' || told === 'in/out') map.sure = true; else map.minus = true;
+    }
     else if (pair !== undefined) { map.debit = pair; map.credit = pair + 1; }
     if (map.debit === undefined && numCols.some(x => used2(x.c))) for (let i = numCols.length; i--;) if (!used2(numCols[i].c)) numCols.splice(i, 1);
     const amt = map.debit === undefined && numCols.sort((a, b) => b.signed - a.signed || a.c - b.c)[0];

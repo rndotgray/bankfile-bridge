@@ -152,3 +152,9 @@ test('"Debit/(Credit)" and the balances: they agree, or the page asks', () => {
   assert.equal(f(['85.12', '-100.00', '60.00'], ['185.12', '85.12', '145.12']).meta.signs.kind, 'one'); // a card: what is owed
   assert.equal(f(['-85.12', '1200.00', '-60.00'], ['914.88', '2114.88', '2054.88']).meta.signs.kind, 'one');
 });
+test('a minus in one of two columns: the headings above them tell which side it is', () => {
+  const f = h => run(`${h}\n2026-08-27;Shop;;-45,10\n2026-08-28;Cafe;;-12,00\n2026-08-30;Pay;157,10;\n`);
+  const bank = f('Buchung am;Was;Gutschrift in CHF;Lastschrift in CHF'); assert.equal(bank.meta.orderGuessed, false); assert.equal(bank.transactions.map(t => t.amount).join(), '-4510,-1200,15710');
+  const card = f('Buchung am;Was;Belastung in CHF;Gutschrift in CHF'); assert.equal(card.meta.orderGuessed, false); assert.equal(card.transactions.map(t => t.amount).join(), '4510,1200,-15710');
+  assert.equal(f('A;B;C;D').meta.orderGuessed, true);
+});
