@@ -1,4 +1,4 @@
-// v0.2.43: PDF layouts that used to come out wrong without a word. Each one is now read right, or the page asks before the download.
+// v0.2.43 and v0.2.44: PDF layouts that used to come out wrong without a word. Each one is now read right, or the page asks before the download.
 // The PDFs in fixtures/pdf-forms are made up; fixtures/pdf-forms/expected.json was written by hand, not by the page.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,6 +17,10 @@ for (const c of CASES) test(`${c.id}: ${c.what}`, { skip }, async () => {
   browser = browser || await chromium.launch();
   const page = await browser.newPage(), open = async () => { await page.goto('file://' + HTML); await page.setInputFiles('#file', path.join(DIR, c.id + '.pdf')); await page.waitForSelector('#result:not(.hidden)'); };
   await open();
+  if (c.signs) { // held until the signs are turned
+    assert.match(await page.innerText('#need'), /purchases are positive and payments negative/); assert.ok(await page.isDisabled('#download'));
+    await page.click('.answer:text-is("Flip the signs")');
+  }
   if (c.asks) { assert.match(await page.innerText('#need'), new RegExp(c.asks)); assert.ok(await page.isDisabled('#download')); }
   else assert.doesNotMatch(await page.innerText('#need'), /read wrong|more than one account|two ways|seem to be visible/);
   if (c.answer) await page.click(`.answer:text-is("${c.answer}")`);

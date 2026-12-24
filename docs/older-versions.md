@@ -54,6 +54,13 @@ Up to v0.2.32, some kinds of bank CSV could give wrong amounts. If you converted
 - Files with a "Fee" column or lines marked pending or reverted: fees were ignored and those lines were converted.
 - Files with a "Local Currency Amount" column beside debit and credit columns: debits became positive.
 
+Up to v0.2.43, credit card PDFs could come out wrong, often without a note on the page. If you converted one, compare fees, interest and the total with your statement, or convert it again with the current version.
+
+- Fees under their own heading could get the opposite sign of purchases.
+- Interest under the heading "Interest Charged" was left out.
+- The payment due date could be taken for the last day of the statement.
+- When purchases were printed as positive amounts, the page only showed a note. Now it holds the download until you decide about the signs.
+
 Up to v0.2.42, these PDF statements could come out wrong, often without a note on the page. If you converted one, compare the number of transactions, the signs and the total with your statement, or convert it again with the current version.
 
 - Statements with two accounts: the second account could get the wrong signs, and a "Summary by check number" was added as extra transactions.
