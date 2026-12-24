@@ -77,3 +77,16 @@ Up to v0.2.42, three kinds of CSV could come out wrong:
 - Card files with no signs and a Type column (Purchase, Payment, Refund): every line came out as money in, and "Flip signs" then turned the payments round as well.
 - German files with lines marked "Vorgemerkt" (not booked yet): those lines were converted too.
 - Square sales files: the fees were used as the amount.
+
+Up to v0.2.44, these CSV files could come out wrong without a note on the page. If you converted one, compare the dates, the signs and the number of transactions with your statement, or convert it again with the current version.
+
+- Files with several accounts, told apart by an account number or account name column: all accounts went into one file.
+- Files where no amount has a minus sign: the direction in a column such as "Withdrawal" and "Deposit", "D" and "C", or "CR" behind the amount was not always used, and every line could come out as money in.
+- Apple Card, Discover and other card files that list purchases as positive amounts: not all of them got a note about the signs. Now the page asks before the download.
+- Files with money out and money in under headings such as "Charges" and "Payments": the lines of one side were left out, with a note that was easy to miss.
+- Lines that were not final yet: PayPal lines marked "Memo", and lines marked on hold, authorized or "Umsatz vorgemerkt".
+- Lines called "Total", "Opening balance" or "Closing balance" with an amount were converted as transactions.
+- Revolut files: the date a payment was started was used instead of the date it was completed.
+- German amounts without cents (`1.450`) were read as 1.45, and amounts with a decimal comma could be 100 times too large if empty cells contained `0.00`.
+- Lines whose date or amount could not be read were left out and listed only under the skipped lines.
+- Files that list payments under "Credit" and deposits under "Debit", as in the 4-column example in QuickBooks' help: all signs came out the wrong way round, with at most a general note about the signs. Now the page shows you one line and asks.

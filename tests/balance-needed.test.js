@@ -21,7 +21,7 @@ async function withPage(fn) {
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto('file://' + HTML);
     await fn({ page,
-      open: async f => { await page.setInputFiles('#file', f); await page.waitForSelector('#result:not(.hidden)'); },
+      open: async f => { await page.setInputFiles('#file', f); await page.waitForSelector('#result:not(.hidden)'); const day = page.locator('.answer', { hasText: 'December 1' }).first(); if (await day.count()) await day.click(); /* 12/01: v0.2.45 asks */ },
       blocked: () => page.isDisabled('#download'),
       save: async () => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]); return fs.readFileSync(await d.path(), 'utf8'); } });
     assert.deepEqual(errors, []);

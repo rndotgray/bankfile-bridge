@@ -15,11 +15,12 @@ test('a credit card file is recognised by its content, and its signs are checked
 
     // purchases positive: both settings are named, and following them clears the notes
     let m = await open('activity.csv', 'Date,Description,Amount\n12/14/2026,MADE UP CAFE,12.50\n12/16/2026,ONLINE PAYMENT - THANK YOU,-200.00\n');
-    assert.match(m, looks); assert.match(m, flip);
+    assert.match(m, looks); assert.doesNotMatch(m, flip); // since v0.2.45 the signs are a question that holds the download, not a note
+    assert.ok(await page.isDisabled('#download')); assert.match(await page.innerText('#need'), /purchases are positive and payments negative, for example "ONLINE PAYMENT - THANK YOU", -200\.00/);
     await page.selectOption('#acctType', 'CREDITCARD'); m = await page.innerText('#msgs');
-    assert.doesNotMatch(m, looks); assert.match(m, /"ONLINE PAYMENT - THANK YOU" is negative/);
-    assert.match(await page.innerText('#need'), /amount you owe as a negative number/);
-    await page.check('#invert'); assert.doesNotMatch(await page.innerText('#msgs'), /Flip signs|credit card file/);
+    assert.doesNotMatch(m, looks); assert.match(await page.innerText('#need'), /ONLINE PAYMENT/);
+    await page.click('.answer:has-text("Flip the signs")'); assert.ok(await page.isChecked('#invert')); assert.match(await page.innerText('#stats'), /./);
+    assert.match(await page.innerText('#need'), /amount you owe as a negative number/); assert.doesNotMatch(await page.innerText('#msgs'), /Flip signs|credit card file/);
 
     // purchases negative: only the account type
     m = await open('Bank1234_Activity.csv', 'Transaction Date,Post Date,Description,Amount\n12/14/2026,12/15/2026,MADE UP CAFE,-12.50\n12/16/2026,12/17/2026,Payment Thank You,200.00\n');

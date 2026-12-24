@@ -31,7 +31,9 @@ async function withPage(html, fn) {
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto('file://' + html);
     const open = async f => { await page.setInputFiles('#file', f); await page.waitForSelector('#result:not(.hidden)'); };
+    const answer = async t => { const b = page.locator('.answer', { hasText: t }).first(); if (await b.count()) await b.click(); };
     const save = async () => {
+      await answer('December 1'); await answer('All money out'); // v0.2.45 asks when 12/01 can be read two ways, and when no amount has a sign
       if (await page.isDisabled('#download')) await page.check('#noBal'); // these CSVs have no balance (v0.2.27 asks)
       const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]); return clean(fs.readFileSync(await d.path(), 'utf8'));
     };

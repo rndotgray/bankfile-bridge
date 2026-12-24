@@ -31,7 +31,7 @@ Go down the file and mark any row that has one of these:
 | A total or balance line at the end | `,Total,"$3,037.93"` | Delete it |
 | Unusual characters in the description | `GROCERY MART #0412 – PICKUP` | Try plain letters and digits if the import fails |
 
-Also check the file size. One regional version of the article gives 350 KB as the limit. If the file is bigger, split it by date range.
+Also check the size of the file. The limits are 1,000 rows and 350 KB for one upload. If yours is bigger, split it by date range and keep the heading row in each part.
 
 ## 4. A worked example
 

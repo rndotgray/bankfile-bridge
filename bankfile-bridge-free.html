@@ -104,6 +104,7 @@
   <div class="card hidden" id="result">
     <div class="stats" id="stats"></div>
     <div id="need" class="err hidden" role="status" style="margin-bottom:12px"></div>
+    <div id="answered" class="limit hidden" style="margin-bottom:12px"></div>
     <div id="msgs"></div>
     <button id="download">Download</button>
     <span class="limit" id="dlName" style="margin-left:10px"></span>
@@ -246,11 +247,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     desc: ['description', 'transaction description', 'transaction details', 'transaction remarks', 'transaction ref1', 'partner name', 'opis operacji', 'opis transakcji', 'opis', 'libellé', 'libelle', 'libellé de l\'opération', 'text', 'buchungstext', 'payee', 'merchant', 'details', 'narrative', 'name', 'auftraggeber/empfänger', 'empfänger', 'beguenstigter/zahlungspflichtiger', 'concepto', 'descripción', 'descripcion', 'detalle', 'histórico', 'historico', 'descrição', 'descricao', 'descrizione', 'causale', 'descrizione operazione', 'omschrijving', 'naam/omschrijving', 'naam', '摘要', '内容', 'お取引内容'],
     memo: ['memo', 'description 2', 'sub-description', 'payment reference', 'reference', 'verwendungszweck', 'notes', 'note', 'additional info', 'mededelingen', 'tytuł', 'tytul', 'tytułem'],
     amount: ['amount', 'transaction amount', 'betrag', 'importe', 'montant', 'monto', 'valor', 'importo', 'bedrag', 'bedrag (eur)', 'kwota', 'kwota operacji', 'kwota transakcji', 'value', '金額', 'amount (usd)', 'amount (gbp)', 'amount (eur)', 'net'],
-    debit: ['debit', 'debits', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', 'cargo', 'cargos', 'debe', 'retiro', 'retiros', 'débito', 'debito', 'saída', 'saida', 'dare', 'addebiti', 'uscite', 'af', 'obciążenia', 'obciazenia', 'obciążenie', 'obciazenie', '出金', 'お引出し', '支払'],
-    credit: ['credit', 'credits', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', 'abono', 'abonos', 'haber', 'depósito', 'depósitos', 'deposito', 'depositos', 'crédito', 'credito', 'entrada', 'avere', 'accrediti', 'entrate', 'bij', 'uznania', 'uznanie', '入金', 'お預入れ', '預入'],
+    debit: ['debit', 'debits', 'amount out', 'money spent', 'spending', 'expense', 'expenses', 'withdrawal', 'withdrawals', 'paid out', 'money out', 'outflow', 'spent', 'debit amount', 'soll', 'charge', 'charges', 'belastung', 'débit', 'cargo', 'cargos', 'debe', 'retiro', 'retiros', 'débito', 'debito', 'saída', 'saida', 'dare', 'addebiti', 'uscite', 'af', 'obciążenia', 'obciazenia', 'obciążenie', 'obciazenie', '出金', 'お引出し', '支払'],
+    credit: ['credit', 'credits', 'amount in', 'money received', 'income', 'deposit', 'deposits', 'paid in', 'money in', 'inflow', 'received', 'credit amount', 'haben', 'gutschrift', 'crédit', 'abono', 'abonos', 'haber', 'depósito', 'depósitos', 'deposito', 'depositos', 'crédito', 'credito', 'entrada', 'avere', 'accrediti', 'entrate', 'bij', 'uznania', 'uznanie', '入金', 'お預入れ', '預入'],
     balance: ['balance', 'running bal.', 'running balance', 'saldo', 'saldo po operacji', 'kontostand', 'solde', '残高'],
     checknum: ['check number', 'check #', 'check or slip #', 'cheque number', 'check no', 'chk #', 'num'],
-    indicator: ['dr/cr', 'cr/dr', 'debit/credit', 'credit/debit indicator', 'indicator', 'af bij', 'af/bij', 'bij/af'],
+    indicator: ['credit or debit', 'debit or credit', 'debit/credit', 'credit/debit', 'credit / debit', 'debit / credit', 'dr/cr', 'cr/dr', 'd/c', 'c/d', 'debit/credit', 'credit/debit indicator', 'indicator', 'af bij', 'af/bij', 'bij/af'],
     currency: ['currency', 'währung', 'waehrung', 'moneda', 'devise', 'waluta'],
   };
 
@@ -267,14 +268,16 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // looser contains-match for long headers; "balance_transaction_id" is a number of something, not a balance
     if (/\bid$/.test(c)) return null;
     if (/\b(?:expected|estimated|due)\b.*\bdate\b/.test(c)) return { kind: 'txdate', rank: 200 }; // only if there is no other date
-    if (/^(?:created|created at|effective at)$/.test(c)) return { kind: 'txdate', rank: 150 }; // only if no column is called a date
+    if (/^(?:created|created at|created date|effective at)(?: \(utc\))?$/.test(c)) return { kind: 'txdate', rank: 150 }; // only if no column is called a date
     if (/^available on$/.test(c)) return { kind: 'txdate', rank: 160 };
-    if (/date|datum|fecha|^data\b/.test(c)) return { kind: /post|book/.test(c) ? 'postdate' : 'txdate', rank: 100 };
+    if (/date|datum|fecha|^data\b/.test(c)) return { kind: /post|book|^complet|^clear|^settle/.test(c) ? 'postdate' : 'txdate', rank: 100 };
     if (/descr|payee|merchant|narrat|concepto|^opis\b/.test(c)) return { kind: 'desc', rank: 100 };
     if (/\bindicator\b/.test(c)) return { kind: 'indicator', rank: 100 }; // "Credit Debit Indicator" is not an amount
     if (/balance|saldo/.test(c)) return { kind: 'balance', rank: 100 };
     if (/withdraw|paid out|money out|debit|^cargos?\b|^retiros?\b/.test(c)) return { kind: 'debit', rank: 100 };
     if (/deposit|paid in|money in|credit|^abonos?\b|^dep[oó]sitos?\b/.test(c)) return { kind: 'credit', rank: 100 };
+    // what was paid in the shop's currency is not the amount of the account, if there is another amount
+    if (/^(?:foreign|original|local|instructed|source|merchant)\b.*\b(?:amount|spend)\b/.test(c)) return { kind: 'amount', rank: 300 };
     if (/amount|betrag|importe|montant|^monto\b|^importo\b|^bedrag\b|^kwota\b/.test(c)) return { kind: 'amount', rank: 100 };
     if (/^net (?:total|amount|proceeds|deposit|payout)$/.test(c)) return { kind: 'amount', rank: 50 }; // sales exports (Square): what is left after fees
     if (/^total collected$/.test(c)) return { kind: 'amount', rank: 120 };
@@ -337,22 +340,24 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // Decide MDY vs DMY vs YMD for a column of date strings.
   function detectDateOrder(values, hint) {
-    let a12 = false, b12 = false, ymd = false, parsed = 0, dots = 0, numeric = 0;
+    let a12 = null, b12 = null, ymd = false, parsed = 0, dots = 0, twoWays = null;
     for (const v of values) {
       if (/^\s*\d{1,2}\.\d{1,2}\.\d{2,4}\s*$/.test(String(v || ''))) dots++;
       const d = dateTokens(v); if (!d) continue; parsed++;
       if (d.kind !== 'num') continue;
-      numeric++;
       if (d.t[0].length === 4) { ymd = true; continue; }
-      if (+d.t[0] > 12) a12 = true;
-      if (+d.t[1] > 12) b12 = true;
+      if (+d.t[0] > 12) a12 = a12 || d.t;
+      if (+d.t[1] > 12) b12 = b12 || d.t;
+      if (+d.t[0] <= 12 && +d.t[1] <= 12 && +d.t[0] !== +d.t[1]) twoWays = twoWays || d.t; // 05/05 is the same day either way
     }
-    if (ymd) return { order: 'YMD', ambiguous: false };
+    // some lines can only be day first and others only month first: a spreadsheet may have turned part of them round
+    if (a12 && b12) return { order: hint || 'MDY', ambiguous: false, clash: [a12, b12] };
     if (dots && dots === parsed && !b12) return { order: 'DMY', ambiguous: false, proven: true }; // dd.mm.yyyy is day-first by convention
-    if (a12 && !b12) return { order: 'DMY', ambiguous: false, proven: true };
-    if (b12 && !a12) return { order: 'MDY', ambiguous: false, proven: true };
+    if (a12) return { order: 'DMY', ambiguous: false, proven: true };
+    if (b12) return { order: 'MDY', ambiguous: false, proven: true };
+    if (ymd && !twoWays) return { order: 'YMD', ambiguous: false };
     // month names (05-Jan-2026) are never ambiguous: only numeric dates can be
-    return { order: hint || 'MDY', ambiguous: numeric > 0 && !(a12 && b12) };
+    return twoWays ? { order: hint || 'MDY', ambiguous: true, twoWays } : { order: hint || 'MDY', ambiguous: false };
   }
 
   function parseDate(s, order) {
@@ -374,6 +379,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     let comma = 0, dot = 0;
     for (const v of values) {
       const s = String(v || '').replace(/[^\d.,]/g, '');
+      if (!/[1-9]/.test(s)) continue; // "0.00" in the empty side says little
       if (/,\d{1,2}$/.test(s)) comma++;
       else if (/\.\d{1,2}$/.test(s)) dot++;
     }
@@ -383,6 +389,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   function parseAmount(raw, decimalComma, minorDigits) {
     let s = String(raw == null ? '' : raw).trim();
     if (!s || s === '-' || s === '--') return null;
+    if (/\d\p{L}[+\-]?\d|[.,]\d*[OoIl]+$/u.test(s)) return null; // "45.1O", "1.2E+05": not a number to guess at
     let neg = false;
     if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
     const crdr = s.match(/\s*(CR|DR|Cr|Dr|cr|dr)\.?$/);
@@ -539,6 +546,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     options = Object.assign({ dateColumn: 'auto', dateOrder: 'auto', invertSign: false, currency: 'USD', maxRows: null }, options || {});
     const a = analyze(text, options);
     const { rows, map, dataStart } = a;
+    const csv = !options.fromPdf; // the PDF reader has settled signs, accounts and totals itself
     const warnings = a.warnings.slice();
     const skipped = [];
     let dateIdx;
@@ -552,20 +560,71 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       else warnings.push('No description column found.');
     }
 
-    const body = rows.slice(dataStart);
+    const head = (a.header || []).map(norm);
+    let body = rows.slice(dataStart), lineNos = a.lineNos.slice(dataStart);
+    // "BRIGHT, YOUNG & CO" without quotation marks is two cells: put them back together where only one way fits
+    const joined = [];
+    if (csv && a.header && a.delim === ',') body = body.map(r => {
+      const w = a.header.length, extra = r.slice(w).some(Boolean) ? r.length - w : 0; if (!extra) return r;
+      const money = [map.amount, map.debit, map.credit].filter(c => c !== undefined);
+      const fits = x => parseDate(x[map.txdate !== undefined ? map.txdate : map.postdate], 'MDY') || parseDate(x[map.txdate !== undefined ? map.txdate : map.postdate], 'DMY') ? money.some(c => x[c]) && money.concat(map.balance === undefined ? [] : map.balance).every(c => !x[c] || (/^[\s(\-−–$£€¥+]*[\d.,]+\)?-?\s*(?:CR|DR)?$/i.test(x[c]))) : false;
+      const put = c => r.slice(0, c).concat(r.slice(c, c + extra + 1).join(', '), r.slice(c + extra + 1));
+      const at = [map.desc, map.memo].filter(c => c !== undefined && c < w), last = at.includes(w - 1);
+      const ways = last && fits(r) ? [put(w - 1)] : fits(r) ? [] : at.map(put).filter(fits);
+      if (ways.length !== 1) return r;
+      joined.push(ways[0]); return ways[0];
+    });
+    // One download with several accounts in it ("Account Number", "Account Name"): one file is for one account
+    const accounts = csv ? findAccounts(a, map, body) : null;
+    if (accounts && options.onlyAccount && options.onlyAccount !== 'all') {
+      const mine = body.map(r => r[accounts.col] === options.onlyAccount);
+      lineNos = lineNos.filter((_, i) => mine[i]); body = body.filter((_, i) => mine[i]);
+      if (!body.length) throw new Error(`Nothing in this file belongs to the account ${options.onlyAccount}.`);
+      if (map.amount !== undefined && body.every(r => !r[map.amount])) { // CAD$ and USD$ (RBC): this account uses the other column
+        const other = a.header.findIndex((h, c) => c !== map.amount && (matchKind(h) || {}).kind === 'amount' && body.some(r => r[c]));
+        if (other >= 0) map.amount = other;
+      }
+    }
+    // Only one of the two sides was recognised ("Charges" and "Payments"): the other is the column with the money of the lines that one leaves empty
+    if (csv && a.header && map.amount === undefined && (map.debit === undefined) !== (map.credit === undefined)) {
+      const have = map.debit !== undefined ? 'debit' : 'credit', other = have === 'debit' ? 'credit' : 'debit', used = Object.values(map);
+      const n = (r, c) => /^[\s(\-−–+$£€¥]*[\d.,]+\)?-?$/.test(r[c] || '') ? parseAmount(r[c], false, 2) : null, paid = body.filter(r => dateTokens(r[dateIdx]) && !sumLine(r, map) && (n(r, map[have]) || r.some((v, c) => !used.includes(c) && n(r, c))));
+      const c = a.header.findIndex((h, c) => !used.includes(c) && paid.some(r => n(r, c)) && paid.every(r => (!r[c] || n(r, c) !== null) && !!n(r, c) !== !!n(r, map[have])));
+      if (c >= 0) { map[other] = c; warnings.push(`"${a.header[map[have]]}" was read as money ${have === 'debit' ? 'out' : 'in'} and "${a.header[c]}" as money ${have === 'debit' ? 'in' : 'out'}.`); }
+    }
+    // a spreadsheet's day numbers ("46262")
+    const days = csv && a.header ? body.map(r => r[dateIdx]).filter(Boolean) : [];
+    if (days.length && days.every(v => /^\d{5}(\.\d+)?$/.test(v) && +v > 36525 && +v < 55153)) {
+      body = body.map(r => r[dateIdx] ? r.map((v, c) => c === dateIdx ? new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5).toISOString().slice(0, 10) : v) : r);
+      warnings.push(`The dates in this file are a spreadsheet's day numbers. ${days[0]} was read as ${body.find(r => r[dateIdx])[dateIdx]}.`);
+    }
     const dateVals = body.map(r => r[dateIdx]);
     const currencyHint = String(options.currency || '').toUpperCase();
     const dateHint = String(options.dateCurrency || currencyHint).toUpperCase(); // whose date order to assume when it can't be told
     if (map.currency !== undefined) for (const r of body) if (r[map.currency]) r[map.currency] = currencyCode(r[map.currency], dateHint);
-    const moneyVals = body.map(r => [r[map.amount], r[map.debit], r[map.credit]].filter(Boolean).join(' '));
-    const decimalComma = options.decimalComma !== undefined ? options.decimalComma : detectDecimalComma(moneyVals);
+    const moneyCells = body.flatMap(r => [r[map.amount], r[map.debit], r[map.credit]].filter(Boolean));
+    const dotGroups = csv && moneyCells.some(v => /^\D*\d{1,3}(\.\d{3})+\D*$/.test(v)) && !moneyCells.some(v => /[.,]\d{1,2}\D*$|\d,\d|\.\d{4}/.test(v)) && !THREE_DECIMAL.includes(currencyHint); // "1.450" and "12.000", never "1.45"
+    if (dotGroups) warnings.push(`A point in the amounts was read as a thousands separator: ${moneyCells.find(v => /\d\.\d{3}/.test(v))} is ${moneyCells.find(v => /\d\.\d{3}/.test(v)).replace(/\./g, '')}.`);
+    const decimalComma = options.decimalComma !== undefined ? options.decimalComma : dotGroups || detectDecimalComma(moneyCells);
     let hint = 'MDY';
     // a date heading in Spanish, Portuguese, German, French or Italian means day first: those countries write the day first
     const dateHead = a.header ? norm(a.header[dateIdx]) : '';
     const dayFirstHead = /^(fecha|data|datum|valuta|buchung|wertstellung|date (d'|de l')?op|date valeur)/.test(dateHead);
     if (decimalComma || dayFirstHead || ['GBP', 'EUR', 'AUD', 'NZD', 'INR', 'ZAR', 'SGD', 'HKD', 'IEP', 'MXN', 'COP', 'CLP', 'ARS', 'PEN', 'BRL', 'PLN'].includes(dateHint)) hint = 'DMY';
     const det = options.dateOrder === 'auto' ? detectDateOrder(dateVals, hint) : { order: options.dateOrder, ambiguous: false };
+    // Read one way the lines are in order, read the other way they are not
+    if (csv && det.ambiguous && (options.dateOrder || 'auto') === 'auto') {
+      const run = o => { const v = dateVals.map(x => parseDate(x, o)).filter(Boolean).map(x => x.y * 10000 + x.m * 100 + x.d); return new Set(v).size > 2 && (v.every((x, k) => !k || x >= v[k - 1]) || v.every((x, k) => !k || x <= v[k - 1])); };
+      const mdy = run('MDY'), dmy = run('DMY');
+      if (mdy !== dmy) { det.order = mdy ? 'MDY' : 'DMY'; det.ambiguous = false; det.byOrder = true;
+        warnings.push(`The dates were read as ${mdy ? 'month/day/year' : 'day/month/year'}, because only then are the lines in order of date. If that is wrong, change "Dates in the file are".`); }
+    }
     if (det.ambiguous) warnings.push(`Dates are ambiguous (no day above 12). Read as ${det.order === 'DMY' ? 'day/month/year' : 'month/day/year'}; change this if wrong.`);
+    if (csv) {
+      const odd = moneyCells.find(v => (decimalComma ? /\.\d{1,2}\D*$/ : /,\d{1,2}\D*$/).test(v) && /[1-9]/.test(v));
+      if (odd) warnings.push(`Some amounts have a decimal comma and others a decimal point, so amounts such as ${odd} may be wrong by a factor of 100. Check them in the preview.`);
+    }
+    if (det.clash) warnings.push(`The dates in this file are written in two orders: ${det.clash.map(t => t.join('/')).join(' and ')} can't both be read the same way. Lines whose date can't be read are left out, and the month and day of others may be swapped. Download the file again and don't open it in a spreadsheet first.`);
     const digits = minorDigitsFor(currencyHint);
 
     // Indicator column applies only when all amounts are unsigned
@@ -579,7 +638,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (indCol === undefined && map.amount !== undefined && map.debit === undefined && map.credit === undefined) {
       const dated = body.filter(r => r[map.amount] && parseDate(r[dateIdx], det.order));
       if (dated.length && dated.every(r => !/^\s*[-(−]/.test(r[map.amount]))) {
-        const c = dated[0].findIndex((_, k) => k !== map.amount && k !== map.desc && dated.every(r => /^(debit|credit|dr|cr)$/i.test(r[k] || '')));
+        const all = (k, re) => dated.every(r => re.test(r[k] || '')), both = k => new Set(dated.map(r => r[k])).size > 1;
+        const c = dated[0].findIndex((_, k) => k !== map.amount && k !== map.desc && (all(k, /^(debit|credit|dr|cr)$/i) ||
+          (csv && both(k) && [/^[dc]$/i, /^[+\-−–]$/, /^[sh]$/i, /^(soll|haben)$/i, /^(debet|credit)$/i, /^(?:money |paid )?(?:in|out)$/i].some(re => all(k, re)))));
         if (c >= 0) { indCol = c; useIndicator = true; }
       }
     }
@@ -593,9 +654,35 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
           dated.some(r => IN.test(r[k])) && (dated.some(r => /^purchases?$/i.test(r[k])) || (dated.some(r => /^sales?$/i.test(r[k])) && dated.some(r => /^payments?$/i.test(r[k])))));
       if (typeCol >= 0) warnings.push(`No amount in this file has a sign, so the column "${a.header ? a.header[typeCol] : typeCol + 1}" was used: purchases and fees are negative, payments and refunds positive. Check a few lines in the preview.`);
     }
+    // More kinds than purchases and payments: "Withdrawal", "Deposit", "Check". Used only if every line says which it is
+    const plainAmounts = list => list.length > 0 && list.every(r => !/[-(−–+]|\d\s*(?:CR|DR)\b/i.test(r[map.amount]));
+    const datedRows = body.filter(r => r[map.amount] && parseDate(r[dateIdx], det.order));
+    const oneColumn = csv && map.amount !== undefined && map.debit === undefined && map.credit === undefined;
+    let typeSide = r => OUT.test(r[typeCol]) ? -1 : 1;
+    if (oneColumn && indCol === undefined && typeCol < 0 && plainAmounts(datedRows) && !/^net\b/.test(head[map.amount] || '')) {
+      typeCol = datedRows[0].findIndex((_, k) => k !== map.amount && k !== map.desc && datedRows.every(r => kindSide(r[k])));
+      if (typeCol >= 0) {
+        typeSide = r => kindSide(r[typeCol]);
+        const of = x => [...new Set(datedRows.filter(r => typeSide(r) === x).map(r => r[typeCol]))].join(', ') || 'none';
+        warnings.push(`No amount in this file has a sign, so the column "${a.header ? a.header[typeCol] : typeCol + 1}" was used. Money out: ${of(-1)}. Money in: ${of(1)}. Check a few lines in the preview.`);
+      }
+    }
+    // "CR" on some amounts and nothing on the others: those without it are money out
+    const crOnly = oneColumn && indCol === undefined && typeCol < 0 && datedRows.some(r => /\d\s*CR\.?$/i.test(r[map.amount])) && datedRows.every(r => /\d\s*CR\.?$/i.test(r[map.amount]) || !/[-(−–+]|\d\s*DR\b/i.test(r[map.amount]));
+    if (crOnly) warnings.push('Only money in is marked in this file ("CR"), so amounts without a mark were read as money out. Check a few lines in the preview.');
     // Lines the bank marks as not (yet) booked, and fees listed beside the amount (Revolut)
-    const head = (a.header || []).map(norm), stateCol = head.findIndex(h => /^(?:(?:payout|transaction|payment) )?(?:state|status)$/.test(h));
-    const notBooked = r => stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled|in[ _]transit|not (?:yet )?(?:posted|booked)|unposted|vorgemerkt|vormerkung|noch nicht gebucht|en attente|pendiente|pendente|in attesa|in behandeling|oczekuj[ąa]c[aey]|nierozliczon[aey])$/i.test(r[stateCol] || '');
+    const stateCol = head.findIndex(h => /^(?:(?:payout|transaction|payment) )?(?:state|status)$/.test(h));
+    const WAITING = /^(?:umsatz )?(?:pending|on hold|hold|held|authori[sz]ed|authori[sz]ation|processing|in process|scheduled|vorgemerkt)$/i, dayCols = [map.txdate, map.postdate].filter(c => c !== undefined);
+    const yesNo = csv ? head.findIndex(h => /^(?:is )?(?:posted|booked|cleared|settled)\??$/.test(h)) : -1, impact = csv ? head.indexOf('balance impact') : -1;
+    // a line of its own such as "Pending transactions", up to the next such line or "Posted transactions"
+    const waitingRows = new Set(); let waiting = false;
+    if (csv) rows.forEach((r, i) => {
+      const cells = r.filter(Boolean), t = cells.length === 1 ? cells[0] : '';
+      if (t && t.length < 60 && !/\d{2}/.test(t)) { if (/\b(?:pending|not yet (?:posted|booked)|vorgemerkt)/i.test(t)) waiting = true; else if (/\b(?:posted|booked|cleared|completed|settled|gebucht)/i.test(t)) waiting = false; }
+      else if (waiting) waitingRows.add(r);
+    });
+    const notBooked = r => (csv && (waitingRows.has(r) || (impact >= 0 && /^memo$/i.test(r[impact] || '')) || (yesNo >= 0 && /^(?:no?|false|0)$/i.test(r[yesNo] || '')) ||
+      r.some((v, c) => c !== map.desc && c !== map.memo && c !== typeCol && WAITING.test(v || '')))) || stateCol >= 0 && /^(pending|declined|reverted|failed|cancelled|canceled|in[ _]transit|not (?:yet )?(?:posted|booked)|unposted|vorgemerkt|vormerkung|noch nicht gebucht|en attente|pendiente|pendente|in attesa|in behandeling|oczekuj[ąa]c[aey]|nierozliczon[aey])$/i.test(r[stateCol] || '');
     // Amounts in different currencies can't be added up. options.onlyCurrency: a code, or 'all' if they are all in the account's currency
     const money = r => [map.amount, map.debit, map.credit].some(c => c !== undefined && r[c]);
     const currencyCounts = countCurrencies(a.header, map, body.filter(r => !notBooked(r) && money(r) && parseDate(r[dateIdx], det.order)));
@@ -615,30 +702,71 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       warnings.push(takeFee ? 'Fees in the "Fee" column were taken off the amounts, as the balance column does.' : 'This file has a "Fee" column. The fees are not in the converted amounts; check them against your statement.');
     }
     let left = 0, foreign = 0, elsewhere = 0;
+    const lost = { date: [], posted: [], amount: [], sum: [] }, show = r => `"${r.filter(Boolean).join(', ').slice(0, 80)}"`;
+    const hasMoney = r => [map.amount, map.debit, map.credit].some(c => c !== undefined && parseAmount(r[c], decimalComma, digits));
+    // Which way round: from the balance column, or not known. See signsOf()
+    const moneyRows = oneColumn ? body.filter(r => hasMoney(r) && parseDate(r[dateIdx], det.order) && !notBooked(r) && !otherCur(r) && !sumLine(r, map)) : [];
+    const num = (r, c) => parseAmount(r[c], decimalComma, digits) || 0;
+    const known = useIndicator || typeCol >= 0 || crOnly || takeFee || /^net\b/.test(head[map.amount] || '') || moneyRows.some(r => /^\s*\+/.test(r[map.amount]));
+    const signs = oneColumn ? signsOf(moneyRows, { amt: r => num(r, map.amount), bal: r => map.balance !== undefined && r[map.balance] ? parseAmount(r[map.balance], decimalComma, digits) : null,
+      text: r => `${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`.trim(), known, plain: plainAmounts(moneyRows), cells: r => r.filter((_, c) => c !== map.desc && c !== map.memo) }) : { kind: '' };
+    if (csv && !a.header && !oneColumn) { // a card without headings: its balance is what is owed, so the sums put the two columns the wrong way round
+      const paid = body.find(r => THANKS.test(r[map.desc] || '') && num(r, map.debit) && !num(r, map.credit));
+      if (paid) { signs.kind = 'flip'; signs.row = paid; }
+    }
+    // "Credit" for payments and "Debit" for deposits, as in the 4-column example in QuickBooks' own help: the descriptions give it away
+    if (csv && map.debit !== undefined && map.credit !== undefined && !signs.kind && [map.debit, map.credit].every(c => /^(?:debits?|credits?)\b/.test(head[c] || ''))) {
+      const paid = body.filter(r => hasMoney(r) && parseDate(r[dateIdx], det.order) && !notBooked(r) && !otherCur(r) && !sumLine(r, map)), move = r => Math.abs(num(r, map.credit)) - Math.abs(num(r, map.debit));
+      const bal = r => map.balance !== undefined && r[map.balance] ? parseAmount(r[map.balance], decimalComma, digits) : null;
+      const adds = (l, way) => l.length > 1 && l.every(r => bal(r) !== null) && l.slice(1).every((r, i) => bal(r) - bal(l[i]) === way * move(r)), old = paid.slice().reverse();
+      if (!adds(paid, 1) && !adds(old, 1)) {
+        const told = paid.map(r => [r, wordSide(`${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`)]).filter(x => x[1] && move(x[0])), against = told.filter(([r, w]) => w * move(r) < 0);
+        // or nothing speaks for the headings, and the balances or many more lines of money in than out speak against them
+        const ins = paid.filter(r => move(r) > 0), odd = against.length === told.length && ins.length && (adds(paid, -1) || adds(old, -1) || ins.length * 2 > paid.length);
+        if ((against.length && against.length * 2 >= told.length) || odd) { signs.kind = 'sides'; signs.row = against.length ? against[0][0] : ins[0]; }
+      }
+    }
+    const side = new Map(); // the sign of each line, where it doesn't stand in the amount
+    if (signs.byBalance) { signs.byBalance.forEach((v, r) => side.set(r, v)); const said = (options.oldestOut || {})[signs.row.join('|')]; if (said !== undefined) { side.set(signs.row, said ? -1 : 1); signs.kind = ''; } }
+    else if (options.signWords && signs.kind === 'unsigned') { moneyRows.forEach(r => side.set(r, MONEY_IN.test(`${r[map.desc] || ''} ${r[map.memo] || ''}`) ? 1 : -1)); signs.kind = 'words'; }
+    if (signs.byBalance) warnings.push('No amount in this file has a sign. Money in and money out were worked out from the balance column.');
     const inUse = [...Object.values(map), indCol, feeCol, dateIdx], looksPaid = r => r.some((v, c) => !inUse.includes(c) && /^[\s(\-−+$£€¥]*\d[\d.,]*[.,]\d{2}\)?$/.test(v) && !dateTokens(v));
 
+    const debitCells = csv && map.debit !== undefined ? body.filter(r => parseDate(r[dateIdx], det.order)).map(r => parseAmount(r[map.debit], decimalComma, digits)).filter(Boolean) : [];
+    const debitsNegative = !debitCells.some(v => v > 0); // some banks write every debit with a minus
+    // a line called "Total" is one only if it is the sum so far or stands in both columns; "Closing balance" always is
+    const isSum = (r, sum) => !/^(?:grand |sub ?)?totals?$/i.test((r[map.desc] || '').trim()) || num(r, map.amount) === sum || (r[map.debit] && r[map.credit]);
     const txns = [];
     let truncated = false; // free version stopped before the end of the file
     for (let i = 0; i < body.length; i++) {
       const r = body[i];
-      const lineNo = a.lineNos[dataStart + i];
+      const lineNo = lineNos[i];
       const date = parseDate(r[dateIdx], det.order);
+      if (!date && csv && hasMoney(r) && !sumLine(r, map)) {
+        if (WAITING.test(r[dateIdx] || '')) left++;
+        else (!r[dateIdx] && dayCols.some(c => parseDate(r[c], det.order)) ? lost.posted : lost.date).push(show(r));
+      }
       if (!date) { skipped.push({ line: lineNo, reason: 'no valid date', raw: r.join(' | ').slice(0, 120) }); continue; }
       if (notBooked(r)) { left++; skipped.push({ line: lineNo, reason: `marked ${r[stateCol]}`, raw: r.join(' | ').slice(0, 120) }); continue; }
       if (otherCur(r)) { if (money(r)) foreign++; skipped.push({ line: lineNo, reason: `not in ${only}`, raw: r.join(' | ').slice(0, 120) }); continue; }
+      if (csv && sumLine(r, map) && isSum(r, txns.reduce((x, t) => x + t.amount, 0))) { lost.sum.push(show(r)); skipped.push({ line: lineNo, reason: 'a total or a balance', raw: r.join(' | ').slice(0, 120) }); continue; }
       let amt = null;
       if (map.amount !== undefined && r[map.amount]) amt = parseAmount(r[map.amount], decimalComma, digits);
       if (amt === null && (map.debit !== undefined || map.credit !== undefined)) {
         const dv = map.debit !== undefined ? parseAmount(r[map.debit], decimalComma, digits) : null;
         const cv = map.credit !== undefined ? parseAmount(r[map.credit], decimalComma, digits) : null;
         if (dv || cv) amt = (cv ? Math.abs(cv) : 0) - (dv ? Math.abs(dv) : 0);
+        // money out as a positive number on the other lines, and a negative one here: a refund
+        if (csv && dv < 0 && !cv && !debitsNegative) amt = Math.abs(dv);
       }
-      if (amt === null) { if (looksPaid(r)) elsewhere++; skipped.push({ line: lineNo, reason: 'no amount', raw: r.join(' | ').slice(0, 120) }); continue; }
+      if (amt === null) { if (csv && [map.amount, map.debit, map.credit].some(c => /\d/.test(r[c] || ''))) lost.amount.push(show(r)); else if (looksPaid(r)) elsewhere++; skipped.push({ line: lineNo, reason: 'no amount', raw: r.join(' | ').slice(0, 120) }); continue; }
       if (useIndicator) {
         const ind = norm(r[indCol]);
-        if (/^(dr|d|debit|debit transaction|withdrawal|af)$/.test(ind)) amt = -Math.abs(amt);
+        if (/^(dr|d|debit|debit transaction|withdrawal|af|debet|soll|s|[-−–]|(?:money |paid )?out)$/.test(ind)) amt = -Math.abs(amt);
       }
-      if (typeCol >= 0) amt = (OUT.test(r[typeCol]) ? -1 : 1) * Math.abs(amt);
+      if (typeCol >= 0) amt = typeSide(r) * Math.abs(amt);
+      if (crOnly && !/CR\.?$/i.test(r[map.amount])) amt = -Math.abs(amt);
+      if (side.has(r)) amt = side.get(r) * Math.abs(amt);
       if (takeFee) amt -= feeOf(r);
       if (options.invertSign) amt = -amt;
       if (amt === 0) { skipped.push({ line: lineNo, reason: 'zero amount', raw: r.join(' | ').slice(0, 120) }); continue; }
@@ -666,9 +794,30 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const fileCur = fileCurrency(a.header, map, only ? body.filter(r => !otherCur(r)) : body);
     if (fileCur && currencyHint && fileCur !== currencyHint && options.onlyCurrency !== 'all') warnings.push(`The amounts in this file are in ${fileCur}, but Currency is set to ${currencyHint}. Change it if the account is in ${fileCur}.`);
 
+    if (csv) {
+      const say = (list, one, many) => { if (list.length) warnings.push(`${list.length} line(s) ${list.length === 1 && one || many}: ${list.slice(0, 3).join('; ')}${list.length > 3 ? '; …' : ''}.`); };
+      say(lost.date, '', 'with an amount were left out because the date is missing or can\'t be read');
+      say(lost.posted, '', 'have no posted date yet and were left out. They may still be pending');
+      say(lost.amount, '', 'were left out because the amount can\'t be read');
+      say(lost.sum, '', 'were left out because they are a total or a balance, not a transaction');
+      const total = txns.find(t => /^(?:grand |sub ?)?totals?$/i.test(t.desc.trim()));
+      if (total) warnings.push(`One line is called "${total.desc}" (${fmtAmount(total.amount, digits)}). If it is a total and not a transaction, delete it after importing.`);
+      const width = a.header ? a.header.length : 0, long = width ? body.filter(r => r.slice(width).some(Boolean)) : [];
+      say(joined.map(show), '', 'have a comma in the description without quotation marks, and were put back together')
+      say(long.map(show), '', 'have more columns than the headings, so the description or the amount may be cut or shifted. A comma in a description without quotation marks does this');
+      // another column with other amounts in it, and nothing in its name that says what it is
+      const second = a.header && map.amount !== undefined && !/^net\b/.test(head[map.amount]) ? a.header.findIndex((h, c) => c !== map.amount && (matchKind(h) || {}).kind === 'amount' && matchKind(h).rank <= 101 &&
+        body.some(r => r[c] && r[map.amount] && num(r, c) && Math.abs(num(r, c)) !== Math.abs(num(r, map.amount)))) : -1;
+      if (second >= 0) warnings.push(`This file has more than one amount column. "${a.header[map.amount]}" was used; "${a.header[second]}" has other numbers. If that is the right one, choose it under "Columns".`);
+      if (map.amount !== undefined && feeCol < 0) {
+        const f = head.findIndex(h => /^(?:fees?|total fees?|charges?|commission)(?: amount)?$/.test(h));
+        if (f >= 0 && !/^net\b/.test(head[map.amount]) && body.some(r => num(r, f))) warnings.push(`This file has a "${a.header[f]}" column. The fees are not in the converted amounts; check them against your statement.`);
+      }
+    }
+
     // Sign sanity check: card exports often list purchases as positive
     const pos = txns.filter(t => t.amount > 0).length;
-    if (!options.invertSign && txns.length >= 5 && pos / txns.length > 0.8)
+    if (!options.invertSign && !signs.kind && !signs.proved && txns.length >= 5 && pos / txns.length > 0.8)
       warnings.push('Most amounts are positive. If this is a credit card export where purchases are positive, turn on "Flip signs".');
 
     // Stable FITIDs
@@ -708,8 +857,99 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       transactions: txns, skipped, warnings, balanceCheck,
       meta: { delimiter: a.delim, header: a.header, mapping: map, dateOrder: det.order, dateAmbiguous: det.ambiguous, dateProven: !!det.proven, decimalComma, digits,
         count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1], endingBalance: endBal,
-        periodStart: period.start, periodEnd: period.end, truncated, currencies, currencyCounts, fileCurrency: fileCur, orderGuessed: a.orderGuessed },
+        periodStart: period.start, periodEnd: period.end, truncated, currencies, currencyCounts, fileCurrency: fileCur, orderGuessed: a.orderGuessed,
+        signs: signs.kind ? { kind: signs.kind, key: signs.row && signs.row.join('|'), line: signs.row && lineOf(signs.row), moneyIn: signs.kind === 'words' ? moneyRows.filter(r => side.get(r) > 0).map(lineOf) : [] } : null,
+        accounts: accounts && !options.onlyAccount && Object.keys(accounts.names).length > 1 ? accounts.names : null, accountNames: accounts ? accounts.names : null, twoWays: det.ambiguous ? det.twoWays : null, spans: det.ambiguous ? spans() : null, clash: csv && det.clash || null },
     };
+    function spans() {
+      const of = o => { const v = dateVals.map(x => parseDate(x, o)).filter(Boolean).map(x => String(x.y * 10000 + x.m * 100 + x.d)).sort(); return [v[0], v[v.length - 1]]; };
+      return { MDY: of('MDY'), DMY: of('DMY') };
+    }
+    function lineOf(r) { return { date: parseDate(r[dateIdx], det.order), desc: r[map.desc] || r[map.memo] || '(no description)', signed: map.amount !== undefined ? num(r, map.amount) : Math.abs(num(r, map.credit)) - Math.abs(num(r, map.debit)) }; }
+  }
+
+  // The kind of a transaction in a "Type" column: -1 money out, 1 money in, 0 can't tell ("Payment", "Transfer", "Sale")
+  function kindSide(v) {
+    const t = norm(v).replace(/[^\p{L} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (/^(?:(?:debit |credit )?card )?purchases?$|^(?:atm |cash )?withdrawals?$|^(?:atm|pos|debit card|visa debit|contactless|cheque|check|checks|check paid|direct debit|standing order|bill pay(?:ment)?|payment sent|transfer out|outgoing transfer|cash advance|(?:monthly |service |bank |late |annual |atm )?fees?|(?:monthly |service |bank |late |annual |atm )charges?|(?:interest|finance) charged?s?)$/.test(t)) return -1;
+    if (/^(?:(?:direct |cash |check |cheque |mobile |atm )?deposits?|payroll|salary|refunds?|returns?|reversals?|cash ?back|rewards?|interest (?:paid|earned|received|credit)|dividends?|transfer in|incoming transfer|payment received|bank credit|credits?)$/.test(t)) return 1;
+    return 0;
+  }
+  // Descriptions that can hardly be anything else: 1 money in, -1 money out, 0 can't tell
+  function wordSide(t) {
+    if (/\b(?:payment|pymt|pmt)\b.{0,12}\b(?:thank you|received)|\bthank you\b.{0,12}\b(?:payment|pymt|pmt)\b|\b(?:payroll|salary|wages|direct dep(?:osit)?|(?:mobile |cash |check |cheque )?deposit|dividends?|refund|cash ?back|interest (?:paid|credit|earned|received|payment)|received|(?:transfer|zelle) from)\b/i.test(t)) return 1;
+    if (/\b(?:rent|mortgage|withdrawal|atm|purchase|(?:service|monthly|maintenance|overdraft|late|annual) (?:fee|charge)|fee|bill ?pay(?:ment)?|insurance|electric|utilit(?:y|ies)|grocer(?:y|ies)|supermarket|supplies|subscription|interest charged?|payment to|(?:transfer|zelle) to|(?:vendor|supplier|loan) payment)\b/i.test(t)) return -1;
+    return 0;
+  }
+  const MONEY_IN = /\b(?:payments?|pymt|pmt|autopay|directpay|refund(?:ed)?|returns?|returned|credits?|reversal|cash ?back|rewards?|deposits?|payroll|salary)\b/i;
+  const THANKS = /\b(?:payment|pymt|pmt)\b.{0,12}\bthank you|\bthank you\b.{0,12}\b(?:payment|pymt|pmt)\b/i;
+
+  /**
+   * Are the signs of one amount column the way round an account needs them (money out negative)? kind:
+   * '' nothing against it; 'flip' purchases are positive and payments negative; 'one' mostly positive, one line to check;
+   * 'unsigned' no line has a sign and nothing says which are money out; 'oldest' the balances show all but the first line.
+   */
+  function signsOf(rows, f) {
+    const n = rows.length; if (!n) return { kind: '' };
+    const pos = rows.filter(r => f.amt(r) > 0), neg = rows.filter(r => f.amt(r) < 0);
+    // the balances, oldest line first, in the order the file has them or the other way round
+    let same = false, opposite = false, abs = null;
+    if (n > 1 && rows.every(r => f.bal(r) !== null)) for (const l of [rows, rows.slice().reverse()]) {
+      const d = l.slice(1).map((r, i) => [f.bal(r) - f.bal(l[i]), f.amt(r)]);
+      if (d.every(([x, y]) => x === y)) same = true;
+      else if (n > 2 && d.every(([x, y]) => x === -y)) opposite = true;
+      if (!abs && d.every(([x, y]) => Math.abs(x) === Math.abs(y))) abs = l;
+    }
+    const pay = neg.find(r => THANKS.test(f.text(r)) || f.cells(r).some(v => /^payments? (?:and|&) credits?$/i.test(v || '')));
+    if (pay) return { kind: 'flip', row: pay };
+    const bought = rows.filter(r => f.cells(r).some(v => /^(?:card |debit card )?purchases?$|^(?:atm )?withdrawals?$/i.test(v || '')));
+    if (!f.known && neg.length && bought.length && bought.every(r => f.amt(r) > 0)) return { kind: 'flip', row: bought[0] };
+    if (f.known) return { kind: '' };
+    if (same && !f.plain) return { kind: '', proved: true }; // without any minus, the balances say nothing about the first line
+    if (f.plain && abs) return { kind: 'oldest', row: abs[0], byBalance: new Map(abs.slice(1).map((r, i) => [r, f.bal(r) < f.bal(abs[i]) ? -1 : 1])) };
+    if (opposite && !same) return { kind: 'one', row: pos[0] || neg[0] };
+    if (f.plain) return { kind: 'unsigned', row: rows[0] };
+    if (pos.length && ((n >= 5 && pos.length / n > 0.8) || (neg.length && neg.every(r => MONEY_IN.test(f.text(r))) && (pos.length * 2 >= n || !pos.every(r => MONEY_IN.test(f.text(r))))))) return { kind: 'one', row: pos.find(r => !MONEY_IN.test(f.text(r))) || pos[0] };
+    return { kind: '' };
+  }
+
+  // "Total" and "Closing balance" as a line among the transactions
+  function sumLine(r, map) {
+    const cells = [r[map.desc], r[map.memo]].filter(Boolean);
+    return cells.some(v => /^(?:grand |sub ?)?totals?:?$|^(?:opening|closing|beginning|starting|ending|previous|available|current) balance\b(?: (?:as of|on|at)\b.*)?:?$|^balance (?:brought |carried )?(?:forward|b\/?f|c\/?f)$|^saldo (?:inicial|final|anterior|iniziale|finale)$|^(?:anfangs|end|schluss)saldo$|^(?:ancien |nouveau )solde$/i.test(v.trim()));
+  }
+
+  // The answer is for all files of one bank. A file that shows its signs settles it for those that don't
+  function signsOfAll(results) {
+    const all = results.map(r => r.meta.signs), first = k => all.find(s => s && s.kind === k);
+    for (const k of ['flip', 'sides', 'oldest']) if (first(k)) return first(k);
+    if (first('words')) return Object.assign({}, first('words'), { moneyIn: all.flatMap(s => (s && s.moneyIn) || []) });
+    return all.every(Boolean) ? first('one') || all[0] : null;
+  }
+
+  // files of one account each can still be of different accounts
+  function severalAccounts(results) {
+    const names = {};
+    for (const r of results) for (const [k, n] of Object.entries(r.meta.accountNames || {})) names[k] = (names[k] || 0) + n;
+    return Object.keys(names).length > 1 ? names : null;
+  }
+
+  // Several accounts in one file. The number of a card ("Account #" beside "Card Member") or of the other side is not one
+  function findAccounts(a, map, body) {
+    if (!a.header) return null;
+    const head = a.header.map(norm);
+    if (head.some(h => /^card ?(?:member|holder)/.test(h))) return null;
+    const cols = head.map((h, c) => /^(?:account|bank account|account (?:number|no\.?|name|id|#)|accountnum|auftragskonto|iban\/bban|rekening(?:nummer)?|konto(?:nummer)?|numer rachunku|compte|cuenta|conto)$/.test(h) ? c : -1).filter(c => c >= 0);
+    const paid = body.filter(r => [map.amount, map.debit, map.credit].some(c => c !== undefined && r[c]) || cols.some(c => r[c] && r.some((v, k) => k !== c && /\d[.,]\d{2}$/.test(v || ''))));
+    let single = null;
+    for (const col of cols) {
+      const names = {};
+      for (const r of paid) if (r[col]) names[r[col]] = (names[r[col]] || 0) + 1;
+      const k = Object.keys(names).length;
+      if (k > 1 && k <= 20) return { col, names };
+      if (k === 1) single = single || { col, names };
+    }
+    return single;
   }
 
   /**
@@ -799,7 +1039,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       transactions: txns, skipped, warnings,
       meta: Object.assign({}, results[0].meta, guessed < 0 ? {} : { mapping: results[guessed].meta.mapping, guessedFile: names[guessed] }, { count: txns.length, total, totalText: fmtAmount(total, digits), start: dates[0], end: dates[dates.length - 1],
         endingBalance: endBal, periodStart, periodEnd, truncated: false, files: names.length, repeated, similar,
-        currencies: Object.keys(counts).length > 1 ? counts : null, currencyCounts: Object.keys(counts).length ? counts : null, orderGuessed: results.some(r => r.meta.orderGuessed) }),
+        currencies: Object.keys(counts).length > 1 ? counts : null, currencyCounts: Object.keys(counts).length ? counts : null, orderGuessed: results.some(r => r.meta.orderGuessed),
+        signs: signsOfAll(results), twoWays: (results.find(r => r.meta.twoWays) || results[0]).meta.twoWays, clash: (results.find(r => r.meta.clash) || results[0]).meta.clash, spans: null,
+accounts: severalAccounts(results) }),
     };
   }
 
@@ -998,7 +1240,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, lostLetters, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.44' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, lostLetters, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.45' };
 });
 
 /*
@@ -1098,6 +1340,12 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     return [a, b];
   }
   function groupLines(items) {
+    // a space drawn on its own between two pieces of text: they are separate words, however close they stand
+    const spaced = new Set();
+    items.forEach((it, i) => {
+      const p = items[i - 2], sp = items[i - 1];
+      if (p && sp.str && !sp.str.trim() && /[^\s\d.,]$/.test(p.str) && /^[^\s\d.,)]/.test(it.str || '') && Math.abs(p.y - it.y) < 1 && it.x >= p.x + p.w - 0.5) spaced.add(it);
+    });
     const sorted = items.filter(i => i.str && i.str.trim()).flatMap(splitBar).slice().sort((a, b) => b.y - a.y || a.x - b.x);
     const lines = [];
     for (const it of sorted) {
@@ -1115,7 +1363,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         // a whole date right against a description that starts with a digit ("07/05/2026" + "07/04 CARD"): keep them apart
         const dateThenDigit = p && looksLikeDate(p.str.trim()) && /[\/.\-\s]\d{2,4}$/.test(p.str.trim()) && /^\d/.test(it.str);
         const bar = p && (/^[|¦│]$/.test(p.str.trim()) || /^[|¦│]$/.test(it.str.trim()));
-        if (p && !twoHeads && !dateThenDigit && !bar && it.x - (p.x + p.w) < 1.5 && (!(MONEY.test(p.str.trim()) || MONEY.test(it.str.trim())) || (/^[-−–($£€]*\d{1,3}(,\d{3})*,?$/.test(p.str.trim()) && MONEY.test((p.str + it.str).trim()) && it.x - (p.x + p.w) < 1) || (MONEY.test(p.str.trim()) && /^([-−–)]|CR|DR)$/.test(it.str.trim())))) { p.str += it.str; p.w = it.x + it.w - p.x; }
+        if (p && !twoHeads && !dateThenDigit && !bar && it.x - (p.x + p.w) < 1.5 && (!(MONEY.test(p.str.trim()) || MONEY.test(it.str.trim())) || (/^[-−–($£€]*\d{1,3}(,\d{3})*,?$/.test(p.str.trim()) && MONEY.test((p.str + it.str).trim()) && it.x - (p.x + p.w) < 1) || (MONEY.test(p.str.trim()) && /^([-−–)]|CR|DR)$/.test(it.str.trim())))) { p.str += (spaced.has(it) && !/\s$/.test(p.str) ? ' ' : '') + it.str; p.w = it.x + it.w - p.x; }
         else merged.push({ str: it.str, x: it.x, y: it.y, w: it.w });
       }
       l.items = merged;
@@ -2258,6 +2506,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const f = c => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }), turn = $('invert').checked; // the free version: the whole statement, not only the first lines
     return `${pdfSums.n} transactions, money in ${f(turn ? pdfSums.out : pdfSums.in)}, money out ${f(turn ? pdfSums.in : pdfSums.out)}`;
   };
+  let signsOk = false, signWords = false, oldestOut = {}, onlyAccount = ''; // answers about a CSV file
   let pdfSigns = '', pdfSums = { n: 0, in: 0, out: 0 }, pdfDoubts = [], doubtsOk = '', pdfAccounts = [], pdfAccount = '', pdfUnseen = [], pdfTwoDates = '', pdfAskOrder = null;
   function pdfToText() {
     const ex = BFBPDF.extract(pdfPages, { account: pdfAccount, dateOrder: $('dateOrder').value, dateColumn: $('dateColumn').value, currency: $('currency').value });
@@ -2355,7 +2604,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       if (e[k] !== def) { if (id !== 'acctType' || !typeFromName) cleared.push(PER_FILE[id]); e[k] = def; }
     }
     typeFromName = false;
-    text = null; last = null; batch = null; pdfPages = null; pdfSigns = ''; pdfDoubts = []; doubtsOk = ''; pdfAccounts = []; pdfAccount = ''; pdfUnseen = []; userMap = {}; onlyCur = ''; dateCur = ''; keptBalance = ''; picked = {}; autoCleared.clear();
+    text = null; last = null; batch = null; pdfPages = null; pdfSigns = ''; signsOk = false; signWords = false; oldestOut = {}; onlyAccount = ''; pdfDoubts = []; doubtsOk = ''; pdfAccounts = []; pdfAccount = ''; pdfUnseen = []; userMap = {}; onlyCur = ''; answers = []; dateCur = ''; keptBalance = ''; picked = {}; autoCleared.clear();
     $('settings').classList.add('hidden'); $('result').classList.add('hidden');
     $('error').textContent = ''; $('batchNote').textContent = ''; $('fileInfo').textContent = '';
     $('resetNote').textContent = cleared.length ? `Settings from the file before were cleared (${cleared.join(', ')}). Check them for this file.` : '';
@@ -2444,7 +2693,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       else mapping[k] = userMap[k];
     }
     return { dateOrder: pdfPages ? 'YMD' : $('dateOrder').value, dateColumn: $('dateColumn').value, invertSign: $('invert').checked,
-      currency: $('currency').value, onlyCurrency: onlyCur, dateCurrency: dateCur || $('currency').options[0].value, maxRows: FREE_LIMIT, mapping,
+      currency: $('currency').value, onlyCurrency: onlyCur, fromPdf: !!pdfPages, onlyAccount, signWords, oldestOut, dateCurrency: dateCur || $('currency').options[0].value, maxRows: FREE_LIMIT, mapping,
       openingBalance: typedBalance('openBal'), endingBalance: typedBalance('endBal'),
       periodStart: pdfPages && pdfPeriod ? pdfPeriod.start : null, periodEnd: pdfPages && pdfPeriod ? pdfPeriod.end : null };
   }
@@ -2459,7 +2708,13 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // each file checks its own balance column; the typed opening and ending balances are for the combined period
     const o = Object.assign(options(), { openingBalance: null, endingBalance: null });
     const conv = (b, o) => { try { return BFB.convert(b.text, o); } catch (e) { throw new Error(`${b.name}: ${e.message}`); } };
-    let files = batch, results = batch.map(b => conv(b, Object.assign({}, o, { onlyCurrency: '' }))), without = [];
+    let files = batch, without = [];
+    if (onlyAccount && onlyAccount !== 'all') { // files of the other accounts stay out
+      const of = b => BFB.convert(b.text, Object.assign({}, o, { onlyCurrency: '', onlyAccount: '' })).meta.accountNames;
+      const mine = batch.map(b => { const a = of(b); return !a || !!a[onlyAccount]; });
+      files = batch.filter((_, i) => mine[i]); without = batch.filter((_, i) => !mine[i]).map(b => b.name);
+    }
+    const inUse = files; let results = inUse.map(b => conv(b, Object.assign({}, o, { onlyCurrency: '' })));
     // The files come from the same place, so what one of them proves holds for the others: the date order (a day above 12),
     // and, without headings, which column is money out (a balance column)
     const one = list => new Set(list).size === 1 ? list[0] : null, clash = [];
@@ -2468,7 +2723,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (o.dateOrder === 'auto') {
       if (order && results.some(r => r.meta.dateAmbiguous)) o.dateOrder = order;
       else if (!order && orders.length) {
-        const of = x => batch.filter((_, i) => orders.includes(results[i]) && results[i].meta.dateOrder === x).map(b => b.name).join(', ');
+        const of = x => inUse.filter((_, i) => orders.includes(results[i]) && results[i].meta.dateOrder === x).map(b => b.name).join(', ');
         clash.push(`The files write their dates in different orders: month first in ${of('MDY')}, day first in ${of('DMY')}. Check the dates against your statements.`);
       }
     }
@@ -2477,19 +2732,20 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       const sides = results.filter(r => !r.meta.orderGuessed && !r.meta.header && r.meta.mapping.debit !== undefined).map(r => `${r.meta.mapping.debit},${r.meta.mapping.credit}`), side = one(sides);
       if (side) { const [debit, credit] = side.split(',').map(Number); o.mapping = Object.assign({}, o.mapping, { debit, credit, amount: -1 }); }
     }
-    if (o.dateOrder !== options().dateOrder || o.mapping.debit !== options().mapping.debit) results = batch.map(b => conv(b, Object.assign({}, o, { onlyCurrency: '' })));
+    if (o.dateOrder !== options().dateOrder || o.mapping.debit !== options().mapping.debit) results = inUse.map(b => conv(b, Object.assign({}, o, { onlyCurrency: '' })));
     if (onlyCur) {
       const has = i => { const c = results[i].meta.currencyCounts; return onlyCur === 'all' || !c || c[onlyCur]; };
-      files = batch.filter((_, i) => has(i)); without = batch.filter((_, i) => !has(i)).map(b => b.name);
+      files = inUse.filter((_, i) => has(i)); without.push(...inUse.filter((_, i) => !has(i)).map(b => b.name));
       if (!files.length) throw new Error(`None of the files has transactions in ${onlyCur}.`);
       results = files.map(b => conv(b, o));
     }
     const merged = BFB.mergeResults(results, files.map(b => b.name), { similar: true });
     if (onlyCur) merged.meta.currencies = null;
+    if (onlyAccount) merged.meta.accounts = null;
     // the question about currencies says it better
     if (merged.meta.currencies) merged.warnings = merged.warnings.filter(w => !/: The amounts in this file are in [A-Z]{3}, but Currency is set to/.test(w));
     merged.warnings.push(...clash);
-    if (without.length) merged.warnings.push(`Left out because nothing in ${without.length > 1 ? 'them' : 'it'} is in ${onlyCur}: ${without.join(', ')}.`);
+    if (without.length) merged.warnings.push(`Left out because nothing in ${without.length > 1 ? 'them' : 'it'} is in ${[onlyAccount !== 'all' && onlyAccount, onlyCur !== 'all' && onlyCur].filter(Boolean).join(', ')}: ${without.join(', ')}.`);
     const typed = BFB.checkBalance(merged.transactions.map(t => Object.assign({}, t, { balance: null })), merged.meta.total,
       { openingBalance: typedBalance('openBal'), endingBalance: typedBalance('endBal') }, false, merged.meta.digits);
     if (typed && typed.message) merged.warnings.push(typed.message);
@@ -2523,6 +2779,36 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const e = $('currency'); if (c && ![...e.options].some(o => o.value === c)) e.add(new Option(c));
   }
 
+  // The answers given so far stay on the page, each with a way back: the question itself is gone once it is answered
+  let answers = [];
+  const SET = { dateOrder: 'value', invert: 'checked', currency: 'value' };
+  function answer(ask, label, act) {
+    const now = () => Object.fromEntries(Object.entries(SET).map(([id, k]) => [id, $(id)[k]]));
+    const before = now(), vars = { signsOk, signWords, oldestOut: Object.assign({}, oldestOut), onlyAccount, pdfSigns, doubtsOk, pdfAccount, pdfUnseen, pdfPages, userMap: Object.assign({}, userMap), onlyCur, dateCur, picked: Object.assign({}, picked) };
+    const a = { ask: ask.short || ask.text.split(/(?<=[.?]) /).filter(x => /\?/.test(x)).pop() || ask.text.split(/(?<=\.) /)[0], label, set: {}, undo: () => {
+      answers = answers.slice(0, answers.indexOf(a));
+      ({ signsOk, signWords, oldestOut, onlyAccount, pdfSigns, doubtsOk, pdfAccount, pdfUnseen, pdfPages, userMap, onlyCur, dateCur, picked } = vars);
+      for (const id in SET) $(id)[SET[id]] = before[id];
+      if (pdfPages) { pdfToText(); pdfSigns = vars.pdfSigns; }
+      buildMapping(); run();
+    } };
+    answers.push(a); act();
+    const after = now(); for (const id in SET) if (after[id] !== before[id]) a.set[id] = after[id];
+    showAnswers();
+  }
+  const isoDay = x => `${x.slice(0, 4)}-${x.slice(4, 6)}-${x.slice(6, 8)}`;
+  function showAnswers() {
+    // a setting changed by hand afterwards is no longer the answer
+    answers = answers.filter(a => Object.entries(a.set).every(([id, v]) => $(id)[SET[id]] === v));
+    $('answered').textContent = ''; $('answered').classList.toggle('hidden', !answers.length);
+    for (const a of answers) {
+      const d = document.createElement('div'), b = document.createElement('button');
+      d.textContent = `Your answer: ${a.ask.trim()} ${a.label}${a.set.dateOrder && last ? `. The dates now run from ${isoDay(last.meta.start)} to ${isoDay(last.meta.end)}` : ''}. `;
+      b.type = 'button'; b.className = 'undo'; b.style.cssText = 'padding:2px 10px;margin:2px 0'; b.textContent = 'Change'; b.onclick = a.undo;
+      d.append(b); $('answered').append(d);
+    }
+  }
+
   // What only the person can answer before anything is written: which currency, and which column is money out.
   // Returns { text, buttons: [[label, action]] }, or null.
   function question(r) {
@@ -2546,6 +2832,39 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       return { text: `This file has no column headings, so check one line: on ${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)}, "${t.desc}", ${BFB.fmtAmount(Math.abs(t.amount), m.digits)}. Did this money leave the account (or, on a card, was it a purchase)? `,
         buttons: [['Yes, money out', yes], ['No, money in', no]] };
     }
+    const on = (t, sign) => `"${t.desc.slice(0, 60)}", ${BFB.fmtAmount(sign ? t.signed : Math.abs(t.signed), m.digits)}, on ${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)}`;
+    if (!pdfPages && m.twoWays) {
+      const [a, b, y] = m.twoWays, order = v => () => { $('dateOrder').value = v; run(); };
+      return { text: `The dates can be read two ways. What is ${a}/${b}/${y} in ${m.files ? 'these files' : 'this file'}? `, short: `What is ${a}/${b}/${y}?`,
+        note: m.spans && `Month first, the dates run from ${isoDay(m.spans.MDY[0])} to ${isoDay(m.spans.MDY[1])}. Day first, from ${isoDay(m.spans.DMY[0])} to ${isoDay(m.spans.DMY[1])}.`, buttons: [[monthDay(a, b), order('MDY')], [monthDay(b, a), order('DMY')]] };
+    }
+    if (!pdfPages && m.clash)
+      return { text: `Some dates in ${m.files ? 'these files' : 'this file'} are month first and some are day first: ${m.clash.map(t => t.join('/')).join(' and ')}. It is best to download the file again and not to open it in a spreadsheet first. Or pick the order the bank uses; the lines that don't fit it are left out. `,
+        buttons: [['Month first', () => { $('dateOrder').value = 'MDY'; run(); }], ['Day first', () => { $('dateOrder').value = 'DMY'; run(); }]] };
+    if (!pdfPages && m.accounts)
+      return { text: `${m.files ? 'These files have' : 'This file has'} more than one account, and one file to import is for one account. Pick the account to convert, then open ${m.files ? 'the files' : 'the file'} again for the next one. `,
+        buttons: Object.entries(m.accounts).map(([k, n]) => [`${k} (${n})`, () => { onlyAccount = k; run(); }]).concat([['All in one file', () => { onlyAccount = 'all'; run(); }]]) };
+    const sg = !pdfPages && !signsOk && !$('invert').checked && m.signs, done = f => () => { f(); signsOk = true; run(); }, turn = done(() => { $('invert').checked = true; }), keep = done(() => {});
+    if (sg && sg.kind === 'flip')
+      return { text: `This looks like a credit card file in which purchases are positive and payments negative, for example ${on(sg.line, true)}. In the file to import it must be the other way round. `, short: 'Purchases are positive and payments negative.',
+        buttons: [['Flip the signs', turn], ['Leave them as they are', keep]] };
+    if (sg && sg.kind === 'sides') {
+      const out = sg.line.signed < 0;
+      return { text: `The page read "Debit" as money out and "Credit" as money in, but it may be the other way round in ${m.files ? 'these files' : 'this file'}. Check one line: ${on(sg.line)}. Did this money leave the account? `, short: `${on(sg.line)}: did this money leave the account?`,
+        buttons: [['Yes, money out', out ? keep : turn], ['No, money in', out ? turn : keep]] };
+    }
+    if (sg && sg.kind === 'one')
+      return { text: `The amounts in this file may be the wrong way round. Check one line: ${on(sg.line)}. Did this money leave the account (or, on a card, was it a purchase)? `, short: `${on(sg.line)}: did this money leave the account?`,
+        buttons: [['Yes, money out', turn], ['No, money in', keep]] };
+    if (sg && sg.kind === 'oldest')
+      return { text: `No amount in this file has a sign. The balances show which lines are money out, except for the first one: ${on(sg.line)}. Did this money leave the account? `, short: `${on(sg.line)}: did this money leave the account?`,
+        buttons: [['Yes, money out', () => { oldestOut[sg.key] = true; run(); }], ['No, money in', () => { oldestOut[sg.key] = false; run(); }]] };
+    if (sg && sg.kind === 'unsigned')
+      return { text: 'No amount in this file has a minus sign, and nothing says which are money out. What are they? On a card, purchases are money out. ', short: 'No amount has a minus sign. What are they?',
+        buttons: [['All money out', turn], ['All money in', keep], ['Both are mixed', () => { signWords = true; run(); }]] };
+    if (sg && sg.kind === 'words')
+      return { text: `Going by the descriptions, ${sg.moneyIn.length ? `these would be money in: ${sg.moneyIn.slice(0, 8).map(t => on(t)).join('; ')}${sg.moneyIn.length > 8 ? `; and ${sg.moneyIn.length - 8} more (positive in the preview)` : ''}. Everything else would be` : 'no line is money in, and all would be'} money out. Compare this with your statement. If it is not right, this file can't be converted safely: look for another download at your bank, with a minus sign or with money in and out in two columns. Is it right? `,
+        buttons: [['Yes, it is right', keep], ['No, go back', () => { signWords = false; run(); }]] };
     const reread = f => () => { f(); pdfToText(); buildMapping(); run(); };
     if (pdfPages && pdfUnseen.length)
       return { text: `This PDF has ${pdfUnseen.length} line(s) with a date and an amount that don't seem to be visible on the page, for example "${pdfUnseen[0].slice(0, 80)}". Look for it in your statement. `,
@@ -2554,7 +2873,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       return { text: 'This statement covers more than one account, and one file is for one account. Pick the account to convert, then open the PDF again for the next one. ',
         buttons: pdfAccounts.map(a => [`${a.label} (${a.count})`, reread(() => { pdfAccount = a.id; })]).concat([['All in one file', reread(() => { pdfAccount = 'all'; })]]) };
     if (pdfPages && pdfAskOrder) {
-      const [a, b, y] = pdfAskOrder, name = (mo, d) => `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][mo - 1]} ${d}`, pickOrder = v => reread(() => { $('dateOrder').value = v; });
+      const [a, b, y] = pdfAskOrder, name = monthDay, pickOrder = v => reread(() => { $('dateOrder').value = v; });
       return { text: `The dates can be read two ways. What is ${pad(a)}/${pad(b)}/${y} in this statement? `, buttons: [[name(b, a), pickOrder('DMY')], [name(a, b), pickOrder('MDY')]] };
     }
     // A card statement prints purchases as positive amounts: not to be saved that way round without a decision
@@ -2630,11 +2949,12 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // A card statement thanks for the payment ("PAYMENT - THANK YOU"); the payment must be positive
     const thanks = last.transactions.find(t => /\b(?:payment|pymt|pmt)\b.{0,12}\bthank you|\bthank you\b.{0,12}\b(?:payment|pymt|pmt)\b/i.test(t.desc));
     const cardCol = analysis && analysis.header && analysis.header.find(h => /^card (?:no|number|member)\b/i.test(String(h).trim()));
+    const asked = !pdfPages && m.signs && !signsOk && !$('invert').checked; // the question above says it
     if ($('acctType').value !== 'CREDITCARD' && (thanks || cardCol)) {
       notes.unshift(`This looks like a credit card file (${thanks ? `it has "${thanks.desc}"` : `it has a column "${String(cardCol).trim()}"`}). If it is, set Account type to Credit card.` +
-        (thanks && thanks.amount < 0 && !$('invert').checked ? ' Also turn on "Flip signs", because that payment is negative here, and on a credit card payments should be positive and purchases negative.' : ''));
+        (thanks && thanks.amount < 0 && !$('invert').checked && !asked ? ' Also turn on "Flip signs", because that payment is negative here, and on a credit card payments should be positive and purchases negative.' : ''));
     }
-    if ($('acctType').value === 'CREDITCARD' && !$('invert').checked && !notes.some(w => /Flip signs/.test(w))) {
+    if ($('acctType').value === 'CREDITCARD' && !$('invert').checked && !asked && !notes.some(w => /Flip signs/.test(w))) {
       const tx = last.transactions, pos = tx.filter(t => t.amount > 0).length;
       if (thanks && thanks.amount < 0)
         notes.push(`Check the signs: "${thanks.desc}" is negative in this file. On a credit card, purchases should be negative and payments positive, so turn on "Flip signs".`);
@@ -2642,6 +2962,11 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
         notes.push(`Check the signs: ${pos} of ${tx.length} amounts are positive. On a credit card, purchases should be negative and payments positive. Some card exports (for example Amex) list purchases as positive; if so, turn on "Flip signs".`);
     }
     const fmt = $('format').value;
+    if (fmt === 'qbocsv') { // the limits Intuit gives for one upload
+      const size = new Blob([BFB.toQBOnlineCSV(last, csvOrder(), $('currency').value)]).size;
+      if (last.transactions.length > 1000 || size > 350000)
+        notes.push(`QuickBooks Online takes up to 1,000 rows and 350 KB in one CSV file. This one has ${last.transactions.length.toLocaleString('en-US')} transactions and ${Math.ceil(size / 1000)} KB, so it may be refused. Convert a shorter date range at a time, or split the file in a spreadsheet and keep the heading row in each part.`);
+    }
     const lost = fmt === 'qbocsv' ? { count: 0 } : BFB.lostLetters(last);
     if (lost.count) notes.push(`${lost.count} description(s) have characters this file format can't hold, such as Japanese or Greek letters or emoji. Each one is written as "?" (the first: "${lost.first.slice(0, 60)}"). Dates and amounts are not affected.`);
     if (fmt === 'ofx' && ($('acctId').value || '0000') === '0000')
@@ -2653,10 +2978,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (fmt !== 'qbocsv' && m.endingBalance === null && !$('endBal').value.trim() && pdfPages && pdfBalance && !balanceOnPage())
       notes.push(`The statement shows "${pdfBalance.label} ${pdfBalance.text}". To use it, enter it under Advanced as Ending balance, with its date. For a credit card, enter the amount you owe as a negative number.`);
     const ask = question(last), need = ask ? ask.text : balanceNeeded(m);
-    $('need').textContent = need; $('need').classList.toggle('hidden', !need);
+    $('need').textContent = need + (ask && ask.note ? ask.note + ' ' : ''); $('need').classList.toggle('hidden', !need);
     if (ask) for (const [label, act] of ask.buttons) {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'answer'; b.style.cssText = 'padding:4px 12px;margin:4px 6px 0 0'; b.textContent = label; b.onclick = act;
+      b.type = 'button'; b.className = 'answer'; b.style.cssText = 'padding:4px 12px;margin:4px 6px 0 0'; b.textContent = label; b.onclick = () => answer(ask, label, act);
       $('need').append(b);
     }
     const printed = need && !ask && !$('endBal').value.trim() && balanceOnPage();
@@ -2667,7 +2992,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       b.textContent = `Use ${printed.value}${printed.date ? ` as of ${printed.date}` : ''}`;
       b.onclick = () => { $('endBal').value = printed.value; if (printed.date) $('endDate').value = printed.date; run(); };
       $('need').append(b, ' Or: ' + need.charAt(0).toLowerCase() + need.slice(1));
-    } $('download').disabled = !!need;
+    } $('download').disabled = !!need; showAnswers();
     if (need && !ask) $('advanced').open = true;
     $('msgs').innerHTML = notes.map(w => `<div class="warn">${esc(w)}${FREE_LIMIT && /^Free version: only the first/.test(w) ? ` ${FULL_VERSION} converts the whole file.` : ''}</div>`).join('');
     const rows = last.transactions.slice(0, 20).map(t => `<tr><td>${t.date.y}-${pad(t.date.m)}-${pad(t.date.d)}</td><td>${esc(t.desc)}${t.memo ? '<br><span class="limit">' + esc(t.memo) + '</span>' : ''}</td><td class="num ${t.amount < 0 ? 'neg' : ''}">${BFB.fmtAmount(t.amount, m.digits)}</td></tr>`);
@@ -2706,6 +3031,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   };
 
   function pad(n) { return String(n).padStart(2, '0'); }
+  function monthDay(mo, d) { return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][mo - 1]} ${+d}`; }
   function fmtD(s) { return s ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : ''; }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 })();

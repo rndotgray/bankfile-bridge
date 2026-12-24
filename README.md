@@ -82,8 +82,11 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 ## Limits
 
 - Scanned (image) PDFs and password-protected PDFs can't be read.
-- One file holds one account. When a PDF covers several accounts and the page recognizes them, it asks which one to convert; open the PDF again for the next one. It doesn't recognize every such PDF, and then the accounts end up in one list.
+- One file holds one account. When a PDF or CSV covers several accounts and the page recognizes them, it asks which one to convert; open the file again for the next one. It doesn't recognize every such file, and then the accounts end up in one list.
 - When a PDF's own balances, totals or dates don't fit the lines that were read, or a line with an amount was left out, the page says so and holds the download until you have checked. It can't notice every mistake, so compare the number of transactions and the total with your statement. If your bank offers a CSV, use that.
+- When a CSV doesn't show whether 03/04 is March 4 or April 3, or which amounts are money out, the page asks before you can download. Your answer stays on the page, and you can change it. The page can't tell when an answer is wrong.
+- Some CSV files list payments under Credit and deposits under Debit. The page may not notice this when the descriptions are only shop names and there is no balance column. Check in the preview that money out is negative.
+- If no amount has a sign and money in and out are mixed, the page can only go by the descriptions. It lists what it would read as money in, and you need to compare that with your statement.
 - Tested in current Chrome and Edge on Windows, and in Firefox on Linux. On a Mac, try the free version first.
 - GnuCash turns the time in the file into the time zone of your computer. The page picks a time that fits the computer you convert on, so import the file on a computer set to the same time zone.
 - On credit card PDFs, an interest line without a date is added only when the previous and new balances show that it belongs there. Otherwise the page lists it and holds the download, and you add it by hand.
