@@ -296,7 +296,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     if (/descr|payee|merchant|narrat|concepto|^opis\b/.test(c)) return { kind: 'desc', rank: 100 };
     if (/\bindicator\b/.test(c)) return { kind: 'indicator', rank: 100 }; // "Credit Debit Indicator" is not an amount
     const not = NOT_MONEY.test(c) || (NOT_MONEY_ALONE.test(c) && !/\b(?:amount|amt|value)\b/.test(c));
-    if (!not && /balance|saldo/.test(c)) return { kind: 'balance', rank: 100 };
+    if (/balance|saldo/.test(c)) return { kind: 'balance', rank: 100 };
     if (!not && /withdraw|paid out|money out|debit|^cargos?\b|^retiros?\b/.test(c)) return { kind: 'debit', rank: /^total\b/.test(c) ? 300 : 100 };
     if (!not && /deposit|paid in|money in|credit|^abonos?\b|^dep[oó]sitos?\b/.test(c)) return { kind: 'credit', rank: /^total\b/.test(c) ? 300 : 100 };
     // what was paid in the shop's currency is not the amount of the account, if there is another amount

@@ -119,3 +119,7 @@ test('without known headings: "-" or "0" is an empty side, and a long number or 
   assert.deepEqual(amounts(run('取引日,出金金額(円),入金金額(円),国,取引先,取引番号\n2026/08/27,85.12,-,-,ナミカゼ,00000000004\n2026/08/28,-,1200.00,-,モミジ,00000000002\n2026/08/30,60.00,-,-,コトリ,00000000001\n')), PAID);
   assert.deepEqual(amounts(run('Дата;Описание;Приход;Расход;\n27.08.26;Аренда;0;85,12;\n28.08.26;Зарплата;1200,00;0;\n30.08.26;Кафе;0;60,00;\n')).map(Math.abs), PAID.map(Math.abs));
 });
+test('a balance heading with other words in it is still a balance', () => {
+  for (const h of ['Balance', 'Account Balance', 'Balance on account', 'Card balance', 'Available balance number', 'Running balance (account currency)', 'Saldo account', 'Account Name Balance'])
+    assert.equal(run(`Date,Description,Amount,${h}\n2026-08-27,Shop,-85.12,914.88\n2026-08-28,Pay,1200.00,2114.88\n2026-08-30,Cafe,-60.00,2054.88\n`).transactions.map(t => t.balance).join(), "91488,211488,205488", h);
+});
