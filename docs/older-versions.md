@@ -104,3 +104,17 @@ Up to v0.2.45, the year could come out wrong in these PDFs. The page held the do
 - Statements whose lines have no year, with a day-first date such as `15/10/25` at the top. The transactions could be dated one year too early. This can still happen when the PDF stores the date in pieces, so check the date range the page shows.
 
 Up to v0.2.45, the first transaction of a PDF could be left out without a message when its date could not be read. Now the page names the line and holds the download. If you converted a PDF, check that the first transaction in your statement is in your file.
+
+Up to v0.2.46, some CSV files from banks outside the US were converted with the wrong amounts, and the page did not always say so:
+
+- Files with a "Value" or "Valuta" column that holds a date: the date could be read as the amount, for example `20260827` as 20,260,827.00.
+- Files without headings, or with headings the page doesn't know (such as Swedish, Czech or Turkish): the balance, a reference number, or the amount in the shop's currency could be used as the amount. If money out and money in are in two columns, one of them could be left out.
+- One column for both sides, with a heading such as "Money In/Out": every line could be read as money in. Under "Cargo/Abono" with the letters C and A, money out could be read as money in.
+- Files that also have a column for the number of debits or credits, or a summary table above the transactions: a count or a reference number could be used as the amount.
+- Card files with the amount in the shop's currency beside separate debit and credit columns: the shop's amount could be used.
+- Amounts written with three decimals, such as `45.100` for 45.10: they could be read as 45,100.00.
+- Card files without headings that have a minus only on payments: purchases could be read as money in, and payments as money out.
+- Card files without any minus sign whose balance column shows what is owed: the direction could be the wrong way round.
+- Lines for a refused or deleted payment, or an opening or closing balance, with the words in another language: they could be converted as transactions.
+
+Compare the amounts and the number of transactions with your statement. If they don't fit, convert the file again. If the page can't tell which column is the amount, it now stops and asks you to choose it under **Columns**.

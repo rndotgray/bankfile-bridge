@@ -70,7 +70,8 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 |---|---|
 | Chrome and Edge on Windows: five published PDF samples, made-up CSV files and the page itself (v0.2.36) | Importing into Quicken (Windows or Mac) |
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
-| GnuCash 5.5 on Linux: made-up files imported through its own import window, then every date, amount and description compared with the original. This covered OFX, QFX and QBO, checking and card accounts, five currencies, 5,000 lines, and importing the same file twice (v0.2.42) | GnuCash on Windows or Mac, importing into Xero or Wave |
+| GnuCash 5.5 on Linux: made-up files imported through its own import window, then every date, amount and description compared with the original. This covered OFX, QFX and QBO, checking and card accounts, five currencies, 5,000 lines, and importing the same file twice (v0.2.42) | GnuCash on Windows or Mac, importing into Wave |
+| Xero's demo company (Global), December 24, 2026: 10 made-up transactions each as OFX, CSV, QBO and QFX, with the dates, amounts and money in and out all right (v0.2.46) | A real Xero organization or bank account, card accounts in Xero |
 | Synthetic CSV and text-PDF statements | Real statements from most banks |
 | Firefox 153 on Linux: 74 made-up CSV and PDF inputs opened and saved in all four formats, with the same results as Chrome (v0.2.42) | Safari itself, Firefox on Windows or Mac |
 | WebKit 2.52 on Linux, the browser engine that Safari is built on: the same files, with the same results (same version) | |
