@@ -471,6 +471,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   // ---------- Inference for files without a header ----------
   function inferColumns(table) {
+    table = table.map(r => r.some(v => /^[-–—−]+$/.test(v)) ? r.map(v => /^[-–—−]+$/.test(v) ? '' : v) : r); // "-" stands for an empty cell
     // headings this page doesn't know, and a closing balance, would blur what stands in the columns
     const lines = table.filter(r => r.some(v => dateTokens(v)) && !r.some(v => sumLine([v], { desc: 0 }))), rows = lines.length ? lines : table;
     const width = Math.max(...rows.slice(0, 50).map(r => r.length));
@@ -491,8 +492,10 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // the line above the first one with a date can say that a column is in another currency, or a rate
     const above = table[table.indexOf(rowsWithDate[0]) - 1] || [], foreign = c => { const h = norm(above[c]); return (matchKind(h) || {}).rank === 300 || RATE.test(h); };
     const same = c => rowsWithDate.length > 2 && new Set(rowsWithDate.map(r => r[c])).size === 1 && /^\d{4,}$/.test(rowsWithDate[0][c]);
+    // "00000000006" and "20260901093000000" are numbers of something, not money
+    const number = c => { const v = rowsWithDate.map(r => r[c] || '').filter(Boolean); return v.length > 0 && v.every(x => /^(?:0\d{3,}|\d{13,})$/.test(x)); };
     const written = v => /^[\s(\-−+$£€¥₹]*\d[\d.,'’\s\u00a0\u202f]*(?:[A-Z]{3}|[€$£₹])?\)?\s*[-−+]?\s*(?:CR|DR|[DCSH]|Af|Bij)?$/i.test(v), money = c => { const v = rows.slice(0, 200).map(r => r[c] || '').filter(Boolean); return v.length > 0 && v.filter(written).length / v.length > 0.8; };
-    const numCols = stats.filter(s => s.c !== map.txdate && s.n && (s.nums / s.n > 0.8 || money(s.c)) && !same(s.c) && !allDates(rowsWithDate.map(r => r[s.c])) && !foreign(s.c));
+    const numCols = stats.filter(s => s.c !== map.txdate && s.n && (s.nums / s.n > 0.8 || money(s.c)) && !same(s.c) && !number(s.c) && !allDates(rowsWithDate.map(r => r[s.c])) && !foreign(s.c));
     // a running number (70010, 70011, ...) and a count that never changes (3, 3, 3) look like a balance and its amounts
     const idle = c => rowsWithDate.length > 2 && rowsWithDate.every(r => /^\d+$/.test(r[c] || '')) && new Set(rowsWithDate.slice(1).map((r, i) => r[c] - rowsWithDate[i][c])).size === 1 && Math.abs(rowsWithDate[1][c] - rowsWithDate[0][c]) <= 1;
     if (numCols.some(x => !idle(x.c))) for (let i = numCols.length; i--;) if (idle(numCols[i].c)) numCols.splice(i, 1);
@@ -502,7 +505,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // order (TD and CIBC in Canada). One of the two can be empty in the whole file, or the signs would be lost.
     const plain = c => stats[c] && !stats[c].signed && (!stats[c].n || numCols.includes(stats[c]));
     // ... or one of the two has a minus on every amount, which says that it is money out
-    const nil = v => !v || /^[^\d.,]*0*[.,]0+\D*$/.test(v), all = (c, minus) => { const v = sample.map(r => r[c]).filter(x => !nil(x)); return v.length > 0 && v.every(x => /^\s*[-−(]/.test(x) === minus); };
+    const nil = v => !v || /^[^\d.,]*0*[.,]0+\D*$/.test(v) || v === '0', all = (c, minus) => { const v = sample.map(r => r[c]).filter(x => !nil(x)); return v.length > 0 && v.every(x => /^\s*[-−(]/.test(x) === minus); };
     const outIn = numCols.flatMap(o => numCols.filter(i => o !== i && all(o.c, true) && all(i.c, false) && paid.every(r => nil(r[o.c]) !== nil(r[i.c]))).map(i => [o.c, i.c]));
     const money2 = outIn.filter(x => x.every(c => sample.some(r => /[.,]\d{2}\D*$/.test(r[c] || '')))); if (outIn.length > 1 && money2.length === 1) outIn.splice(0, outIn.length, money2[0]); // not a reference number
     // If several pairs fit, a column of whole numbers only is more likely check numbers than amounts.

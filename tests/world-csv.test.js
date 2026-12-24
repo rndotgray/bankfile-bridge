@@ -115,3 +115,7 @@ test('balances, a turnover and a deleted line are not transactions, and "Amount 
   assert.deepEqual(amounts(run('Dato;Tekst;Beløb;Saldo;Status\n27.08.2026;Butik;-85,12;914,88;Udført\n28.08.2026;Løn;1200,00;2114,88;Udført\n29.08.2026;Biograf;-240,00;;Slettet\n30.08.2026;Café;-60,00;2054,88;Udført\n')), PAID);
   assert.throws(() => run('Date,Description,Amount 1,Amount 2\n2026-08-27,A,-85.12,-15.38\n2026-08-28,B,1200.00,64.10\n'), /more than one column could be the amount/);
 });
+test('without known headings: "-" or "0" is an empty side, and a long number or one with leading zeros is not an amount', () => {
+  assert.deepEqual(amounts(run('取引日,出金金額(円),入金金額(円),国,取引先,取引番号\n2026/08/27,85.12,-,-,ナミカゼ,00000000004\n2026/08/28,-,1200.00,-,モミジ,00000000002\n2026/08/30,60.00,-,-,コトリ,00000000001\n')), PAID);
+  assert.deepEqual(amounts(run('Дата;Описание;Приход;Расход;\n27.08.26;Аренда;0;85,12;\n28.08.26;Зарплата;1200,00;0;\n30.08.26;Кафе;0;60,00;\n')).map(Math.abs), PAID.map(Math.abs));
+});
