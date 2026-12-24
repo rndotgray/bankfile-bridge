@@ -61,8 +61,8 @@ test('page: "Yes, money out" is about the money, with Flip signs on or off', { s
 }));
 test('page: one amount column or two, never a mix', { skip }, () => session(async open => {
   const csv = '04/15/2026,COFFEE,12.50,\n04/16/2026,SALARY,,900.00\n04/17/2026,SHOP,20.00,\n', seen = [];
-  let p = await open(csv); await p.col('amount', 2); assert.equal(await p.locator('.answer').count(), 0); seen.push(await p.out());
-  p = await open(csv); await p.say('Yes'); await p.col('amount', 2); seen.push(await p.out());
+  let p = await open(csv); await p.col('amount', 2); await p.say('All money in'); seen.push(await p.out());
+  p = await open(csv); await p.say('Yes'); await p.col('amount', 2); await p.say('All money in'); seen.push(await p.out());
   assert.deepEqual(seen[0], seen[1]); assert.equal(seen[0].length, 2); // the line without that amount is listed as skipped
   await p.col('debit', 2); await p.col('credit', 3); assert.equal(await p.inputValue('#mapping select[data-k="amount"]'), '-1'); assert.deepEqual(await p.out(), RIGHT);
 }));
@@ -73,10 +73,10 @@ test('page: a balance column picked by hand does not answer the question', { ski
 }));
 test('page: the date order and the currency answer survive a detour', { skip }, () => session(async open => {
   const csv = 'Date,Description,Amount,Currency\n04/05/2026,A,-10.00,USD\n04/06/2026,B,-20.00,EUR\n04/07/2026,C,30.00,EUR\n';
-  let p = await open(csv); await p.say('Only EUR'); const straight = await p.out(); assert.match(await p.innerText('#preview'), /2026-04-06/);
-  p = await open(csv); await p.say('Only EUR'); await p.col('amount', -1); assert.notEqual(await p.innerText('#error'), ''); await p.col('amount', 2); assert.deepEqual(await p.out(), straight);
+  let p = await open(csv); await p.say('Only EUR'); await p.say('April 5'); const straight = await p.out(); assert.match(await p.innerText('#preview'), /2026-04-06/);
+  p = await open(csv); await p.say('Only EUR'); await p.say('April 5'); await p.col('amount', -1); assert.notEqual(await p.innerText('#error'), ''); await p.col('amount', 2); assert.deepEqual(await p.out(), straight);
   // another currency set by hand: the question comes back instead of a new label on the same amounts
-  for (const a of ['Only USD', 'All: every']) { p = await open(csv); await p.say(a); await p.selectOption('#currency', 'EUR'); assert.ok(await p.isDisabled('#download'), a); await p.say('Only EUR'); assert.equal((await p.out()).length, 2); }
+  for (const a of ['Only USD', 'All: every']) { p = await open(csv); await p.say(a); await p.say('April'); await p.selectOption('#currency', 'EUR'); assert.ok(await p.isDisabled('#download'), a); await p.say('Only EUR'); assert.equal((await p.out()).length, 2); }
 }));
 test('page: combined files: month names prove nothing, and a line without amounts is no reason to misread a file', { skip }, () => session(async open => {
   const H = 'Date,Description,Amount\n';
@@ -98,7 +98,9 @@ test('core: check numbers in some lines are not the money-out column', () => {
 });
 test('core: a date column with few dates is not the date; an amount left out because of the column is reported', () => {
   assert.deepEqual(days(BFB.convert('created,refunded_date,description,amount\n2026-04-01,,A,-1.00\n2026-04-02,2026-04-09,B,-2.00\n2026-04-03,,C,-3.00\n', {})), ['4/1', '4/2', '4/3']);
-  const w = BFB.convert('Date,Description,Paid out,Incoming\n04/15/2026,A,5.00,\n04/16/2026,B,,7.00\n', {});
+  const two = BFB.convert('Date,Description,Paid out,Incoming\n04/15/2026,A,5.00,\n04/16/2026,B,,7.00\n', {}); // v0.2.45 finds the other side and says so
+  assert.deepEqual(amounts(two), [-500, 700]); assert.ok(two.warnings.some(x => /"Incoming" as money in/.test(x)));
+  const w = BFB.convert('Date,Description,Amount,Incoming\n04/15/2026,A,-5.00,\n04/16/2026,B,,7.00\n', {});
   assert.ok(w.warnings.some(x => /^1 line\(s\) were left out because the amount column is empty/.test(x)));
 });
 test('page: a column set back to (none) brings the question back; a proven order reaches every combined file', { skip }, () => session(async open => {
