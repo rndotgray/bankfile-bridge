@@ -1,6 +1,6 @@
 # U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 Download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. Users report that recent U.S. Bank QFX files put the sign-on block (SIGNONMSGSRSV1) after the transactions, and Quicken rejects that. The file made here always puts the sign-on block first.
 
@@ -14,7 +14,7 @@ Since late November 2026, Quicken users report that Web Connect (QFX) files down
 
 On the Quicken Community, Quicken staff marked the issue "ONGOING" on December 8, 2026, with no date for a fix (thread checked on December 20, 2026). Some users edit the QFX file by hand in a text editor. The steps below avoid that.
 
-## Steps
+## Steps (these need BankFile Bridge, which isn't available)
 
 1. On the U.S. Bank website, download the same date range as **CSV** (spreadsheet) instead of Quicken/QFX.
 2. Download `bankfile-bridge-free.html` from this repository (open the file on GitHub and use **Download raw file**). Open the saved copy in Chrome or Edge and drop the CSV in.

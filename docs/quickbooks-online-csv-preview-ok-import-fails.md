@@ -1,6 +1,6 @@
 # QuickBooks Online shows the CSV preview but the import fails
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 You uploaded a bank CSV, QuickBooks Online showed the preview, and then the import failed or added fewer transactions than the preview listed. The message may say "We can't upload everything from your file" and count the transactions with "missing or invalid info". Before you change the file and try again, check what actually landed in the account. Then work out whether the problem is in the file or in the account.
 
@@ -37,11 +37,5 @@ If the file covers dates that are already in the account, compare the date, the 
 ## 6. Use a clean file to tell a file problem from an account problem
 
 Make a small file with three ordinary transactions in the 3-column layout (Date, Description, Amount) and upload it to a test account. If that file also fails, the problem is probably the account or the upload settings, not a row in your bank's file. If it imports, go back to your bank's file and change one thing at a time.
-
-To make a clean 3-column file from your bank's CSV or a text PDF, see [make a clean 3-column file](quickbooks-online-csv-columns.md). The free version of BankFile Bridge converts the first 10 transactions of each file, and it leaves out rows with no amount or a 0.00 amount and lists them under the preview, so you can see which rows they were.
-
-## Notes
-
-- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
 
 _Last checked: December 23, 2026._

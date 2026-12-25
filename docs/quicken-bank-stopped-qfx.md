@@ -1,6 +1,6 @@
 # My bank stopped QFX downloads: how to make a Quicken file from a CSV
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 If your bank no longer offers QFX (Web Connect) downloads but still gives you a CSV, you can turn that CSV into a QFX file for Quicken. We haven't tried the import in Quicken yet, and Quicken may refuse the file.
 
@@ -8,7 +8,7 @@ Several banks now offer only CSV or PDF downloads, and Quicken users report QFX 
 
 A text-based PDF statement can work too, if there's no CSV.
 
-## Steps
+## Steps (these need BankFile Bridge, which isn't available)
 
 1. Download the transactions from your bank's website as CSV. If CSV isn't offered, download the statement PDF (it must contain selectable text, not a scan).
 2. Download `bankfile-bridge-free.html` from this repository (open the file on GitHub and use **Download raw file**), open the saved copy in Chrome or Edge, and drop the bank file in. Check the preview: dates, amounts and the number of transactions.

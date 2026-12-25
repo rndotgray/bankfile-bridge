@@ -1,6 +1,6 @@
 # Your bank only gives PDF statements: get them into Quicken, QuickBooks or Xero
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 If the PDF has selectable text (you can highlight a word in it), you may be able to turn it into QFX, QBO, OFX or a QuickBooks Online CSV on your own computer, then check the result against the ending balance printed on the statement. The page reads some text PDF statements, but many layouts don't work yet. If your bank offers a CSV, use that. Scanned PDFs (pictures of paper) can't be read this way.
 
@@ -14,7 +14,7 @@ Open the statement and try to select a line of text with the mouse.
 - If nothing selects, or it looks like a photo, it's a scan. You'll need OCR first, or ask the bank for a CSV or a downloadable statement.
 - If the PDF asks for a password, open it in your browser, print it to a new PDF ("Save as PDF"), and use that copy.
 
-## Steps
+## Steps (these need BankFile Bridge, which isn't available)
 
 1. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in. If the account isn't in US dollars, pick its currency under **Currency**.
 2. Check the **Preview**. Make sure the number of transactions and the dates match the statement. If the statement period is shown, make sure the years are right, since many statements print dates without a year.

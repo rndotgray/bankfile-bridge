@@ -1,6 +1,6 @@
 # Polish bank statements in Xero or QuickBooks Online
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 A statement from a Polish bank usually has four things an import screen doesn't expect: Polish column names, dates like `02.07.2026`, amounts like `2 400,00`, and often a CSV saved in Windows-1250 instead of UTF-8. This guide turns the bank's CSV or text PDF into a file Xero or QuickBooks Online can read.
 
@@ -11,7 +11,7 @@ A statement from a Polish bank usually has four things an import screen doesn't 
 - **Money out and money in in separate columns.** "Obciążenia" (money out) and "Uznania" (money in) say which way the money went. Xero and QuickBooks Online need one amount per row with money out as a negative number.
 - **Garbled letters.** A CSV saved in Windows-1250 opened as if it were Windows-1252 turns "KARTĄ" into "KART¥" and "Tytuł" into "Tytu³".
 
-## Steps
+## Steps (these need BankFile Bridge, which isn't available)
 
 1. Download the statement from your bank as CSV if you can. A PDF works too if it has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
