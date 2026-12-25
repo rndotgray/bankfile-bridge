@@ -59,6 +59,8 @@ Date,Description,Amount
 11/05/2026,TRANSFER FROM SAVINGS,1000.00
 ```
 
+If QuickBooks already took some rows from an earlier upload, check which ones are there before you upload the cleaned file. Leave those rows out, or you'll have them twice.
+
 The zero-amount row is dropped because there's nothing to import. Keep it if you want a record of it, but it won't change any balance.
 
 ## Doing it without editing by hand

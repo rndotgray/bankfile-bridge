@@ -22,6 +22,8 @@ Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (u
 6. Under **Make a file for**, choose **Xero, Wave, GnuCash, others (.ofx)** and click **Download**. If no ending balance was read, the page asks for it first.
 7. In Xero, open the bank account and import the statement file.
 
+If you already imported the statement with the signs reversed, delete that import in Xero first. If you import the corrected file on top of it, every transaction will be there twice, once each way round.
+
 ## What we tested
 
 We tested made-up statements, not real ones:
