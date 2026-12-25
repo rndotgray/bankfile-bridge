@@ -17,17 +17,19 @@ It makes QBO, QFX, OFX and QuickBooks Online CSV files, and also reads some text
 
 ## If you imported a file it made
 
-A wrong file can look normal in your accounting software. Open your statement on your bank's website, put it next to the imported transactions, and check these in order:
+If you used QFX Repair, check its file the same way.
+
+A wrong file can look normal in your accounting software. Open your statement on your bank's website and compare every imported transaction with it, including months you've already reconciled. Check:
 
 1. **Account.** All the transactions belong to the account you imported them into.
 2. **Number of transactions.** Count them in the statement and in your software. If the numbers differ, look for a missing line, a line that is there twice, or a total or balance that became a transaction.
-3. **Amounts.** Compare the largest one and a few small ones. An amount can be 100 times too large. Checking a few amounts can show you a problem, but it can't rule one out. Compare every transaction you imported.
+3. **Amounts.** An amount can be 100 times too large.
 4. **Money in and money out.** Purchases should be money out. Card payments and refunds should be money in on the card account.
-5. **Dates.** Check the year first. Then compare several transactions dated the 1st to the 12th: their day and month can be swapped and still look like normal dates.
+5. **Dates.** Check the year. The day and month can also be swapped, and for the 1st to the 12th that still looks like a normal date.
 6. **Currency.** It's the currency of your account.
 7. **Ending balance.** It matches the statement on the same day. A matching balance doesn't prove that the dates are right.
 
-If something is wrong, back up your books before you change anything. If the transactions are reconciled or in a closed period, or if you used the numbers for a tax return, talk to your bookkeeper or tax preparer first. Then remove the wrong import and enter the transactions again from the statement, or import a file you downloaded directly from your bank.
+If everything matches, you don't need to change anything. If something is wrong, check the rest first, and back up your books before you change anything. If the transactions are reconciled or in a closed period, or if you used the numbers for a tax return, talk to your bookkeeper or tax preparer first. Then remove the wrong import and enter the transactions again from the statement, or import a file you downloaded directly from your bank.
 
 ## Download
 
