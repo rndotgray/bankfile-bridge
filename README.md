@@ -1,6 +1,16 @@
 # BankFile Bridge (free version)
 
-Convert bank and credit card statements (CSV, and some text PDFs) into QBO, QFX, OFX and QuickBooks Online CSV files, in your browser, offline.
+Turn a bank CSV into a file for your accounting software, and compare the dates and amounts with your statement before you save it. Nothing is uploaded.
+
+It makes QBO, QFX, OFX and QuickBooks Online CSV files, and also reads some text PDF statements.
+
+**Known problems in v0.2.49.** It can save a wrong file without a warning when:
+
+- the amounts are in cents (for example, a column named "Amount (cents)")
+- dates start with a two-digit year (26-03-02)
+- one file holds more than one account
+
+Please don't use v0.2.49 for these files. Also check Currency before you save: for some files in another currency, it stays on USD without a warning. We're fixing this.
 
 - One HTML file. Download it, open it in Chrome or Edge, drop in a statement.
 - Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`). The page's one outside link, to the paid version, opens only if you click it.
