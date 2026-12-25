@@ -1,6 +1,6 @@
 # BankFile Bridge (free version)
 
-Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and QuickBooks Online CSV files, in your browser, offline.
+Convert bank and credit card statements (CSV, and some text PDFs) into QBO, QFX, OFX and QuickBooks Online CSV files, in your browser, offline.
 
 - One HTML file. Download it, open it in Chrome or Edge, drop in a statement.
 - Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`). The page's one outside link, to the paid version, opens only if you click it.
@@ -27,14 +27,14 @@ Have a copy from before? The version is at the bottom of the page. In v0.2.48 an
 | Quicken | Quicken (.qfx) | File > File Import > Web Connect (.QFX) File |
 | Xero, Wave, GnuCash and others | Xero, Wave, GnuCash, others (.ofx) | Use the bank statement import of your software |
 
-From your bank, download the CSV if there is one; otherwise use the PDF statement from its website. We have tried the import itself in GnuCash and in Xero's demo company, not yet in the others (see [Where it has been tested](#where-it-has-been-tested)).
+From your bank, download the CSV if there is one; otherwise try the PDF statement from its website. The page reads some text PDF statements, but many layouts don't work yet. We have tried the import itself in GnuCash and in Xero's demo company, not yet in the others (see [Where it has been tested](#where-it-has-been-tested)).
 
 ## Free version and paid version
 
 | | Free (this repository) | Paid ($39 once) |
 |---|---|---|
 | Transactions per file | 10 | Unlimited |
-| PDF and CSV input | Yes | Yes |
+| CSV and some text PDFs as input | Yes | Yes |
 | QBO, QFX, OFX, QuickBooks Online CSV | Yes | Yes |
 | Combine several CSV statements of one account into one file | No (one file at a time) | Yes |
 | Check the running balance column, and the opening and ending balances you enter | First 10 transactions only; the balances you enter are checked only if the whole file was converted | Yes |
@@ -80,6 +80,7 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 | WebKit 2.52 on Linux, the browser engine that Safari is built on: the same files, with the same results (same version) | |
 | Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: dates and amounts were right on all 62 lines (v0.2.39). In one, the ending balance, the last day of the period and some descriptions were wrong; v0.2.40 changes how these are read. Two statements cover two accounts each; since v0.2.43 the page asks which account to convert | |
 | 15 other published text-PDF samples, most of them "how to read your statement" guides (v0.2.44): 8 could not be read, and the page said so. On the other 7, no wrong date or amount could be saved unless you told the page to go ahead after its question. We used these samples to fix the page, so your statement can do worse | Most of these layouts with a real statement |
+| We also tried 17 published PDF samples that we hadn't used while building the page (v0.2.49). 11 could not be read (5 of those were images or had no transaction table), and the other 6 stopped with a question. None was saved without asking | |
 
 If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
 
