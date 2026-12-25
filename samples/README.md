@@ -5,7 +5,7 @@ All names, amounts and accounts are made up. Use them to check that a converted 
 | File | Layout | Expected result |
 |---|---|---|
 | checking-us.csv | Date, Description, Amount, Balance (US checking) | 5 transactions, ending balance 3853.43 |
-| card-positive-purchases.csv | Card export where purchases are positive (turn on "Flip signs") | 4 transactions, purchases negative, payment +150.00 |
+| card-positive-purchases.csv | Card export where purchases are positive (the page asks; choose "Flip the signs") | 4 transactions, purchases negative, payment +150.00 |
 | debit-credit-columns.csv | Separate Debit and Credit columns, ISO dates | 4 transactions, net -726.49 |
 | qbo-messy.csv | A messy CSV: an account line on top, weekday after the date, $ and parentheses, a total line, a zero amount (used in [docs/quickbooks-online-csv-rejected-rows.md](../docs/quickbooks-online-csv-rejected-rows.md)) | 4 transactions, 2 lines skipped, net +3037.93 |
 | xero-uk-dates.csv | UK statement, day-first dates (used in [docs/xero-csv-dates-swapped.md](../docs/xero-csv-dates-swapped.md)) | 6 transactions in November 2026, net +915.55 |

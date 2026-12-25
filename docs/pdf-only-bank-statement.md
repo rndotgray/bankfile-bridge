@@ -25,7 +25,7 @@ Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (u
    - **QuickBooks Desktop (.qbo Web Connect)** for QuickBooks Desktop.
    - **QuickBooks Online (3-column .csv)** for QuickBooks Online.
    - **Xero, Wave, GnuCash, others (.ofx)** for most other programs.
-6. Click **Download** and import the file the usual way in your program.
+6. Click **Download** and import the file the usual way in your program. Import into a new test account first. We haven't tried importing into Quicken or QuickBooks yet.
 
 A quick way to check the result (made-up numbers): if the statement's beginning balance is 1,200.00 and the converted transactions add up to −340.25, the ending balance should be 859.75. If it isn't, a line was missed or read twice.
 

@@ -41,7 +41,9 @@ From your bank, download the CSV if there is one; otherwise use the PDF statemen
 | Updates | This repository | 1 year of free updates |
 
 Before you buy, use the free version to check the first 10 transactions of your own statement. It can't show whether the rest of the statement is right.
-Paid version: https://payhip.com/b/xcP1b (full refund if it doesn't read your statements correctly, or if QuickBooks or Quicken refuses to import the file, and you email us within 14 days of purchase).
+Paid version: https://payhip.com/b/xcP1b
+
+Full refund if it doesn't read your statements correctly, or if QuickBooks or Quicken refuses to import the file it makes. Write to the contact email in your Payhip receipt within 14 days of purchase.
 
 ## Bank stopped offering QFX or QBO downloads?
 
@@ -69,7 +71,7 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 | Checked | Not yet checked |
 |---|---|
 | Chrome and Edge on Windows: five published PDF samples, made-up CSV files and the page itself (v0.2.36) | Importing into Quicken (Windows or Mac) |
-| Chrome on Windows, paid and free version: made-up files, and three PDF files that need a password (v0.2.48) | |
+| Chrome on Windows, paid and free version: made-up files, and three password-protected PDF files, which the page refused with a message (v0.2.48) | |
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
 | GnuCash 5.5 on Linux: made-up files imported through its own import window, then every date, amount and description compared with the original. This covered OFX, QFX and QBO, checking and card accounts, five currencies, 5,000 lines, and importing the same file twice (v0.2.42) | GnuCash on Windows or Mac, importing into Wave |
 | Xero's demo company (Global), December 24, 2026: 10 made-up transactions each as OFX, CSV, QBO and QFX, with the dates, amounts and money in and out all right (v0.2.46) | A real Xero organization or bank account, card accounts in Xero |

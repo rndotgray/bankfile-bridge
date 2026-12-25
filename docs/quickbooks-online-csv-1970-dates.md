@@ -21,7 +21,7 @@ Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (u
 
 1. Download the transactions from your bank again as CSV. A text PDF statement also works (not a scan).
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
-3. Check the dates in the **Preview**. If they are wrong, set **Dates in the file are** to the order your bank uses (month/day/year or day/month/year). If the page says the dates are ambiguous, check a date where the day is above 12.
+3. Check the dates in the **Preview**. If they are wrong, set **Dates in the file are** to the order your bank uses (month/day/year or day/month/year). If the page asks what a date such as 03/04/2026 means, pick the answer that matches your statement. The download stays off until you do.
 4. Under **Make a file for**, choose **QuickBooks Online (3-column .csv)** and click **Download**.
 5. In QuickBooks Online, upload the new file. When you map the columns, pick the date format the new file uses. It is written day first (DD/MM/YYYY) when your bank writes the day first, and month first (MM/DD/YYYY) otherwise, including for year-first dates like 2026-12-03. If you aren't sure, open the file in a text editor and look at a date where the day is above 12.
 
