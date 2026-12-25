@@ -1,19 +1,12 @@
 # BankFile Bridge (free version)
 
-> **If you already have a copy of BankFile Bridge, please stop using it for now, and [check any file you imported](#if-you-imported-a-file-it-made).**
+> **If you already have a copy of BankFile Bridge, please stop using it, and [check any file you imported](#if-you-imported-a-file-it-made).**
 >
-> In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads while we work on it.
+> In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads.
 >
 > The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars. There may be others.
 
-Turn a bank CSV into a file for your accounting software, and compare the dates and amounts with your statement before you save it. Nothing is uploaded.
-
-It makes QBO, QFX, OFX and QuickBooks Online CSV files, and also reads some text PDF statements.
-
-- One HTML file that you open in Chrome or Edge.
-- Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`). The page's one outside link, to the paid version, opens only if you click it.
-- No account, no install.
-- Free for the first 10 transactions of each file, so you can check how the dates, amounts and signs of those lines come out for your own statement. The paid version isn't on sale right now. If you already bought it, the refund terms in your receipt haven't changed.
+BankFile Bridge turns a bank CSV into a file for accounting software.
 
 ## If you imported a file it made
 
@@ -33,7 +26,7 @@ If everything matches, you don't need to change anything. If something is wrong,
 
 ## Download
 
-There is no download right now. This page will say so when there is one again.
+There is no download.
 
 What earlier versions could get wrong, and what to check: [older versions](docs/older-versions.md).
 
@@ -61,17 +54,17 @@ From your bank, download the CSV if there is one; otherwise try the PDF statemen
 | Check the running balance column, and the opening and ending balances you enter | First 10 transactions only; the balances you enter are checked only if the whole file was converted | Yes |
 | Updates | This repository | 1 year of free updates |
 
-The paid version isn't on sale right now. If you already bought it, the refund terms in your receipt haven't changed.
+The paid version isn't on sale. If you already bought it, the refund terms in your receipt haven't changed.
 
 Full refund if it doesn't read your statements correctly, or if QuickBooks or Quicken refuses to import the file it makes. Write to the contact email in your Payhip receipt within 14 days of purchase.
 
 ## Bank stopped offering QFX or QBO downloads?
 
-The converter is meant for this, but it can't be downloaded right now. The guide for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
+The converter is meant for this, but it can't be downloaded. The guide for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
 
 ## Check a bank CSV before you upload it
 
-`import-checker.html` lists the lines of a bank CSV that QuickBooks Online or Xero are likely to reject or misread, and what to change. It runs offline and is free. It only checks the file and doesn't change it.
+The import checker can't be downloaded either. In our own tests, it gave wrong advice about some dates and amounts. If you have a copy of `import-checker.html`, please stop using it, and compare any file you changed on its advice with your bank statement.
 
 ## Guides
 
@@ -87,6 +80,8 @@ The converter is meant for this, but it can't be downloaded right now. The guide
 - [Polish bank statements in Xero or QuickBooks Online](docs/polish-bank-statements.md)
 
 ## Where it has been tested
+
+These checks don't cover the problems at the top of this page.
 
 | Checked | Not yet checked |
 |---|---|
