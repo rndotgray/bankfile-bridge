@@ -1,5 +1,7 @@
 # Sample statements (fictional)
 
+BankFile Bridge can't be downloaded. The notes below about converting a file need it.
+
 All names, amounts and accounts are made up. Use them to check that a converted file imports into your software before trying a real statement.
 
 | File | Layout | Expected result |
