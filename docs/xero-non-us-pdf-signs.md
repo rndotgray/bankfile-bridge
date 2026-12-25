@@ -1,5 +1,7 @@
 # Xero and a bank PDF from outside the US: money in and money out come out reversed
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 If Xero shows your salary as spent money and your shop payments as received, the signs were lost between the statement and the import. It can happen with statements that don't use "Withdrawals" and "Deposits", such as UK statements with "Paid out" and "Paid in", or statements that put one amount on each line with "CR" or "DR" after it.
 
 This guide turns a text PDF statement into an OFX file. In OFX every amount carries its own sign (money out is negative), so Xero doesn't have to guess.
@@ -11,8 +13,6 @@ A CSV made by copying a PDF into a spreadsheet usually keeps the numbers and dro
 Guides by bookkeepers and posts on Xero Community say Xero expects money out as a negative amount in a CSV and has no setting to reverse the signs after import. We did not find this on Xero's own help pages.
 
 ## Steps
-
-Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
 
 1. Check that the PDF has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in.
@@ -49,6 +49,6 @@ For PDF statements in general, see [Your bank only gives PDF statements](pdf-onl
 ## Notes
 
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- The free version converts the first 10 transactions of each file.
 
 _Last checked: December 24, 2026._

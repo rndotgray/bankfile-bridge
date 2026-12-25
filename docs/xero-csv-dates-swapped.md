@@ -1,5 +1,7 @@
 # Xero bank statement CSV: dates come in with day and month swapped
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 You import a CSV bank statement into Xero and 3 November shows up as 11 March. Or some rows import with odd dates and others are rejected. In both cases Xero read the dates in a different order from the one the bank used.
 
 ## Why it happens
@@ -39,7 +41,5 @@ Read day-first, these are six November transactions. Read month-first, the first
 ## Or skip the CSV date question
 
 OFX files store dates as `20261103` (year, month, day), so there's nothing to misread. BankFile Bridge turns a bank CSV into an OFX file for Xero. We have imported 10 made-up transactions into Xero's demo company this way, and the dates and amounts were right (v0.2.46, December 2026). We haven't tried it with a real Xero organization. It works out the date order from the file. When every day is 12 or less, it asks which date is meant and holds the download until you answer. The page starts with USD, so pick your own currency under **Currency** too. It runs offline in your browser and is free for up to 10 transactions per file: https://github.com/rndotgray/bankfile-bridge
-
-The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
 _Last checked: December 24, 2026._

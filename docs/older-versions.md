@@ -1,5 +1,11 @@
 # Problems in older versions of BankFile Bridge
 
+> **If you already have a copy of BankFile Bridge, please stop using it for now, and [check any file you imported](../README.md#if-you-imported-a-file-it-made).**
+>
+> In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads while we work on it.
+>
+> The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars. There may be others.
+
 Open the page and look at the bottom: it says, for example, "BankFile Bridge v0.2.49".
 
 If you have already made a file with any version, compare the number of transactions, the total, the dates and the currency with your original statement before you rely on it.
@@ -17,7 +23,7 @@ We're fixing this.
 
 ## Fixed in later versions
 
-If one of these fits a file you converted, [download the current version](https://github.com/rndotgray/bankfile-bridge#download), convert the file again and compare it with your statement.
+If one of these fits a file you converted, compare that file with your statement. There is no version to download right now, so where this page says to download it or to convert a file again, please wait.
 
 If you downloaded v0.2.25 or earlier (the version is at the bottom of the page), download it again. In those versions, settings from one file, such as "Flip signs", the account number and the ending balance, stayed on when you opened the next file, so the second file could get the wrong signs, account details or balance. Check any file you converted that way against the original statement. Since v0.2.26, each file starts from the default settings.
 

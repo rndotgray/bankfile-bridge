@@ -1,5 +1,7 @@
 # QuickBooks Online shows the CSV preview but the import fails
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 You uploaded a bank CSV, QuickBooks Online showed the preview, and then the import failed or added fewer transactions than the preview listed. The message may say "We can't upload everything from your file" and count the transactions with "missing or invalid info". Before you change the file and try again, check what actually landed in the account. Then work out whether the problem is in the file or in the account.
 
 We have not reproduced this exact error in our own QuickBooks Online company. The checks below come from what QuickBooks asks of a bank CSV and from test files we made, so treat them as a way to narrow the problem down, not as a list of confirmed causes.
@@ -38,11 +40,8 @@ Make a small file with three ordinary transactions in the 3-column layout (Date,
 
 To make a clean 3-column file from your bank's CSV or a text PDF, see [make a clean 3-column file](quickbooks-online-csv-columns.md). The free version of BankFile Bridge converts the first 10 transactions of each file, and it leaves out rows with no amount or a 0.00 amount and lists them under the preview, so you can see which rows they were.
 
-Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
-
 ## Notes
 
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
 _Last checked: December 23, 2026._

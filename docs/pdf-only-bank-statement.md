@@ -1,5 +1,7 @@
 # Your bank only gives PDF statements: get them into Quicken, QuickBooks or Xero
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 If the PDF has selectable text (you can highlight a word in it), you may be able to turn it into QFX, QBO, OFX or a QuickBooks Online CSV on your own computer, then check the result against the ending balance printed on the statement. The page reads some text PDF statements, but many layouts don't work yet. If your bank offers a CSV, use that. Scanned PDFs (pictures of paper) can't be read this way.
 
 The free version converts the first 10 transactions of each file. That lets you check the dates, amounts and signs of those lines, not the rest of the statement.
@@ -13,8 +15,6 @@ Open the statement and try to select a line of text with the mouse.
 - If the PDF asks for a password, open it in your browser, print it to a new PDF ("Save as PDF"), and use that copy.
 
 ## Steps
-
-Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
 
 1. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in. If the account isn't in US dollars, pick its currency under **Currency**.
 2. Check the **Preview**. Make sure the number of transactions and the dates match the statement. If the statement period is shown, make sure the years are right, since many statements print dates without a year.
@@ -40,6 +40,6 @@ We have tested the PDF reading on made-up statements and on sample statements th
 ## Notes
 
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- The free version converts the first 10 transactions of each file.
 
 _Last checked: December 24, 2026._

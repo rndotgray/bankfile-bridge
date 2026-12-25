@@ -1,5 +1,7 @@
 # QuickBooks Online won't accept your bank CSV: make a clean 3-column file
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 QuickBooks Online accepts a bank CSV with three columns (Date, Description, Amount) or four columns (Date, Description, Credit, Debit). This guide makes the 3-column file: one date format for every row, and money out as negative numbers. Most bank CSVs have extra columns, summary rows at the top, or separate debit and credit columns, and that is where uploads fail.
 
 ## Why your file is rejected
@@ -14,8 +16,6 @@ QuickBooks' own help page on formatting bank CSV files (checked December 20, 202
 People on the QuickBooks Community describe hours of trying, and a "doesn't recognize the columns" or "date or amount format" error even after cutting the file down to three columns. The usual cause is something you can't see in a spreadsheet: a balance row, a second date column, a summary line above the header, or a thousands separator.
 
 ## Steps
-
-Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
 
 1. Download the transactions from your bank as CSV. A text PDF statement also works (not a scan).
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
@@ -45,6 +45,6 @@ We have not yet confirmed this upload in our own QuickBooks Online company. If i
 ## Notes
 
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- The free version converts the first 10 transactions of each file.
 
 _Last checked: December 20, 2026._
