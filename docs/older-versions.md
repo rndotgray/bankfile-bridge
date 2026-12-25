@@ -120,3 +120,7 @@ Up to v0.2.46, some CSV files from banks outside the US were converted with the 
 Compare the amounts and the number of transactions with your statement. If they don't fit, convert the file again. If the page can't tell which column is the amount, it now stops and asks you to choose it under **Columns**.
 
 Up to v0.2.47, a credit card CSV with one amount column could come out with every sign the wrong way round, without a word from the page. This happened when purchases had no minus sign, payments did, and the page knew none of the descriptions. A balance column didn't help, because on a card it can show what you owe. The page now shows you one line and asks, unless something in the file says which amounts are money out. It asks about some bank account files too. If you converted a card file, check that purchases are money out in your software. If they are money in, convert the file again.
+
+Up to v0.2.48, a CSV with two balance columns, one before and one after each transaction, could come out with money in and money out the wrong way round when its amounts had no signs, even after you answered the question on the page. The ending balance could be the one before the last transaction. If your bank's file has two balance columns, compare a few lines and the ending balance with your statement.
+
+In v0.2.47 and v0.2.48, a DATEV export for bookkeeping could be read as one transaction of 1.00. It is not a bank statement, and the page now stops and says so.

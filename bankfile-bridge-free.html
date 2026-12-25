@@ -736,6 +736,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
 
   function convert(text, options) {
     options = Object.assign({ dateColumn: 'auto', dateOrder: 'auto', invertSign: false, currency: 'USD', maxRows: null }, options || {});
+    if (/^\ufeff?"?(?:EXTF|DTVF)"?[;,]/.test(text)) throw new Error('This is a DATEV export for bookkeeping, not a bank statement, and this page can\'t read it. Download a CSV from your bank instead.');
     const a = analyze(text, options);
     const { rows, map, dataStart } = a;
     const csv = !options.fromPdf; // the PDF reader has settled signs, accounts and totals itself
@@ -948,21 +949,44 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     const num = (r, c) => parseAmount(r[c], decimalComma, digits) || 0;
     const marked = headSays || useIndicator || againstSigns || typeCol >= 0 || crOnly || takeFee || /^net\b/.test(head[map.amount] || ''); // another column or a mark says it
     const known = useIndicator || typeCol >= 0 || crOnly || takeFee || /^net\b/.test(head[map.amount] || '') || moneyRows.some(r => /^\s*\+/.test(r[map.amount]));
+    // Two balance columns, before and after each transaction: their difference is the amount, whichever order the lines are in
+    const twoBal = csv ? balancePair() : null;
+    if (twoBal && !(options.mapping && options.mapping.balance >= 0)) map.balance = twoBal.after;
+    function balancePair() {
+      const mine = [map.amount, map.debit, map.credit, map.desc, map.memo, dateIdx, ...dayCols], l = body.filter(r => hasMoney(r) && parseDate(r[dateIdx], det.order) && !notBooked(r) && !otherCur(r) && !isTotal(r));
+      const val = (r, c) => r[c] && /\d/.test(r[c]) ? parseAmount(r[c], decimalComma, digits) : null, by = r => map.amount !== undefined ? val(r, map.amount) : Math.abs(val(r, map.credit) || 0) - Math.abs(val(r, map.debit) || 0);
+      const cols = l.length ? l[0].map((_, c) => c).filter(c => !mine.includes(c) && l.every(r => val(r, c) !== null)) : [], day = r => { const d = parseDate(r[dateIdx], det.order); return d.y * 10000 + d.m * 100 + d.d; };
+      const was = c => /before|prior|prev|opening|start|begin|\bold|\bvor|anfang|\balt|anterior|inicial|initial|iniziale|preced|pr[ée]c[ée]d|avant|voor|przed|f[öø]re?\b|^前|前残高|取引前|\bb\/f|brought/i.test(head[c] || ''), is = c => /after|\bnew|closing|\bc\/f|carried|ending|current|result|posterior|final|nuovo|nuevo|nouveau|apr[èe]s|\bnach|\bneu|\bend|eind|nieuw|\bpo\b|efter|\better\b|取引後|後残高/i.test(head[c] || '');
+      for (const b of cols) for (const c of cols) {
+        if (b === c || !l.every(r => Math.abs(val(r, c) - val(r, b)) === Math.abs(by(r)))) continue;
+        const chain = x => x.length > 1 && x.slice(1).every((r, i) => val(r, b) === val(x[i], c)), down = chain(l), up = chain(l.slice().reverse()), said = (was(b) && !was(c)) || (is(c) && !is(b)), against = (was(c) && !was(b)) || (is(b) && !is(c));
+        if (against || !(down || up || said || l.length === 1)) continue;
+        const way = day(l[l.length - 1]) - day(l[0]), last = down === up ? (way < 0 ? l[0] : l[l.length - 1]) : down ? l[l.length - 1] : l[0]; // read backwards, the two columns trade places: the dates tell, if the headings don't
+        if (said || (down && way > 0) || (up && way < 0)) return { after: c, last: val(last, c), move: r => Math.sign(val(r, c) - val(r, b)) };
+        if (!way && b < c) return { after: c, last: val(last, c), move: r => Math.sign(val(r, c) - val(r, b)), unsure: true };
+      }
+      return null;
+    }
     const signs = oneColumn && !againstSigns ? signsOf(moneyRows, { amt: r => num(r, map.amount), bal: r => map.balance !== undefined && r[map.balance] ? parseAmount(r[map.balance], decimalComma, digits) : null,
       text: r => `${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`.trim(), known, plain: plainAmounts(moneyRows), cells: r => r.filter((_, c) => c !== map.desc && c !== map.memo) }) : { kind: '' };
+    if (twoBal && oneColumn && !againstSigns && !known && plainAmounts(moneyRows)) { signs.kind = ''; signs.row = moneyRows[0]; signs.byBalance = new Map(moneyRows.map(r => [r, twoBal.move(r)])); }
     // Do the signs stand as an account needs them? Something in the file has to say so and nothing may speak against it: a column
     // that says debit or credit, the account numbers of the other side, or descriptions that hardly stand on a card the other way round
-    const sureSigns = list => {
+    const sureSigns = (list, noWords) => { // noWords: a file whose balances could be what is owed on a card. A shop can be called "Salary Guide Books", so descriptions don't settle it
       const own = [map.amount, map.balance, dateIdx, ...dayCols], cells = r => r.filter((v, c) => v && !own.includes(c)), l = list.map(x => x[0]), way = new Map(list), v = r => way.get(r);
       const tell = r => [sureSide(cells(r).join(' | ')), ...cells(r).map(x => labelSide(x)), wordSide(`${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`) * 0.5].map(x => x * v(r)), told = l.map(tell);
       if (told.flat().some(x => x < 0)) return false;
+      // a refund with a minus: on a card file the wrong way round it has one, on an account hardly ever
+      if (l.some(r => v(r) < 0 && GIVEN_BACK.test(`${r[map.desc] || ''} ${map.memo !== undefined ? r[map.memo] || '' : ''}`))) return false;
       // where most lines are money in and don't say why, as on a card the wrong way round, one description is not enough
+      // the text download of ABN AMRO, which only accounts have: account, currency, date, balance before, balance after, date, amount, text
+      if (!a.header && l.every(r => r.length === 8 && /^\d{9,10}$/.test(r[0]) && /^[A-Z]{3}$/.test(r[1]) && /^\d{8}$/.test(r[2]) && /^\d{8}$/.test(r[5]))) return true;
       const good = new Set(l.filter((r, i) => told[i].includes(1)).map(r => r[map.desc]));
-      if (good.size > (l.filter(r => v(r) > 0).length * 2 > l.length && l.some((r, i) => v(r) > 0 && !told[i].includes(1)) ? 1 : 0)) return true;
+      if (!noWords && good.size > (l.filter(r => v(r) > 0).length * 2 > l.length && l.some((r, i) => v(r) > 0 && !told[i].includes(1)) ? 1 : 0)) return true;
       const width = Math.max(...l.map(r => r.length)), isOut = x => OUT_WORD.test(norm(x || '')), isIn = x => IN_WORD.test(norm(x || ''));
       for (let c = 0; c < width; c++) if (!own.includes(c) && c !== map.desc && l.some(r => v(r) < 0) && l.some(r => v(r) > 0) && l.every(r => (v(r) < 0 ? isOut : isIn)(r[c]))) return true;
       const top = rows.slice(0, a.headerRow + 1).flat().join(' ');
-      const card = options.card || /card|kart[ey]|kort(?!ing)|carte|tarjeta|cart[ãa]o|carta/i.test(top);
+      const card = options.card || /\bowed?\b|outstanding|card|kart[ey]|kort(?!ing)|carte|tarjeta|cart[ãa]o|carta/i.test(top);
       if (card) return false;
       return l.some(r => cells(r).some(x => /^[A-Z]{2}\d{2} ?[\dA-Z]{4}(?: ?[\dA-Z]{4}){2,6}(?: ?[\dA-Z]{1,3})?$/.test(x)));
     };
@@ -974,7 +998,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     else if (!signs.kind && !signs.byBalance && oneColumn && !marked) {
       // "Paid Out/In", -92.30 and 2010.97, and a balance that moves by them: an account, or a card on which 2010.97 was spent
       // and the balance is what is owed. The two look the same, so only a description that can hardly be anything else tells.
-      if (!sureSigns(moneyRows.map(r => [r, Math.sign(num(r, map.amount))]))) { signs.proved = false; sidesUnclear = signs.unsaid = true; }
+      if (!sureSigns(moneyRows.map(r => [r, Math.sign(num(r, map.amount))]), twoBal)) { signs.proved = false; sidesUnclear = signs.unsaid = true; }
     }
     if (sidesUnclear && oneColumn && !signs.kind && !signs.proved && moneyRows.length) { signs.kind = 'one'; signs.row = moneyRows.find(r => num(r, map.amount) > 0) || moneyRows[0]; }
     if (signs.kind === 'one' && signs.row) { // not a line that has a counterpart with the other sign on the same day
@@ -1001,9 +1025,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
     // Balances that mostly rise, or a heading for both sides: it is an account, or a card and they are what is owed. One line tells.
     const eitherWay = map.amount !== undefined && a.header && bothSides(norm(a.header[map.amount])) === 'both';
     const oldestIn = signs.byBalance && (options.oldestOut || {})[signs.row.join('|')] === false; // the oldest line is money in, and every other one takes from the balance: spending, or payments on a card
-    if (signs.byBalance && signs.byBalance.size && (eitherWay || oldestIn && [...signs.byBalance.values()].every(v => v < 0) || [...signs.byBalance.values()].filter(v => v > 0).length * 2 >= signs.byBalance.size)) {
+    if (signs.byBalance && signs.byBalance.size && (eitherWay || twoBal || oldestIn && [...signs.byBalance.values()].every(v => v < 0) || [...signs.byBalance.values()].filter(v => v > 0).length * 2 >= signs.byBalance.size)) {
       const [up, way] = [...signs.byBalance].find(([, v]) => v > 0) || [...signs.byBalance][0], said = (options.oldestOut || {})['up ' + up.join('|')];
-      const bank = sureSigns([...signs.byBalance]); // "PAYROLL" where the balance rises
+      const bank = sureSigns([...signs.byBalance], twoBal); // "PAYROLL" where the balance rises
       if (said === undefined && !bank) { signs.kind = 'up'; signs.row = up; }
       else if (said !== undefined && said === way > 0) signs.byBalance.forEach((v, r) => signs.byBalance.set(r, -v));
     }
@@ -1130,6 +1154,9 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
       endBal = ((down !== up ? down : fileAscending) ? sameDay[sameDay.length - 1] : sameDay[0]).balance;
     }
 
+    // Two balance columns also show which line came last. Within one day, without headings that say it, nothing does.
+    if (twoBal && twoBal.after === map.balance && !truncated) endBal = twoBal.unsure ? null : twoBal.last;
+
     const total = txns.reduce((s, t) => s + t.amount, 0);
     const balanceCheck = checkBalance(txns, total, options, truncated, digits);
     if (balanceCheck && balanceCheck.message) warnings.push(balanceCheck.message);
@@ -1175,6 +1202,7 @@ globalThis.pdfjsLib={"AbortException":Ut,"AnnotationEditorLayer":Gt,"AnnotationE
   const SURE_IN = /(?<!\p{L})(?:payment.{0,12}thank you|thank you.{0,12}payment|payment received|received money from|refund(?! protection| plan| policy)|directdep|mobile deposit|remote deposit|atm (?:\w+ )?deposit|soc(?:ial)? sec(?:urity)?|ssa treas|irs treas|tax ref|zelle (?:payment |transfer |money )?from|munkab[ée]r|t[öo]{2}tasu|mzda|maa[şs] (?:[öo]deme|havale)\p{L}*|gaji|proventos|recibid[oa]|recebid[oa]|re[çc]ue?|ricevut[oa]|erhalten|ontvangen|r[üu]ckerstattung|terugbetaling|remboursement|reembolso|rimborso|devoluci[óo]n|зарплата|μισθοδοσ[ίι]α|급여)(?!\p{L})/iu;
   const SURE_OUT = /(?<!\p{L})(?:purchase|eftpos|zelle (?:payment |transfer |money )?to|overdraft|cash wdl|compra|achat|n[áa]kup|zakup|v[áa]s[áa]rl[áa]s|kortk[øo]b|varek[øo]p|k[äa]rtya|alb[ée]rlet|n[áa]jem|v[ýy]b[ěe]r z|kira (?:[öo]deme|havale|bedel)\p{L}*|üür|vuokra|renda|loonlauf|lohnlauf|ενο[ίι]κιο|αγορ[άα]|monthly (?:account |service |maintenance )?fee)(?!\p{L})/iu;
   const BACK = /revers|return|retour|refund|credit|adjust|storno|r[üu]ck|devol|reembols|rembours|rimbors|estorno|cash ?back|waive|avoir|gutschrift|chargeback/i;
+  const GIVEN_BACK = /(?<!\p{L})(?:refund(?:ed)?(?! protection| plan| policy)|purchase (?:returns?|adjustment)|chargeback|(?:fee|interest) (?:reversal|refund)|r[üu]ckerstattung|gutschrift|storno|retour|terugbetaling|remboursement|avoir|reembolso|devoluci[óo]n|devolu[çc][ãa]o|estorno|rimborso)(?!\p{L})/iu;
   const CHECK_NO = /(?:^|\| )(?:check|cheque|chk)(?: paid| no\.?| number)? ?#? ?\d{2,}(?: \||$)/i; // "CHECK # 1021": a check written on the account
   const sureSide = t => { const i = PAY_IN.test(t) || SURE_IN.test(t) && !/revers|storno|\bfees?\b|charge/i.test(t), o = (CASH_OUT.test(t) || SURE_OUT.test(t) || CHECK_NO.test(t)) && !BACK.test(t) && !/\batm (?:\w+ )?deposit/i.test(t); return i === o ? 0 : i ? 1 : -1; };
   // a cell of its own that names the kind of transaction
@@ -1552,7 +1580,7 @@ accounts: severalAccounts(results) }),
     return out.join('\r\n') + '\r\n';
   }
 
-  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, lostLetters, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.48' };
+  return { parseCSV, detectDelimiter, analyze, convert, mergeResults, checkBalance, minorDigitsFor, descMatch, lostLetters, toOFX, toQBOnlineCSV, parseDate, parseAmount, detectDateOrder, fmtAmount, fnv1a64, version: '0.2.49' };
 });
 
 /*
@@ -3381,7 +3409,7 @@ accounts: severalAccounts(results) }),
         const was = onlyCur; onlyCur = '';
         try { batch ? convertBatch() : BFB.convert(text, options()); return run(); } catch { onlyCur = was; }
       }
-      last = null; $('result').classList.add('hidden'); $('error').innerHTML = `<div class="err">${esc(e.message)} Open "Columns" above to pick them by hand.</div>`; return; }
+      last = null; $('result').classList.add('hidden'); $('error').innerHTML = `<div class="err">${esc(e.message)}${/DATEV/.test(e.message) ? '' : ' Open "Columns" above to pick them by hand.'}</div>`; return; }
     const m = last.meta, cur = $('currency').value;
     offerCurrency(m.fileCurrency);
     $('stats').innerHTML = `<div>Transactions<b>${m.count}</b></div><div>Net total<b>${m.currencies && !onlyCur ? 'choose a currency' : `${m.totalText} ${cur}`}</b></div>
