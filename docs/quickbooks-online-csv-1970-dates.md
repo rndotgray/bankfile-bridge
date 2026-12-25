@@ -10,7 +10,7 @@ Bank CSVs often do one of these:
 
 - Mix formats in one column, for example `12/03/2026` on most rows and `2026-12-03` or `Dec 3, 2026` on a few.
 - Write the day first (`03/12/2026` for December 3). That is normal for banks outside the US, but QuickBooks reads it month first if you pick MM/DD/YYYY.
-- Add a weekday to the date (`Tue 03/12/2026`) or a time (`12/03/2026 14:05`).
+- Add a weekday to the date (`Thu 03/12/2026`) or a time (`12/03/2026 14:05`).
 - Put a summary line or a second header above the real header, so the first "dates" QuickBooks sees aren't dates at all.
 
 On a Mac, a CSV saved from Numbers or Excel in the Mac format can also fail. QuickBooks' help asks Mac users to save as a Windows CSV.
@@ -29,7 +29,7 @@ The downloaded file has one header row, dates written the same way on every row 
 
 ## Transactions already imported with 1970 dates
 
-We found no way to change the dates of many imported bank transactions at once. Exclude the 1970 transactions in the Banking feed, then upload the corrected file. Check that you aren't left with the same transactions twice: the QuickBooks Online CSV has no transaction IDs, so QuickBooks can't skip ones you already imported.
+We found no way to change the dates of many imported bank transactions at once. Exclude the 1970 transactions in the Banking feed, then upload the corrected file. If you've already added some of them to your books, undo those first so they go back to the review list, then exclude them. Check that you aren't left with the same transactions twice: the QuickBooks Online CSV has no transaction IDs, so QuickBooks can't skip ones you already imported.
 
 ## "Error Importing" or rows that don't come in
 

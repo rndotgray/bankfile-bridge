@@ -11,7 +11,7 @@ If the format doesn't match the file:
 - dates where both numbers are 12 or less are swapped without any warning (`03/11` becomes March 11);
 - dates with a day over 12 can't be read the other way round (`15/11` has no month 15), so those rows fail.
 
-A statement that covers only the first 12 days of a month is the worst case: every date is ambiguous, so nothing fails and every date is wrong.
+A statement that covers only the first 12 days of a month is the worst case: every date is ambiguous, so nothing fails and almost every date is wrong (only dates like 03/03 stay the same).
 
 ## Try it with a sample file
 
@@ -34,7 +34,7 @@ Read day-first, these are six November transactions. Read month-first, the first
 1. Open the CSV in a text editor and look for a date with a first number above 12. If there is one, the file is day-first. If the second number goes above 12, it's month-first. If neither does, check one transaction against your bank's website.
 2. In the Xero import, choose the date format that matches the file, and check the preview of the first transactions before you finish.
 3. If an earlier import saved the wrong format for that bank account, change it in the saved import settings before you import again.
-4. If you already imported with swapped dates, delete that statement import in Xero, then import again with the right format.
+4. If you already imported with swapped dates, save a copy of those statement lines first, for example as an export. Then delete that statement import in Xero and import again with the right format. If any of the lines fall in a period you've closed or reported on, talk to your accountant before you delete anything.
 
 ## Or skip the CSV date question
 
