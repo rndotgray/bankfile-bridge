@@ -1,5 +1,7 @@
 # Bank statements from Spain or Latin America in Xero or QuickBooks Online
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 Statements from Spanish-speaking banks often trip up Xero and QuickBooks Online in the same few ways. The amounts come out a thousand times too small or are refused. July 2 turns into February 7. Every transaction comes out as money in, or as money out. This guide turns the bank's CSV or text PDF into a file with plain dates, plain amounts and the right signs.
 
 ## What goes wrong
@@ -10,8 +12,6 @@ Statements from Spanish-speaking banks often trip up Xero and QuickBooks Online 
 - **Spanish column names.** "Fecha", "Concepto" and "Importe" are not the headings an import screen looks for, so you end up mapping the columns by hand.
 
 ## Steps
-
-Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
 
 1. Download the statement from your bank as CSV if you can. A PDF works too if it has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
@@ -61,6 +61,6 @@ For statements from other countries where the signs come out reversed, see [Xero
 ## Notes
 
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file. Use it to check the dates and signs of those lines before you buy. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- The free version converts the first 10 transactions of each file.
 
 _Last checked: December 24, 2026._

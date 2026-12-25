@@ -1,5 +1,7 @@
 # My bank stopped QFX downloads: how to make a Quicken file from a CSV
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 If your bank no longer offers QFX (Web Connect) downloads but still gives you a CSV, you can turn that CSV into a QFX file for Quicken. We haven't tried the import in Quicken yet, and Quicken may refuse the file.
 
 Several banks now offer only CSV or PDF downloads, and Quicken users report QFX files that no longer import. Recent examples discussed on the Quicken Community include Navy Federal, Capital One (including Discover cards moved to Capital One), U.S. Bank, Target and E*Trade.
@@ -22,7 +24,7 @@ Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of bank
 
 - We have not yet confirmed this import in our own copy of Quicken. Quicken's help says it doesn't support QFX files made by third-party conversion software, so its support team won't help if a file made here doesn't open: [Web Connect troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/).
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- The free version converts the first 10 transactions of each file.
 - Scanned and password-protected PDFs can't be read.
 
 _Last checked: December 25, 2026._

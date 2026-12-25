@@ -1,5 +1,7 @@
 # QuickBooks Online shows 01/01/1970 dates or "Error Importing" after a CSV upload
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 If every transaction from your bank CSV lands on January 1, 1970, QuickBooks Online couldn't read the dates in the file. People on the QuickBooks Community, Intuit staff among them, describe 01/01/1970 as the date QuickBooks fills in when it can't read the one in the file. The usual cause is a mismatch between the dates in the file and the date format you picked while mapping the columns.
 
 This guide makes a new file with one date format on every row, so the format you pick in QuickBooks matches all of it.
@@ -16,8 +18,6 @@ Bank CSVs often do one of these:
 On a Mac, a CSV saved from Numbers or Excel in the Mac format can also fail. QuickBooks' help asks Mac users to save as a Windows CSV.
 
 ## Steps
-
-Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (up to 10 transactions per file): download the HTML file, then open it in Chrome or Edge.
 
 1. Download the transactions from your bank again as CSV. A text PDF statement also works (not a scan).
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
@@ -47,6 +47,6 @@ For the columns QuickBooks Online accepts, see [QuickBooks Online won't accept y
 ## Notes
 
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file. Use it to check the dates of those lines before you buy. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
+- The free version converts the first 10 transactions of each file.
 
 _Last checked: December 23, 2026._

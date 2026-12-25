@@ -1,32 +1,41 @@
 # BankFile Bridge (free version)
 
+> **If you already have a copy of BankFile Bridge, please stop using it for now, and [check any file you imported](#if-you-imported-a-file-it-made).**
+>
+> In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads while we work on it.
+>
+> The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars. There may be others.
+
 Turn a bank CSV into a file for your accounting software, and compare the dates and amounts with your statement before you save it. Nothing is uploaded.
 
 It makes QBO, QFX, OFX and QuickBooks Online CSV files, and also reads some text PDF statements.
 
-**Known problems in v0.2.49.** It can save a wrong file without a warning when:
-
-- the amounts are in cents (for example, a column named "Amount (cents)")
-- dates start with a two-digit year (26-03-02)
-- one file holds more than one account
-
-Please don't use v0.2.49 for these files. Also check Currency before you save: for some files in another currency, it stays on USD without a warning. We're fixing this. If you have already converted files with this or an earlier version, see [what to check](docs/older-versions.md).
-
-- One HTML file. Download it, open it in Chrome or Edge, drop in a statement.
+- One HTML file that you open in Chrome or Edge.
 - Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`). The page's one outside link, to the paid version, opens only if you click it.
 - No account, no install.
-- Free for the first 10 transactions of each file, so you can check how the dates, amounts and signs of those lines come out for your own statement. The [paid version](https://payhip.com/b/xcP1b) has no limit ($39 once).
+- Free for the first 10 transactions of each file, so you can check how the dates, amounts and signs of those lines come out for your own statement. The paid version isn't on sale right now. If you already bought it, the refund terms in your receipt haven't changed.
+
+## If you imported a file it made
+
+A wrong file can look normal in your accounting software. Open your statement on your bank's website, put it next to the imported transactions, and check these in order:
+
+1. **Account.** All the transactions belong to the account you imported them into.
+2. **Number of transactions.** Count them in the statement and in your software. If the numbers differ, look for a missing line, a line that is there twice, or a total or balance that became a transaction.
+3. **Amounts.** Compare the largest one and a few small ones. An amount can be 100 times too large. Checking a few amounts can show you a problem, but it can't rule one out. Compare every transaction you imported.
+4. **Money in and money out.** Purchases should be money out. Card payments and refunds should be money in on the card account.
+5. **Dates.** Check the year first. Then compare several transactions dated the 1st to the 12th: their day and month can be swapped and still look like normal dates.
+6. **Currency.** It's the currency of your account.
+7. **Ending balance.** It matches the statement on the same day. A matching balance doesn't prove that the dates are right.
+
+If something is wrong, back up your books before you change anything. If the transactions are reconciled or in a closed period, or if you used the numbers for a tax return, talk to your bookkeeper or tax preparer first. Then remove the wrong import and enter the transactions again from the statement, or import a file you downloaded directly from your bank.
 
 ## Download
 
-1. Open [bankfile-bridge-free.html](https://github.com/rndotgray/bankfile-bridge/blob/main/bankfile-bridge-free.html) and click the downward-arrow icon (Download raw file) in the upper-right corner. On a phone or in a narrow window, the download is in the "…" menu there.
-2. Open the downloaded .html file in Chrome or Edge on a computer. On a phone or tablet, the file may open only as a preview, where the buttons don't work.
-3. Click **Try a made-up sample**, or drop in your own statement. The sample has the same data as `samples/checking-us.csv`; the preview should show Transactions 5, From 2026-12-01, To 2026-12-16 and Ending balance 3853.43.
-4. Choose your format and download. To check an import without touching your real books, import into a new test account or a sample company file.
+There is no download right now. This page will say so when there is one again.
 
-Have a copy from before? The version is at the bottom of the page. In v0.2.48 and earlier, some kinds of file could come out with wrong amounts, signs, dates, balances or descriptions. [Which files, and what to check](docs/older-versions.md).
+What earlier versions could get wrong, and what to check: [older versions](docs/older-versions.md).
 
-`SHA256SUMS.txt` lists the SHA-256 checksum of `bankfile-bridge-free.html` and that of `import-checker.html`. `samples/` has six made-up statements in different layouts; the first three come with the QFX each one converts to. `samples/README.md` lists the expected results.
+`SHA256SUMS.txt` lists the SHA-256 checksum of `import-checker.html`. `samples/` has six made-up statements in different layouts.
 
 ## Which format to choose
 
@@ -50,18 +59,17 @@ From your bank, download the CSV if there is one; otherwise try the PDF statemen
 | Check the running balance column, and the opening and ending balances you enter | First 10 transactions only; the balances you enter are checked only if the whole file was converted | Yes |
 | Updates | This repository | 1 year of free updates |
 
-Before you buy, use the free version to check the first 10 transactions of your own statement. It can't show whether the rest of the statement is right.
-Paid version: https://payhip.com/b/xcP1b
+The paid version isn't on sale right now. If you already bought it, the refund terms in your receipt haven't changed.
 
 Full refund if it doesn't read your statements correctly, or if QuickBooks or Quicken refuses to import the file it makes. Write to the contact email in your Payhip receipt within 14 days of purchase.
 
 ## Bank stopped offering QFX or QBO downloads?
 
-Download the CSV (or text PDF) from your bank instead and convert it here. Step-by-step instructions for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
+The converter is meant for this, but it can't be downloaded right now. The guide for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
 
 ## Check a bank CSV before you upload it
 
-`import-checker.html` lists the lines of a bank CSV that QuickBooks Online or Xero are likely to reject or misread, and what to change. It runs offline like the converter and is free. It only checks the file; to make a clean file, use `bankfile-bridge-free.html`.
+`import-checker.html` lists the lines of a bank CSV that QuickBooks Online or Xero are likely to reject or misread, and what to change. It runs offline and is free. It only checks the file and doesn't change it.
 
 ## Guides
 

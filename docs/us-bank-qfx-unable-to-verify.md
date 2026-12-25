@@ -1,5 +1,7 @@
 # U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")
 
+> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+
 Download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. Users report that recent U.S. Bank QFX files put the sign-on block (SIGNONMSGSRSV1) after the transactions, and Quicken rejects that. The file made here always puts the sign-on block first.
 
 We have not yet confirmed this import in our own copy of Quicken. If it fails for you, please open an issue with the exact Quicken message (no account numbers, please). Quicken's help says it doesn't support QFX files made by third-party conversion software, so its support team won't help if a file made here doesn't open: [Web Connect troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/).
@@ -39,7 +41,6 @@ Date,Description,Amount
 ## Notes
 
 - The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file, enough to check that Quicken accepts it. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
-- If you already have a U.S. Bank QFX file, QFX Repair ($15, https://payhip.com/b/vDV7F) can fix it offline instead. Quicken users report that U.S. Bank files downloaded since November 24, 2026 put the sign-on block (SIGNONMSGSRSV1) at the end of the file. QFX Repair moves it to the top and tells you it did. We've tested this on a made-up file with the same layout, not on a real U.S. Bank download, so import into a test account first.
+- The free version converts the first 10 transactions of each file, enough to check that Quicken accepts it.
 
 _Last checked: December 25, 2026._
