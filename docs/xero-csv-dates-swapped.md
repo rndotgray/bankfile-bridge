@@ -1,6 +1,6 @@
 # Xero bank statement CSV: dates come in with day and month swapped
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 You import a CSV bank statement into Xero and 3 November shows up as 11 March. Or some rows import with odd dates and others are rejected. In both cases Xero read the dates in a different order from the one the bank used.
 
@@ -37,9 +37,5 @@ Read day-first, these are six November transactions. Read month-first, the first
 2. In the Xero import, choose the date format that matches the file, and check the preview of the first transactions before you finish.
 3. If an earlier import saved the wrong format for that bank account, change it in the saved import settings before you import again.
 4. If you already imported with swapped dates, save a copy of those statement lines first, for example as an export. Then delete that statement import in Xero and import again with the right format. If any of the lines fall in a period you've closed or reported on, talk to your accountant before you delete anything.
-
-## Or skip the CSV date question
-
-OFX files store dates as `20261103` (year, month, day), so there's nothing to misread. BankFile Bridge turns a bank CSV into an OFX file for Xero. We have imported 10 made-up transactions into Xero's demo company this way, and the dates and amounts were right (v0.2.46, December 2026). We haven't tried it with a real Xero organization. It works out the date order from the file. When every day is 12 or less, it asks which date is meant and holds the download until you answer. The page starts with USD, so pick your own currency under **Currency** too. It runs offline in your browser and is free for up to 10 transactions per file: https://github.com/rndotgray/bankfile-bridge
 
 _Last checked: December 24, 2026._

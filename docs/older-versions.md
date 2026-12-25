@@ -1,14 +1,14 @@
 # Problems in older versions of BankFile Bridge
 
-> **If you already have a copy of BankFile Bridge, please stop using it for now, and [check any file you imported](../README.md#if-you-imported-a-file-it-made).**
+> **If you already have a copy of BankFile Bridge, please stop using it, and [check any file you imported](../README.md#if-you-imported-a-file-it-made).**
 >
-> In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads while we work on it.
+> In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads.
 >
 > The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars. There may be others.
 
 Open the page and look at the bottom: it says, for example, "BankFile Bridge v0.2.49".
 
-If you have already made a file with any version, compare the number of transactions, the total, the dates and the currency with your original statement before you rely on it.
+If you have already made a file with any version, compare every transaction with your original statement before you rely on it.
 
 ## Not fixed yet: v0.2.49 and earlier
 
@@ -19,11 +19,9 @@ These versions can save a wrong file without a warning. Please don't use them fo
 - One file holds more than one account, one under the other. The transactions of all accounts go into one file.
 - The amounts aren't in US dollars. For some of these files, Currency stays on USD without a warning. Check it before you save.
 
-We're fixing this.
-
 ## Fixed in later versions
 
-If one of these fits a file you converted, compare that file with your statement. There is no version to download right now, so where this page says to download it or to convert a file again, please wait.
+If one of these fits a file you converted, compare that file with your statement. There is no version to download, so skip the parts below that say to download it or convert a file again.
 
 If you downloaded v0.2.25 or earlier (the version is at the bottom of the page), download it again. In those versions, settings from one file, such as "Flip signs", the account number and the ending balance, stayed on when you opened the next file, so the second file could get the wrong signs, account details or balance. Check any file you converted that way against the original statement. Since v0.2.26, each file starts from the default settings.
 
@@ -37,20 +35,20 @@ In the full version up to v0.2.36, each combined file had its date order worked 
 
 In v0.2.36 only, if **Currency** was set to one without cents, such as JPY, and you then chose "Only USD" for a file with several currencies, the amounts were rounded to whole dollars. Download the page again and convert the file again.
 
-Up to v0.2.41, descriptions could be wrong in two kinds of PDF. The dates, amounts and signs were right.
+Up to v0.2.41, descriptions could be wrong in two kinds of PDF.
 
 - If the bank prints the date and amount level with the middle of a two-line description, the first line could go to the transaction before.
 - If the description column has no heading, or one the page doesn't know, dates inside a description were left out, and text below the table could be added to the last transaction.
 
 If the descriptions matter to you, convert the PDF again with the current version.
 
-Up to v0.2.41, some letters outside plain English were lost in .qbo, .qfx and .ofx files: "ŁÓDŹ" became "?ODZ" and "MÜNCHEN" became "MUeNCHEN". Now they become "LODZ" and "MUENCHEN". Characters with no plain equivalent, such as Japanese letters, are still written as "?", and the page now says so. Dates and amounts were right.
+Up to v0.2.41, some letters outside plain English were lost in .qbo, .qfx and .ofx files: "ŁÓDŹ" became "?ODZ" and "MÜNCHEN" became "MUeNCHEN". Now they become "LODZ" and "MUENCHEN". Characters with no plain equivalent, such as Japanese letters, are still written as "?", and the page now says so.
 
 Up to v0.2.41, .qbo, .qfx and .ofx files imported into GnuCash on a computer set to New Zealand time during daylight saving time could show transactions one day late. The same happened in Samoa, the Chatham Islands and the Line Islands. If that fits, convert the file again and compare the dates.
 
 Up to v0.2.41, if all the amounts were in a currency that isn't in the **Currency** menu, such as SEK or KWD, the page told you to change **Currency** to it but didn't offer it. The file was then marked with the wrong currency, and currencies with three decimals were rounded to two. Convert such a file again and choose the currency. It is in the menu once the file is open.
 
-Up to v0.2.40, the ending balance could be the one from the first transaction of the last day instead of the last one. This happened when a file with a balance column lists the newest transaction first and all its transactions are on one day, or when it lists the days newest first but the transactions within a day oldest first. The transactions themselves were right. If your file looks like this, compare the ending balance with your statement.
+Up to v0.2.40, the ending balance could be the one from the first transaction of the last day instead of the last one. This happened when a file with a balance column lists the newest transaction first and all its transactions are on one day, or when it lists the days newest first but the transactions within a day oldest first. If your file looks like this, compare the ending balance with your statement.
 
 Up to v0.2.39, three things could go wrong in a PDF:
 

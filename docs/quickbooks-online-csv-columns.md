@@ -1,6 +1,6 @@
 # QuickBooks Online won't accept your bank CSV: make a clean 3-column file
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 QuickBooks Online accepts a bank CSV with three columns (Date, Description, Amount) or four columns (Date, Description, Credit, Debit). This guide makes the 3-column file: one date format for every row, and money out as negative numbers. Most bank CSVs have extra columns, summary rows at the top, or separate debit and credit columns, and that is where uploads fail.
 
@@ -15,7 +15,7 @@ QuickBooks' own help page on formatting bank CSV files (checked December 20, 202
 
 People on the QuickBooks Community describe hours of trying, and a "doesn't recognize the columns" or "date or amount format" error even after cutting the file down to three columns. The usual cause is something you can't see in a spreadsheet: a balance row, a second date column, a summary line above the header, or a thousands separator.
 
-## Steps
+## Steps (these need BankFile Bridge, which isn't available)
 
 1. Download the transactions from your bank as CSV. A text PDF statement also works (not a scan).
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.

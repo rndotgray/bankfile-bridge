@@ -1,6 +1,6 @@
 # Which rows of your CSV will QuickBooks Online reject? A row-by-row check
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 QuickBooks Online often answers a bad bank CSV with one general error, or it imports some rows and drops others without saying which. This is how to find the problem rows before you upload, using a text editor.
 
@@ -64,13 +64,5 @@ Date,Description,Amount
 If QuickBooks already took some rows from an earlier upload, check which ones are there before you upload the cleaned file. Leave those rows out, or you'll have them twice.
 
 The zero-amount row is dropped because there's nothing to import. Keep it if you want a record of it, but it won't change any balance.
-
-## Doing it without editing by hand
-
-BankFile Bridge reads a messy bank CSV like the one above and writes the 3-column file for QuickBooks Online. The page lists every line it skipped and why (for example "no valid date" for a total line, or "zero amount"), so you can see what was left out before you upload. It runs offline in your browser and is free for up to 10 transactions per file: https://github.com/rndotgray/bankfile-bridge
-
-The cleaned file above is BankFile Bridge's output for the sample. The weekday dates need version 0.2.10 or later.
-
-To only see which rows would be rejected, without making a new file, open `import-checker.html` from the same repository and drop in your CSV. It lists each problem line and what to change, offline and free.
 
 _Last checked: December 20, 2026._

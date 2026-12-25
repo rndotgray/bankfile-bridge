@@ -1,6 +1,6 @@
 # Bank statements from Spain or Latin America in Xero or QuickBooks Online
 
-> **BankFile Bridge can't be downloaded right now.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work for now. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
 Statements from Spanish-speaking banks often trip up Xero and QuickBooks Online in the same few ways. The amounts come out a thousand times too small or are refused. July 2 turns into February 7. Every transaction comes out as money in, or as money out. This guide turns the bank's CSV or text PDF into a file with plain dates, plain amounts and the right signs.
 
@@ -11,7 +11,7 @@ Statements from Spanish-speaking banks often trip up Xero and QuickBooks Online 
 - **Money out and money in in separate columns.** "Cargo" and "Abono", or "Retiros" and "Depósitos", say which way the money went. QuickBooks Online and Xero need one amount per row with money out as a negative number, so the column has to become the sign.
 - **Spanish column names.** "Fecha", "Concepto" and "Importe" are not the headings an import screen looks for, so you end up mapping the columns by hand.
 
-## Steps
+## Steps (these need BankFile Bridge, which isn't available)
 
 1. Download the statement from your bank as CSV if you can. A PDF works too if it has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
