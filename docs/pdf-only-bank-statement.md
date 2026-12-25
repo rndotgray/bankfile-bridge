@@ -1,6 +1,6 @@
 # Your bank only gives PDF statements: get them into Quicken, QuickBooks or Xero
 
-If the PDF has selectable text (you can highlight a word in it), you can turn it into QFX, QBO, OFX or a QuickBooks Online CSV on your own computer, then check the result against the ending balance printed on the statement. Scanned PDFs (pictures of paper) can't be read this way.
+If the PDF has selectable text (you can highlight a word in it), you may be able to turn it into QFX, QBO, OFX or a QuickBooks Online CSV on your own computer, then check the result against the ending balance printed on the statement. The page reads some text PDF statements, but many layouts don't work yet. If your bank offers a CSV, use that. Scanned PDFs (pictures of paper) can't be read this way.
 
 The free version converts the first 10 transactions of each file. That lets you check the dates, amounts and signs of those lines, not the rest of the statement.
 
