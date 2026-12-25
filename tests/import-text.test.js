@@ -22,7 +22,7 @@ test('page: places further from UTC get a time that is the same day there', { sk
   try {
     for (const [z, time] of [['America/New_York', '105900'], ['Asia/Tokyo', '105900'], ['Pacific/Honolulu', '105900'], ['Pacific/Auckland', '090000'], ['Pacific/Apia', '090000'], ['Pacific/Chatham', '090000'], ['Pacific/Kiritimati', '090000'], ['Pacific/Pago_Pago', '120000']]) {
       const page = await browser.newPage({ timezoneId: z }); await page.goto('file://' + HTML);
-      await page.setInputFiles('#file', { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Amount,Balance\n01/14/2026,CAFE,-1.00,9.00\n07/15/2026,CAFE,-2.00,7.00\n') });
+      await page.setInputFiles('#file', { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Amount,Balance\n01/14/2026,CARD PURCHASE,-1.00,9.00\n07/15/2026,CARD PURCHASE,-2.00,7.00\n') });
       await page.waitForSelector('#result:not(.hidden)'); await page.selectOption('#format', 'ofx');
       const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]), t = require('fs').readFileSync(await d.path(), 'utf8');
       const posted = [...t.matchAll(/<DTPOSTED>(.*)/g)].map(m => m[1].trim()); assert.deepEqual(posted.sort(), ['20260114' + time, '20260715' + time], z);

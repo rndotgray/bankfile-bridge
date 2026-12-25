@@ -65,3 +65,16 @@ test('an account type set from the file name is reset without a note; one chosen
   await page.selectOption('#acctType', 'SAVINGS'); await open(csv('checking.csv'));
   assert.match(await page.innerText('#resetNote'), /account type/);
 }));
+
+test('a file without headings says the columns were guessed; the account number note comes last', { skip }, () => withPage(async (page, open) => {
+  await open({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('2026-06-01,SHOP A,-10.00,90.00\n2026-06-02,SHOP A,-20.00,70.00\n2026-06-03,EMPLOYER,50.00,120.00\n') });
+  const notes = await page.locator('#msgs > div').allInnerTexts();
+  assert.match(notes.join('\n'), /so we guessed the columns and may be wrong\. Check Date, Description and Amount/);
+  assert.match(notes.at(-1), /^Account number and bank ID are still placeholders/); assert.match(notes.at(-1), /Use a different number for each account/);
+}));
+test('without JavaScript the page says that it cannot work here', { skip }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const on of [false, true]) { const p = await (await browser.newContext({ javaScriptEnabled: on })).newPage(); await p.goto('file://' + HTML); assert.equal(await p.locator('noscript p').isVisible(), !on); }
+  } finally { await browser.close(); }
+});

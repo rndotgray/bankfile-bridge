@@ -10,11 +10,11 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 ## Download
 
 1. Open [bankfile-bridge-free.html](https://github.com/rndotgray/bankfile-bridge/blob/main/bankfile-bridge-free.html) and click the downward-arrow icon (Download raw file) in the upper-right corner. On a phone or in a narrow window, the download is in the "…" menu there.
-2. Open the downloaded .html file in Chrome or Edge on a computer. An iPhone or iPad may show it only as a preview, where the buttons don't work.
+2. Open the downloaded .html file in Chrome or Edge on a computer. On a phone or tablet, the file may open only as a preview, where the buttons don't work.
 3. Click **Try a made-up sample**, or drop in your own statement. The sample has the same data as `samples/checking-us.csv`; the preview should show Transactions 5, From 2026-12-01, To 2026-12-16 and Ending balance 3853.43.
 4. Choose your format and download. To check an import without touching your real books, import into a new test account or a sample company file.
 
-Have a copy from before? The version is at the bottom of the page. In v0.2.46 and earlier, some kinds of file could come out with wrong amounts, signs, dates, balances or descriptions. [Which files, and what to check](docs/older-versions.md).
+Have a copy from before? The version is at the bottom of the page. In v0.2.47 and earlier, some kinds of file could come out with wrong amounts, signs, dates, balances or descriptions. [Which files, and what to check](docs/older-versions.md).
 
 `SHA256SUMS.txt` lists the SHA-256 checksum of `bankfile-bridge-free.html` and that of `import-checker.html`. `samples/` has six made-up statements in different layouts; the first three come with the QFX each one converts to. `samples/README.md` lists the expected results.
 

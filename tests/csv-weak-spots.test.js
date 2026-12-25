@@ -29,13 +29,17 @@ test('signs: the kinds of question, and what needs none', () => {
   assert.equal(kind('08/28/2026,SHOP,5.00\n08/27/2026,FUEL,9.00\n'), 'unsigned');
   assert.equal(kind('08/28/2026,SHOP,5.00\n08/27/2026,FUEL,9.00\n08/26/2026,REFUND,-1.00\n'), 'one');
   assert.equal(kind('08/28/2026,SHOP,-5.00\n08/27/2026,PAYROLL,9.00\n'), null);
-  assert.equal(kind('08/28/2026,SHOP,+5.00\n08/27/2026,PAYROLL,9.00\n'), null);
+  assert.equal(kind('08/28/2026,SHOP,+5.00\n08/27/2026,PAYROLL,9.00\n'), 'one');
+  assert.equal(kind('08/28/2026,DIVIDEND,+5.00\n08/27/2026,PAYROLL,9.00\n'), null);
+  assert.equal(kind('08/29/2026,SHOP,+5.00\n08/28/2026,SHOP,+5.50\n08/27/2026,PAYROLL,9.00\n'), 'one'); // most of it money in without a reason: one description is not enough
   // the balances rise: money in, or what is owed on a card. One line tells, then they prove all but the first line
   const rise = 'Date,Description,Amount,Balance\n08/28/2026,IN,5.00,105.00\n08/27/2026,IN,9.00,100.00\n', up = conv(rise).meta.signs; assert.equal(up.kind, 'up');
   assert.equal(conv(rise, { oldestOut: { [up.key]: false } }).meta.signs.kind, 'oldest');
   assert.deepEqual(list(conv(rise, { oldestOut: { [up.key]: true } })).slice(0, 1), ['8/28 -500']); // a card
   assert.equal(kind('08/28/2026,PAYROLL,5.00,105.00\n08/27/2026,IN,9.00,100.00\n', 'Date,Description,Amount,Balance'), 'oldest'); // the words say it
-  assert.equal(kind('08/28/2026,IN,5.00,95.00\n08/27/2026,OUT,-9.00,90.00\n08/26/2026,IN,1.00,99.00\n', 'Date,Description,Amount,Balance'), null);
+  // balances that move by the amounts fit an account and a card on which purchases have no minus: the page asks, unless the words tell
+  assert.equal(kind('08/28/2026,IN,5.00,95.00\n08/27/2026,OUT,-9.00,90.00\n08/26/2026,IN,1.00,99.00\n', 'Date,Description,Amount,Balance'), 'one');
+  assert.equal(kind('08/28/2026,IN,5.00,95.00\n08/27/2026,ATM,-9.00,90.00\n08/26/2026,OUT,-1.00,99.00\n', 'Date,Description,Amount,Balance'), null);
   const words = conv('Date,Description,Amount\n08/28/2026,SHOP,5.00\n08/27/2026,PAYMENT RECEIVED,9.00\n', { signWords: true });
   assert.deepEqual(list(words), ['8/28 -500', '8/27 900']); assert.equal(words.meta.signs.moneyIn.length, 1);
 });
@@ -86,18 +90,18 @@ test('page: each question holds the download, and the answer is used, also for s
       await page.close(); return out;
     };
     const H = 'Date,Description,Amount\n';
-    assert.deepEqual(await run([H + '08/07/2026,A,-5.00\n08/05/2026,B,9.00\n'], ['August 7']), ['08/07/2026,A,-5.00', '08/05/2026,B,9.00']);
-    assert.deepEqual(await run([H + '08/07/2026,A,-5.00\n08/05/2026,B,9.00\n'], ['July 8']), /* 8 July: the file keeps its day/month order, and the page says so */ ['08/07/2026,A,-5.00', '08/05/2026,B,9.00']);
+    assert.deepEqual(await run([H + '08/07/2026,ATM A,-5.00\n08/05/2026,B,9.00\n'], ['August 7']), ['08/07/2026,ATM A,-5.00', '08/05/2026,B,9.00']);
+    assert.deepEqual(await run([H + '08/07/2026,ATM A,-5.00\n08/05/2026,B,9.00\n'], ['July 8']), /* 8 July: the file keeps its day/month order, and the page says so */ ['08/07/2026,ATM A,-5.00', '08/05/2026,B,9.00']);
     assert.deepEqual(await run([H + '08/28/2026,A,5.00\n08/27/2026,REFUND B,9.00\n'], ['mixed', 'is right']), ['08/28/2026,A,-5.00', '08/27/2026,REFUND B,9.00']);
     assert.deepEqual(await run([H + '08/28/2026,A,5.00\n08/27/2026,B,9.00\n'], ['All money out']), ['08/28/2026,A,-5.00', '08/27/2026,B,-9.00']);
     const swapped = 'Date,Description,Credit,Debit\n09/14/2026,PAYROLL DIRECT DEPOSIT,,1353.84\n09/16/2026,RENT PAYMENT,225.19,\n';
     assert.deepEqual(await run([swapped], ['No, money in']), ['09/14/2026,PAYROLL DIRECT DEPOSIT,1353.84', '09/16/2026,RENT PAYMENT,-225.19']);
     assert.deepEqual(await run([swapped], ['Yes, money out']), ['09/14/2026,PAYROLL DIRECT DEPOSIT,-1353.84', '09/16/2026,RENT PAYMENT,225.19']);
     // a month without money out beside one with both: nothing to ask, nothing turned round
-    assert.deepEqual((await run([H + '08/28/2026,A,-5.00\n08/27/2026,B,9.00\n', H + '09/28/2026,C,7.00\n'], [])).sort(), ['08/27/2026,B,9.00', '08/28/2026,A,-5.00', '09/28/2026,C,7.00']);
+    assert.deepEqual((await run([H + '08/28/2026,ATM A,-5.00\n08/27/2026,B,9.00\n', H + '09/28/2026,C,7.00\n'], [])).sort(), ['08/27/2026,B,9.00', '08/28/2026,ATM A,-5.00', '09/28/2026,C,7.00']);
     // files of two accounts
     const A = 'Account Number,' + H;
-    assert.deepEqual(await run([A + '111,08/28/2026,A,-5.00\n', A + '222,08/27/2026,B,-9.00\n222,08/26/2026,C,1.00\n'], ['222 (2)']), ['08/26/2026,C,1.00', '08/27/2026,B,-9.00']);
+    assert.deepEqual(await run([A + '111,08/28/2026,A,-5.00\n', A + '222,08/27/2026,ATM B,-9.00\n222,08/26/2026,C,1.00\n'], ['222 (2)']), ['08/26/2026,C,1.00', '08/27/2026,ATM B,-9.00']);
   } finally { await browser.close(); }
 });
 test('page: an answer stays on the page and can be changed', { skip }, async () => {
