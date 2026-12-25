@@ -14,7 +14,7 @@ Convert bank and credit card statements (text PDF or CSV) into QBO, QFX, OFX and
 3. Click **Try a made-up sample**, or drop in your own statement. The sample has the same data as `samples/checking-us.csv`; the preview should show Transactions 5, From 2026-12-01, To 2026-12-16 and Ending balance 3853.43.
 4. Choose your format and download. To check an import without touching your real books, import into a new test account or a sample company file.
 
-Have a copy from before? The version is at the bottom of the page. In v0.2.47 and earlier, some kinds of file could come out with wrong amounts, signs, dates, balances or descriptions. [Which files, and what to check](docs/older-versions.md).
+Have a copy from before? The version is at the bottom of the page. In v0.2.48 and earlier, some kinds of file could come out with wrong amounts, signs, dates, balances or descriptions. [Which files, and what to check](docs/older-versions.md).
 
 `SHA256SUMS.txt` lists the SHA-256 checksum of `bankfile-bridge-free.html` and that of `import-checker.html`. `samples/` has six made-up statements in different layouts; the first three come with the QFX each one converts to. `samples/README.md` lists the expected results.
 
@@ -71,7 +71,7 @@ Download the CSV (or text PDF) from your bank instead and convert it here. Step-
 | Checked | Not yet checked |
 |---|---|
 | Chrome and Edge on Windows: five published PDF samples, made-up CSV files and the page itself (v0.2.36) | Importing into Quicken (Windows or Mac) |
-| Chrome on Windows, paid and free version: made-up files, and three password-protected PDF files, which the page refused with a message (v0.2.48) | |
+| Chrome on Windows, paid and free version: made-up files, and three password-protected PDF files, which the page refused with a message (v0.2.49) | |
 | QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
 | GnuCash 5.5 on Linux: made-up files imported through its own import window, then every date, amount and description compared with the original. This covered OFX, QFX and QBO, checking and card accounts, five currencies, 5,000 lines, and importing the same file twice (v0.2.42) | GnuCash on Windows or Mac, importing into Wave |
 | Xero's demo company (Global), December 24, 2026: 10 made-up transactions each as OFX, CSV, QBO and QFX, with the dates, amounts and money in and out all right (v0.2.46) | A real Xero organization or bank account, card accounts in Xero |
