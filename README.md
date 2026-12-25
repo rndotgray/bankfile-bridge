@@ -10,7 +10,7 @@ It makes QBO, QFX, OFX and QuickBooks Online CSV files, and also reads some text
 - dates start with a two-digit year (26-03-02)
 - one file holds more than one account
 
-Please don't use v0.2.49 for these files. Also check Currency before you save: for some files in another currency, it stays on USD without a warning. We're fixing this.
+Please don't use v0.2.49 for these files. Also check Currency before you save: for some files in another currency, it stays on USD without a warning. We're fixing this. If you have already converted files with this or an earlier version, see [what to check](docs/older-versions.md).
 
 - One HTML file. Download it, open it in Chrome or Edge, drop in a statement.
 - Nothing is uploaded. The page's Content-Security-Policy blocks network requests (`connect-src 'none'`). The page's one outside link, to the paid version, opens only if you click it.
