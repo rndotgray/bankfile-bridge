@@ -14,12 +14,12 @@ If your bank still lets you download a CSV (or a text-based PDF statement), you 
 
 ## If Quicken says it is "unable to verify the financial institution"
 
-Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of banks that support Web Connect. Files made here use 3000 unless you enter another ID. Ask your bank or Quicken whether your bank still supports Web Connect and which ID it uses. If they give you an ID, enter it under **Advanced (bank IDs and balances)** and convert again. Don't enter another bank's ID to get past the message.
+Quicken checks the bank ID inside a QFX file (INTU.BID) against its list of banks that support Web Connect. By default, files made here use 3000 for every bank. That ID is widely listed as Wells Fargo's, so Quicken or QuickBooks may show that bank's name or refuse the file. Ask your bank or Quicken whether your bank still supports Web Connect and which ID it uses. If they give you an ID, enter it under **Advanced (bank IDs and balances)** and convert again. Don't enter another bank's ID to get past the message.
 
 ## Notes
 
 - We have not yet confirmed this import in our own copy of Quicken. Quicken's help says it doesn't support QFX files made by third-party conversion software, so its support team won't help if a file made here doesn't open: [Web Connect troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/).
-- Nothing is uploaded: the page blocks network requests, so your statement stays on your computer.
+- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 - Scanned and password-protected PDFs can't be read.
 

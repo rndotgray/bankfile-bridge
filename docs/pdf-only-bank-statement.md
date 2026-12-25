@@ -8,7 +8,7 @@ The free version converts the first 10 transactions of each file. That lets you 
 
 Open the statement and try to select a line of text with the mouse.
 
-- If the text selects, the steps below will work.
+- If the text selects, try the steps below. Not every layout can be read, so compare the result with your statement.
 - If nothing selects, or it looks like a photo, it's a scan. You'll need OCR first, or ask the bank for a CSV or a downloadable statement.
 - If the PDF asks for a password, open it in your browser, print it to a new PDF ("Save as PDF"), and use that copy.
 
@@ -35,11 +35,11 @@ A quick way to check the result (made-up numbers): if the statement's beginning 
 - If signs are reversed (common on credit cards), turn on **Flip signs**.
 - If a December–January statement shows the wrong years, check the **Statement period** shown in the preview. If the years are wrong, please open an issue so we can fix the reading.
 
-We have tested the PDF reading on made-up statements, not on every bank's layout. If yours doesn't convert correctly in the free version, please open an issue saying which bank and which part went wrong (no account numbers or real amounts, please).
+We have tested the PDF reading on made-up statements and on sample statements that banks publish, not on every bank's layout. If yours doesn't convert correctly in the free version, please open an issue saying which bank and which part went wrong (no account numbers or real amounts, please).
 
 ## Notes
 
-- Nothing is uploaded. The page blocks all network connections, so the statement stays on your computer.
+- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
 _Last checked: December 24, 2026._

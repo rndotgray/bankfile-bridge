@@ -44,7 +44,7 @@ We have not yet confirmed this upload in our own QuickBooks Online company. If i
 
 ## Notes
 
-- Nothing is uploaded. The page blocks all network connections.
+- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
 _Last checked: December 20, 2026._

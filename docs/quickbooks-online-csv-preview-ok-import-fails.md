@@ -42,7 +42,7 @@ Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (u
 
 ## Notes
 
-- Nothing is uploaded. The page blocks all network connections.
+- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
 - The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
 _Last checked: December 23, 2026._

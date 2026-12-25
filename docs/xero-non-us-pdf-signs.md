@@ -46,7 +46,7 @@ For PDF statements in general, see [Your bank only gives PDF statements](pdf-onl
 
 ## Notes
 
-- Nothing is uploaded. The page blocks all network connections, so the statement stays on your computer.
+- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
 - The free version converts the first 10 transactions of each file. The full version ($39, one-time) has no limit: https://payhip.com/b/xcP1b
 
 _Last checked: December 24, 2026._
