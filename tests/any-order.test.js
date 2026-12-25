@@ -72,7 +72,7 @@ test('page: a balance column picked by hand does not answer the question', { ski
   assert.deepEqual((await p.out()).map(l => l.split(',')[2]), ['900.00', '-12.50', '-20.00', '-30.00']);
 }));
 test('page: the date order and the currency answer survive a detour', { skip }, () => session(async open => {
-  const csv = 'Date,Description,Amount,Currency\n04/05/2026,A,-10.00,USD\n04/06/2026,B,-20.00,EUR\n04/07/2026,C,30.00,EUR\n';
+  const csv = 'Date,Description,Amount,Currency\n04/05/2026,ATM A,-10.00,USD\n04/06/2026,ATM B,-20.00,EUR\n04/07/2026,PAYROLL C,30.00,EUR\n';
   let p = await open(csv); await p.say('Only EUR'); await p.say('April 5'); const straight = await p.out(); assert.match(await p.innerText('#preview'), /2026-04-06/);
   p = await open(csv); await p.say('Only EUR'); await p.say('April 5'); await p.col('amount', -1); assert.notEqual(await p.innerText('#error'), ''); await p.col('amount', 2); assert.deepEqual(await p.out(), straight);
   // another currency set by hand: the question comes back instead of a new label on the same amounts

@@ -67,10 +67,11 @@ test('one heading for money in and out: the signs in the column count', () => {
 });
 test('a column for one side that holds both', () => {
   for (const h of ['Money In', 'Credit', 'Haben']) assert.deepEqual(amounts(run(`Date,Description,${h}\n2026-08-27,Shop,-85.12\n2026-08-28,Pay,1200\n2026-08-30,Cafe,-60\n`)), PAID, h);
+  assert.equal(run('Date,Description,Money In\n2026-08-27,Shop,-85.12\n2026-08-28,Pay,1200\n').meta.signs, null); // the heading says it
   const out = run('Date,Description,Withdrawals\n2026-08-27,Shop,-85.12\n2026-08-28,Pay,1200\n2026-08-30,Cafe,-60\n');
   assert.deepEqual([amounts(out), out.meta.signs.kind], [PAID, 'one']);
-  const sums = run('Date,Description,Withdrawals,Balance\n2026-08-27,Shop,-85.12,914.88\n2026-08-28,Pay,1200,2114.88\n2026-08-30,Cafe,-60,2054.88\n'); // the balances settle it
-  assert.deepEqual([amounts(sums), !!sums.meta.signs], [PAID, false]);
+  const sums = run('Date,Description,Withdrawals,Balance\n2026-08-27,Shop,-85.12,914.88\n2026-08-28,Pay,1200,2114.88\n2026-08-30,Cafe,-60,2054.88\n'); // the balances alone don't settle it: on a card they can be what is owed
+  assert.deepEqual([amounts(sums), !!sums.meta.signs], [PAID, true]);
   assert.deepEqual(amounts(run('Date,Description,Paid out,Paid in\n2026-08-27,Shop,85.12,\n2026-08-28,Pay,,1200\n2026-08-30,Taken back,,-60\n')), PAID);
 });
 test('how many debits, a limit or a total is not an amount', () => {
@@ -185,4 +186,30 @@ test('a column with the balance before each transaction: right signs are not cal
   const day = l => l.map(x => x.replace(/^2026-08-\d\d/, '2026-08-27')); // one day: a card and this can't be told apart
   for (const l of [rows, rows.slice().reverse()]) assert.equal(f(day(l)).balanceCheck.message, '');
   assert.match(f(rows.map((x, i) => i === 1 ? x.replace('907.70', '908.70') : x)).balanceCheck.message, /^The balance column doesn't add up/);
+});
+test('one amount column: asks unless something in the file says which way round the signs are', () => {
+  const ask = (rows, head = 'Date,Description,Amount') => { const s = run(head + '\n' + rows).meta.signs; return s ? s.kind : ''; };
+  // a card on which purchases have no minus looks like an account, with and without what is owed beside it
+  assert.equal(ask('2026-08-27,SHOP A,85.12,585.12\n2026-08-28,ACME B,-300.00,285.12\n2026-08-30,CAFE C,60.00,345.12\n', 'Date,Description,Amount,Balance'), 'one');
+  assert.equal(ask('2026-08-27,SHOP A,85.12\n2026-08-28,ACME B,-300.00\n2026-08-29,CAFE C,-60.00\n'), 'one');
+  assert.equal(ask('2026-08-27,SHOP A,85.12\n2026-08-28,REFUND SHOP A,-20.00\n2026-08-29,ATM,-60.00\n'), 'one'); // one speaks against it
+  // what settles it: a salary, a purchase or cash, an own column of kinds, the account number of the other side
+  for (const w of ['PAYROLL ACME,1200.00', 'POS PURCHASE 0417,-85.12', 'RETRAIT DAB 10/03,-60.00', 'PAYMENT RECEIVED,300.00', 'REFUND SHOP A,20.00']) assert.equal(ask(`2026-08-27,${w}\n2026-08-28,ACME B,-5.00\n`), '', w);
+  for (const w of ['PAYROLL ACME,-1200.00', 'POS PURCHASE 0417,85.12', 'RETRAIT DAB 10/03,60.00', 'REFUND SHOP A,-20.00']) assert.notEqual(ask(`2026-08-27,${w}\n2026-08-28,ACME B,5.00\n2026-08-29,ACME C,-5.00\n`), '', w);
+  assert.equal(ask('2026-08-27,SHOP A,Contactless,-85.12\n2026-08-28,ACME B,Transfer,300.00\n', 'Date,Description,Type,Amount'), '');
+  assert.equal(ask('2026-08-27,SHOP A,D,-85.12\n2026-08-28,ACME B,C,300.00\n', 'Date,Description,Side,Amount'), '');
+  const iban = '2026-08-27,SHOP A,NL00TEST0000000001,-85.12\n2026-08-28,ACME B,NL00TEST0000000002,300.00\n';
+  assert.equal(ask(iban, 'Date,Description,Counterparty,Amount'), ''); assert.equal(ask(iban, 'Date,Description,Paid from (card),Amount'), 'one');
+  // more lines are money out and money in is larger: that is no proof, so the page still asks
+  const month = '2026-08-27,SHOP A,-85.12\n2026-08-28,ACME B,1200.00\n2026-08-30,CAFE C,-60.00\n';
+  assert.equal(ask(month), 'one');
+  // on a card, the account number of a shop says nothing
+  assert.equal(run('Date,Description,Counterparty,Amount\n2026-08-27,SHOP A,NL00TEST0000000001,-85.12\n2026-08-28,ACME B,NL00TEST0000000002,300.00\n', { card: true }).meta.signs.kind, 'one');
+  // words of US accounts
+  for (const w of ['ACME CORP DIR DEP 1234,50.00', 'CHECK # 1021,-50.00', 'CHECK 1021,-50.00', 'ATM CHECK DEPOSIT 0042,50.00', 'SOC SEC,50.00', 'ZELLE TO J DOE,-50.00', 'ZELLE PAYMENT FROM J DOE,50.00']) assert.equal(ask(`2026-08-27,${w}\n2026-08-28,ACME B,-90.00\n2026-08-28,ACME C,-91.00\n2026-08-28,ACME D,1.00\n`), '', w);
+  assert.equal(ask('2026-08-27,PAYMENT - CHECK,-50.00\n2026-08-28,ACME B,90.00\n'), 'one'); // a payment to a card
+  // no signs at all: the first line is a payment and the balance falls by all the others. One more line is asked
+  const paid = 'Date,Description,Amount,Balance\n2026-08-27,ACME A,20.00,480.00\n2026-08-28,ACME B,80.00,400.00\n', q1 = run(paid).meta.signs; assert.equal(q1.kind, 'oldest');
+  const q2 = run(paid, { oldestOut: { [q1.key]: false } }).meta.signs; assert.equal(q2.kind, 'up');
+  assert.deepEqual(amounts(run(paid, { oldestOut: { [q1.key]: false, [q2.key]: false } })), [2000, 8000]);
 });
