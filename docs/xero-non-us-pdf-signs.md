@@ -17,7 +17,7 @@ Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (u
 1. Check that the PDF has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in.
 3. Under **Currency**, pick the currency of the account. The page starts with USD.
-4. Check the **Preview**. Money in should be positive and money out negative. The statement's opening balance plus the net total should equal its closing balance.
+4. Check the **Preview**. Money in should be positive and money out negative. The statement's opening balance plus the net total should equal its closing balance. In the free version, this works only if the statement has 10 transactions or fewer.
 5. If every sign is the wrong way round (common on credit cards), turn on **Flip signs**.
 6. Under **Make a file for**, choose **Xero, Wave, GnuCash, others (.ofx)** and click **Download**. If no ending balance was read, the page asks for it first.
 7. In Xero, open the bank account and import the statement file.

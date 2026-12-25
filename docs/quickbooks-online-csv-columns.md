@@ -36,7 +36,7 @@ There is one header row, no balance column, no thousands separators and no 0.00 
 
 ## If it still fails
 
-- For a credit card, choose the credit card account in QuickBooks, not a bank account. Card CSVs often list purchases as positive numbers. If the preview shows purchases as positive, turn on **Flip signs** before downloading.
+- For a credit card, choose the credit card account in QuickBooks, not a bank account. Card CSVs often list purchases as positive numbers. If the preview shows purchases as positive and the page hasn't asked about it, turn on **Flip signs** before downloading.
 - If you get a date error, make sure the date format you choose in QuickBooks matches the file. Files from a non-US bank (day first) are written day first.
 - Zero amounts aren't a problem: the converter already leaves out 0.00 transactions and lists them under the preview, because QuickBooks rejects them.
 

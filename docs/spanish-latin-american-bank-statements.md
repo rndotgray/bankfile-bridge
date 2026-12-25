@@ -16,7 +16,7 @@ Try the [free version](https://github.com/rndotgray/bankfile-bridge#download) (u
 1. Download the statement from your bank as CSV if you can. A PDF works too if it has selectable text (you can highlight a word in it). Scans can't be read.
 2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
 3. Under **Currency**, pick your currency (MXN, COP, CLP, ARS, PEN, BRL and EUR are in the list).
-4. Check the **Preview**. Dates should be the right day and month, money in positive and money out negative. If the page says the dates are ambiguous, look at a row where the day is above 12. If they are the wrong way round, set **Dates in the file are** to day/month/year.
+4. Check the **Preview**. Dates should be the right day and month, money in positive and money out negative. If the page asks what a date such as 03/04/2026 means, pick the answer that matches your statement. The download stays off until you do. If the dates are the wrong way round, set **Dates in the file are** to day/month/year.
 5. Under **Make a file for**, choose one of these and click **Download**:
    - **Xero, Wave, GnuCash, others (.ofx)** for Xero. If no ending balance was read, the page asks for it first. In Xero, open the bank account and import the statement file.
    - **QuickBooks Online (3-column .csv)** for QuickBooks Online. The new file writes dates day first (DD/MM/YYYY) when your bank does, so pick DD/MM/YYYY when you map the columns. See [QuickBooks Online shows 01/01/1970 dates](quickbooks-online-csv-1970-dates.md) if the dates still come out wrong.
@@ -36,7 +36,7 @@ The new file has one header row, the same date format on every row, decimal poin
 
 In a PDF, lines such as "Saldo anterior" and "Suma y sigue" are not treated as transactions.
 
-When the date heading is in Spanish or Portuguese, or the currency is a Latin American one, dates that could be read either way (02/07/2026) are read day first. The page still warns you when the file alone can't tell.
+When the date heading is in Spanish or Portuguese, or the currency is a Latin American one, dates that could be read either way (02/07/2026) are read day first. The page still asks you, and holds the download, when the file alone can't tell.
 
 ## What we tested
 
