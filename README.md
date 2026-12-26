@@ -96,7 +96,7 @@ These checks don't cover the problems at the top of this page.
 | Firefox 153 on Linux: 74 made-up CSV and PDF inputs opened and saved in all four formats, with the same results as Chrome (v0.2.42) | Safari itself, Firefox on Windows or Mac |
 | WebKit 2.52 on Linux, the browser engine that Safari is built on: the same files, with the same results (same version) | |
 | Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: dates and amounts were right on all 62 lines (v0.2.39). In one, the ending balance, the last day of the period and some descriptions were wrong; v0.2.40 changes how these are read. Two statements cover two accounts each; since v0.2.43 the page asks which account to convert | |
-| 15 other published text-PDF samples, most of them "how to read your statement" guides (v0.2.44): 8 could not be read, and the page said so. On the other 7, no wrong date or amount could be saved unless you told the page to go ahead after its question. We used these samples to fix the page, so your statement can do worse | Most of these layouts with a real statement |
+| 15 other published text-PDF samples, most of them "how to read your statement" guides (v0.2.44): 8 could not be read, and the page said so. On the other 7, no wrong date or amount could be saved unless you told the page to go ahead after its question. We used these samples to fix the page, so it may do worse on your statement | Most of these layouts with a real statement |
 | We also tried 17 published PDF samples that we hadn't used while building the page (v0.2.49). 11 could not be read (5 of those were images or had no transaction table), and the other 6 stopped with a question. None was saved without asking | |
 
 If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
@@ -111,7 +111,7 @@ If you try it somewhere in the right-hand column, please open an issue saying wh
 - When a CSV doesn't show whether 03/04 is March 4 or April 3, or which amounts are money out, the page asks before you can download. Your answer stays on the page, and you can change it. The page can't tell when an answer is wrong.
 - Some CSV files list payments under Credit and deposits under Debit. The page may not notice this when the descriptions are only shop names and there is no balance column. Check in the preview that money out is negative.
 - If no amount has a sign and money in and out are mixed, the page can only go by the descriptions. It lists what it would read as money in, and you need to compare that with your statement.
-- Tested in current Chrome and Edge on Windows, and in Firefox on Linux. On a Mac, try the free version first.
+- Tested in current Chrome and Edge on Windows, and in Firefox on Linux.
 - GnuCash turns the time in the file into the time zone of your computer. The page picks a time that fits the computer you convert on, so import the file on a computer set to the same time zone.
 - On credit card PDFs, an interest line without a date is added only when the previous and new balances show that it belongs there. Otherwise the page lists it and holds the download, and you add it by hand.
 - Statement layouts vary. If yours doesn't convert correctly, please open an issue describing the layout (don't attach a real statement).
