@@ -4,7 +4,9 @@
 >
 > In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads.
 >
-> The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars. There may be others.
+> The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars.
+>
+> In other files, the transactions were right, but the ending balance or the account type was wrong. A credit card could be saved as a checking account, and the ending balance could differ from the closing balance on your statement. There may be more problems that we haven't found.
 
 BankFile Bridge turns a bank CSV into a file for accounting software.
 
@@ -14,13 +16,13 @@ If you used QFX Repair, check its file the same way.
 
 A wrong file can look normal in your accounting software. Open your statement on your bank's website and compare every imported transaction with it, including months you've already reconciled. Check:
 
-1. **Account.** All the transactions belong to the account you imported them into.
+1. **Account.** All the transactions belong to the account you imported them into. If they are from a credit card, that account is set up as a credit card in your software, not as a bank account.
 2. **Number of transactions.** Count them in the statement and in your software. If the numbers differ, look for a missing line, a line that is there twice, or a total or balance that became a transaction.
 3. **Amounts.** An amount can be 100 times too large.
 4. **Money in and money out.** Purchases should be money out. Card payments and refunds should be money in on the card account.
 5. **Dates.** Check the year. The day and month can also be swapped, and for the 1st to the 12th that still looks like a normal date.
 6. **Currency.** It's the currency of your account.
-7. **Ending balance.** It matches the statement on the same day. A matching balance doesn't prove that the dates are right.
+7. **Ending balance.** It matches the statement on the same day. If you chose to write 0.00 because you didn't know the balance, the file says 0.00, not your real balance. A matching balance doesn't prove that the dates are right.
 
 If everything matches, you don't need to change anything. If something is wrong, check the rest first, and back up your books before you change anything. If the transactions are reconciled or in a closed period, or if you used the numbers for a tax return, talk to your bookkeeper or tax preparer first. Then remove the wrong import and enter the transactions again from the statement, or import a file you downloaded directly from your bank.
 
