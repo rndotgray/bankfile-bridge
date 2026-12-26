@@ -4,7 +4,9 @@
 >
 > In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads.
 >
-> The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars. There may be others.
+> The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars.
+>
+> In other files, the transactions were right, but the ending balance or the account type was wrong. A credit card could be saved as a checking account, and the ending balance could differ from the closing balance on your statement. There may be more problems that we haven't found.
 
 Open the page and look at the bottom: it says, for example, "BankFile Bridge v0.2.49".
 
@@ -18,6 +20,11 @@ These versions can save a wrong file without a warning. Please don't use them fo
 - The dates start with a two-digit year. 26-03-02 can be read as March 26, 2002.
 - One file holds more than one account, one under the other. The transactions of all accounts go into one file.
 - The amounts aren't in US dollars. For some of these files, Currency stays on USD without a warning. Check it before you save.
+
+Two more problems leave the transactions right but make other parts of the file wrong. The page may show a note, but it still lets you save:
+
+- The file is from a credit card, but the page doesn't recognize it as one. It can be saved as a checking account, with the amount you owe as a positive balance.
+- The balances in the file are the ones before each transaction, or the opening balance is repeated on every line. The ending balance can then be wrong.
 
 ## Fixed in later versions
 

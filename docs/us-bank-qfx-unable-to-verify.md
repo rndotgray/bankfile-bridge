@@ -1,46 +1,33 @@
 # U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")
 
-> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts, dates, ending balances or account types from some bank files, often without a warning. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
 
-Download your U.S. Bank transactions as CSV instead of QFX, turn the CSV into a new QFX file, and import that. Users report that recent U.S. Bank QFX files put the sign-on block (SIGNONMSGSRSV1) after the transactions, and Quicken rejects that. The file made here always puts the sign-on block first.
+Download a new QFX file from U.S. Bank and try that first. Some users say that new files import again, but Quicken's own notice still lists the problem as ongoing.
 
-We have not yet confirmed this import in our own copy of Quicken. If it fails for you, please open an issue with the exact Quicken message (no account numbers, please). Quicken's help says it doesn't support QFX files made by third-party conversion software, so its support team won't help if a file made here doesn't open: [Web Connect troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/).
+## What is known
 
-## What is happening
+Checked on December 26, 2026.
 
-Since late November 2026, Quicken users report that Web Connect (QFX) files downloaded from U.S. Bank fail with:
+**Quicken's notice.** [Quicken's alert](https://community.quicken.com/discussion/7978135/updated-12-01-26-us-bank-qfx-file-web-connect-failure) says that customers can't import QFX (Web Connect) files from U.S. Bank into Quicken Classic for Windows. The error is:
 
 > Quicken is currently unable to verify financial institution information for download.
 
-On the Quicken Community, Quicken staff marked the issue "ONGOING" on December 8, 2026, with no date for a fix (thread checked on December 20, 2026). Some users edit the QFX file by hand in a text editor. The steps below avoid that.
+The alert is marked ONGOING. Its last update, for December 8, 2026, gives no date for a fix. We haven't found a notice from Quicken that says the problem is solved.
 
-## Steps (these need BankFile Bridge, which isn't available)
+**Users' reports.** In [a separate discussion](https://community.quicken.com/discussion/7978066/u-s-bank-qfx-error-quicken-is-currently-unable-to-verify-financial-institution-for-this-download), users found that the sign-on block (SIGNONMSGSRSV1) was at the end of the U.S. Bank files. Around December 9, 2026, two users wrote there that a newly downloaded file imported normally. One of them saw the sign-on block at the top again. We haven't tested a U.S. Bank file ourselves, so we can't say whether this is true for everyone.
 
-1. On the U.S. Bank website, download the same date range as **CSV** (spreadsheet) instead of Quicken/QFX.
-2. Download `bankfile-bridge-free.html` from this repository (open the file on GitHub and use **Download raw file**). Open the saved copy in Chrome or Edge and drop the CSV in.
-3. Check the **Preview**: the dates, the amounts and the number of transactions should match what U.S. Bank shows. Money out should be negative. In the free version, the number matches only if the file has 10 transactions or fewer.
-4. Under **Make a file for**, choose **Quicken (.qfx)**. If your CSV has no balance column, the page asks for the ending balance and its date from your statement. If you don't know the balance, you can choose to write 0.00. Then click **Download**. Leave the bank IDs under **Advanced** as they are. The default ID, 3000, is widely listed as Wells Fargo's, so Quicken may show that name or refuse the file.
-5. In Quicken for Windows: File > File Import > Web Connect (.QFX) File. Import into a new test account first, because we haven't tried this import in Quicken. When the dates, amounts and signs are right, import into the account you use for U.S. Bank.
+## What to try
 
-A short example of what goes in and what comes out (made-up data):
-
-```
-Date,Description,Amount
-12/01/2026,PAYROLL ACME CO,2150.00
-12/03/2026,CITY WATER UTILITY,-48.17
-12/04/2026,GROCERY MART 0412,-63.90
-```
+1. On the U.S. Bank website, download the QFX file again. Don't use one you saved earlier.
+2. Back up your Quicken file.
+3. In Quicken for Windows, choose File > File Import > Web Connect (.QFX) File, and pick the new file.
+4. Compare the number of transactions, the dates, the amounts and the ending balance with your statement.
 
 ## If it still doesn't import
 
-- Some posts suggest changing the bank ID (INTU.BID) to 10898. That doesn't change where the sign-on block sits, and one user reported a wrong balance after doing it, so we don't recommend it.
-- If Quicken says "This account is already set up for online services", it won't take a Web Connect file into that account, because the account downloads directly from the bank. Import into a new account, or turn off online services for that account first.
-- If transactions appear twice: each transaction gets the same ID every time you convert the same CSV, and Quicken uses that ID to recognize transactions it already has. We haven't tested this in Quicken yet. If you still see duplicates, or you edited the CSV between conversions, delete the duplicates in Quicken.
-- If amounts have the wrong sign, turn on **Flip signs** and download again.
+- Check Quicken's alert for news, and ask Quicken support or U.S. Bank which way of downloading they support for your account.
+- Don't replace the bank ID (INTU.BID) in the file with another bank's ID.
+- If Quicken doesn't let you choose your existing account, ask Quicken support before you turn off online services for that account.
+- A QFX file made by a converter may not help. Quicken says it doesn't support QFX files made by third-party conversion software: [Web Connect troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/).
 
-## Notes
-
-- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file, enough to check that Quicken accepts it.
-
-_Last checked: December 25, 2026._
+_Last checked: December 26, 2026._
