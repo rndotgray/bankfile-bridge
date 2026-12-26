@@ -29,5 +29,3 @@ The alert is marked ONGOING. Its last update, for December 8, 2026, gives no dat
 - Don't replace the bank ID (INTU.BID) in the file with another bank's ID.
 - If Quicken doesn't let you choose your existing account, ask Quicken support before you turn off online services for that account.
 - A QFX file made by a converter may not help. Quicken says it doesn't support QFX files made by third-party conversion software: [Web Connect troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/).
-
-_Last checked: December 26, 2026._
