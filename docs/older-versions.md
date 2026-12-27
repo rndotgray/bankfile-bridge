@@ -6,6 +6,8 @@
 >
 > The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars.
 >
+> In PDFs with two dates on each line, choosing **Transaction date** after you open the file can leave the posting dates in the saved file, without a warning. The totals can still match.
+>
 > In other files, the transactions were right, but the ending balance or the account type was wrong. A credit card could be saved as a checking account, and the ending balance could differ from the closing balance on your statement. There may be more problems that we haven't found.
 
 Open the page and look at the bottom: it says, for example, "BankFile Bridge v0.2.49".
@@ -20,6 +22,7 @@ These versions can save a wrong file without a warning. Please don't use them fo
 - The dates start with a two-digit year. 26-03-02 can be read as March 26, 2002.
 - One file holds more than one account, one under the other. The transactions of all accounts go into one file.
 - The amounts aren't in US dollars. For some of these files, Currency stays on USD without a warning. Check it before you save.
+- The file is a PDF with two dates on each line, for example a transaction date and a posting date. If you opened the PDF and then chose **Transaction date** under "If there are two dates, use", the setting changed, but the preview and the saved file could keep the posting dates, without a warning. A transaction near the end of a month can land in the wrong month. The balances, the totals and the first and last dates can still match. We reproduced this with one test PDF saved as an .ofx file, in 46 builds of each edition, free and paid, up to v0.2.49. We haven't checked every copy we released, other PDF layouts or the other file formats, and we don't know a reliable workaround. Don't import a file you made this way. If you already have, compare the date of every transaction with the date column you meant to use on your original statement.
 
 Two more problems leave the transactions right but make other parts of the file wrong. The page may show a note, but it still lets you save:
 
