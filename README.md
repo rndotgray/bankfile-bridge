@@ -6,6 +6,8 @@
 >
 > The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars.
 >
+> In PDFs with two dates on each line, choosing **Transaction date** after you open the file can leave the posting dates in the saved file, without a warning. The totals can still match. [Details](docs/older-versions.md#not-fixed-yet-v0249-and-earlier).
+>
 > In other files, the transactions were right, but the ending balance or the account type was wrong. A credit card could be saved as a checking account, and the ending balance could differ from the closing balance on your statement. There may be more problems that we haven't found.
 
 BankFile Bridge turns a bank CSV into a file for accounting software.
