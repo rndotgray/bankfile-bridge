@@ -1,12 +1,14 @@
 # Problems in older versions of BankFile Bridge
 
-> **If you already have a copy of BankFile Bridge, please stop using it, and [check any file you imported](../README.md#if-you-imported-a-file-it-made).**
+> **Please stop using BankFile Bridge, every version, free or paid, and [check any file it made](../README.md#if-you-imported-a-file-it-made).** This includes files you haven't imported yet and months you've already reconciled. Do not import unchecked files. Check the account, currency, transaction count, date, amount, money in or out, and ending balance against your original statement, not just the totals.
 >
 > In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads.
 >
-> The files we know about have amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, or a currency other than US dollars.
+> Known examples include amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, and a currency other than US dollars.
 >
 > In PDFs with two dates on each line, choosing **Transaction date** after you open the file can leave the posting dates in the saved file, without a warning. The totals can still match.
+>
+> In v0.2.49, the last distributed version, free and paid, clicking **Change** to answer a question again could reset a setting you had changed later: the currency, **Flip signs** or the date order. There was no warning identifying the reset setting. After answering again, we could save OFX files with the wrong currency, signs or dates. We confirmed this in Chromium 156 on Linux. We haven't checked earlier versions or other browsers for this issue.
 >
 > In other files, the transactions were right, but the ending balance or the account type was wrong. A credit card could be saved as a checking account, and the ending balance could differ from the closing balance on your statement. There may be more problems that we haven't found.
 
@@ -16,7 +18,7 @@ If you have already made a file with any version, compare every transaction with
 
 ## Not fixed yet: v0.2.49 and earlier
 
-These versions can save a wrong file without a warning. Please don't use them for a file like this:
+These versions can save a wrong file without a warning. Please don't use them for any file. These are examples, not a complete list:
 
 - The amounts are in cents, for example in a column named "Amount (cents)". Every amount can come out 100 times too large.
 - The dates start with a two-digit year. 26-03-02 can be read as March 26, 2002.
