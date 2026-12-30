@@ -1,79 +1,63 @@
-# BankFile Bridge (free version)
+# BankFile Bridge: distribution ended
 
 > **Please stop using BankFile Bridge, every version, free or paid, and [check any file it made](#if-you-imported-a-file-it-made).** This includes files you haven't imported yet and months you've already reconciled. Do not import unchecked files. Check the account, currency, transaction count, date, amount, money in or out, and ending balance against your original statement, not just the totals.
 >
-> In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. It could also put transactions from several accounts into one file. This affects v0.2.49 and earlier versions, free and paid. We've stopped both downloads.
+> We have ended sales and distribution. Our tests found that the software could save incorrect transactions or account details, often without a warning. A matching total or balance does not mean the individual transactions are right. We do not know the full range of affected files or whether anyone's actual records were affected.
 >
-> Known examples include amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, and a currency other than US dollars.
->
-> In PDFs with two dates on each line, choosing **Transaction date** after you open the file can leave the posting dates in the saved file, without a warning. The totals can still match. [Details](docs/older-versions.md#not-fixed-yet-v0249-and-earlier).
->
-> In v0.2.49, the last distributed version, free and paid, clicking **Change** to answer a question again could reset a setting you had changed later: the currency, **Flip signs** or the date order. There was no warning identifying the reset setting. After answering again, we could save OFX files with the wrong currency, signs or dates. We confirmed this in Chromium 156 on Linux. We haven't checked earlier versions or other browsers for this issue.
->
-> In other files, the transactions were right, but the ending balance or the account type was wrong. A credit card could be saved as a checking account, and the ending balance could differ from the closing balance on your statement. There may be more problems that we haven't found.
+> **Sales and distribution of QFX Repair and the bank CSV import checker have ended. Please stop using all versions of those tools as well.** See the separate notes below. Do not use these tools to correct an earlier output.
 
-BankFile Bridge turns a bank CSV into a file for accounting software.
+## Why we stopped distribution
+
+Known examples include amounts in cents (they can come out 100 times too large), dates that start with a two-digit year such as 26-03-02, more than one account in one file, and a currency other than US dollars. Other examples include incorrect ending balances and account types.
+
+In PDFs with two dates on each line, choosing Transaction date after opening the file could leave posting dates in the output without a warning. The totals and first and last dates could still match. [Test details and limitations](docs/older-versions.md#not-fixed-yet-v0249-and-earlier).
+
+In v0.2.49, the last distributed version, free and paid, clicking **Change** to answer a question again could reset a setting you had changed later: the currency, **Flip signs** or the date order. There was no warning identifying the reset setting. After answering again, we could save OFX files with the wrong currency, signs or dates. We confirmed this in Chromium 156 on Linux. We haven't checked earlier versions or other browsers for this issue. All three conditions were reproduced in both editions (six tests).
+
+These are examples, not a complete list of affected inputs or defects. [Historical problems and test scope](docs/older-versions.md).
 
 ## If you imported a file it made
 
-Please stop using QFX Repair too. If you used it, keep both the original QFX and the repaired file, and compare them with your original statement. Do not import unchecked files.
+The same checks apply if you have not imported the file yet.
 
-A wrong file can look normal in your accounting software. Open your statement on your bank's website and compare every imported transaction with it, including months you've already reconciled. Check:
+1. Stop using the converter. Keep your original bank or card statement, the file it made, and any existing accounting records. Do not overwrite or delete them. Before changing accounting records, make a backup.
+2. Match the account and currency. Check the account number and type, including whether it is a card account. When the file has no currency column, verify the currency from the original account. An unknown currency or balance is not a verified value.
+3. Count transactions and compare dates. Match every transaction to the statement, including months already reconciled. Check the intended date column (transaction date or posting date), year, month and day, and identify missing or duplicate transactions. The day and month can be swapped, and for the 1st to the 12th that still looks like a normal date. Do not match by row order alone.
+4. Compare each amount, money in or out, description and reference, including fees and interest. An amount can be 100 times too large. On a card account, purchases should be money out, and card payments and refunds should be money in.
+5. Compare the opening and ending balances at the same dates, and incoming and outgoing totals. If you chose to write 0.00 because you didn't know the balance, the file says 0.00, not your real balance. Matching totals can hide errors: two amounts of 20 and 35 can be swapped without changing their sum of 55.
+6. If any item differs or cannot be verified, do not use the output. If you have already imported it, do not automatically import it again or delete the existing entries. Ask your accounting software's support team or bookkeeper how to correct the records, especially for reconciled or closed periods or filed tax returns. If your bank supplies a suitable original file, or manual entries are appropriate, ask your software's support team which correction method to use.
 
-1. **Account.** All the transactions belong to the account you imported them into. If they are from a credit card, that account is set up as a credit card in your software, not as a bank account.
-2. **Number of transactions.** Count them in the statement and in your software. If the numbers differ, look for a missing line, a line that is there twice, or a total or balance that became a transaction.
-3. **Amounts.** An amount can be 100 times too large.
-4. **Money in and money out.** Purchases should be money out. Card payments and refunds should be money in on the card account.
-5. **Dates.** Check the year. The day and month can also be swapped, and for the 1st to the 12th that still looks like a normal date.
-6. **Currency.** It's the currency of your account.
-7. **Ending balance.** It matches the statement on the same day. If you chose to write 0.00 because you didn't know the balance, the file says 0.00, not your real balance. A matching balance doesn't prove that the dates are right.
+If the fields you checked match, you found no discrepancy in those checks. That does not guarantee that the file is correct. We cannot give you accounting or tax advice.
 
-If everything matches, you don't need to change anything. If something is wrong, check the rest first, and back up your books before you change anything. If the transactions are reconciled or in a closed period, or if you used the numbers for a tax return, talk to your bookkeeper or tax preparer first. Then remove the wrong import and enter the transactions again from the statement, or import a file you downloaded directly from your bank.
+## QFX Repair
 
-## Download
+QFX Repair is a separate tool. Sales and distribution have ended. Please stop using QFX Repair too. If you used it, keep both the original QFX and the repaired file, and compare them with your original statement. Do not import unchecked files. In testing of its most recently distributed version, v0.1.6, 10 of 13 synthetic cases that should have stopped or required further information could still be saved. The test report recorded some notification for all 10 cases. In some inputs, amounts or dates could not be interpreted, account numbers or dates were missing, or an investment account was present. In other cases the name or memo text changed. These tests do not establish what happened to a customer's records; independent reproduction of v0.1.6 and actual Quicken imports are not confirmed.
 
-There is no download.
+Keep both the original QFX and repaired QFX, as well as the original statement. Compare the account details, currency, date, amount, incoming/outgoing direction, transaction count and identifiers, names, memos and balances. Check against the statement and existing accounting records, not just the two QFX files. Do not use unchecked or discrepant output. If already imported, follow the backup and correction guidance above. Do not attempt further repair with QFX Repair.
 
-What earlier versions could get wrong, and what to check: [older versions](docs/older-versions.md).
+## Bank CSV import checker
 
-`samples/` has six made-up statements in different layouts.
+Sales and distribution of the import checker have ended. In our tests it gave wrong advice about some dates and amounts. If you have a copy of import-checker.html, stop using it. Check the original statement against any file you changed on its advice, including every transaction, account, currency and balance.
 
-## Which format to choose
+## Sales, refunds and support
 
-| Your software | Under "Make a file for", choose | Then import it |
-|---|---|---|
-| QuickBooks Online | QuickBooks Online (3-column .csv) | On the bank transactions page, choose Upload from file (the menu name varies by version) |
-| QuickBooks Desktop | QuickBooks Desktop (.qbo Web Connect) | File > Utilities > Import > Web Connect Files |
-| Quicken | Quicken (.qfx) | File > File Import > Web Connect (.QFX) File |
-| Xero, Wave, GnuCash and others | Xero, Wave, GnuCash, others (.ofx) | Use the bank statement import of your software |
-
-From your bank, download the CSV if there is one; otherwise try the PDF statement from its website. The page reads some text PDF statements, but many layouts don't work yet. We have tried the import itself in GnuCash and in Xero's demo company, not yet in the others (see [Where it has been tested](#where-it-has-been-tested)).
-
-## Free version and paid version
-
-| | Free | Paid ($39 once) |
-|---|---|---|
-| Transactions per file | 10 | Unlimited |
-| CSV and some text PDFs as input | Yes | Yes |
-| QBO, QFX, OFX, QuickBooks Online CSV | Yes | Yes |
-| Combine several CSV statements of one account into one file | No (one file at a time) | Yes |
-| Check the running balance column, and the opening and ending balances you enter | First 10 transactions only; the balances you enter are checked only if the whole file was converted | Yes |
-| Updates | None for now | 1 year of free updates |
-
-The paid version isn't on sale. If you already bought it, the refund terms in your receipt haven't changed.
+BankFile Bridge sales and distribution have ended. Sales and distribution of QFX Repair and the bank CSV import checker have ended. The paid version isn't on sale. If you already bought it, your purchase terms and the refund terms in your receipt haven't changed.
 
 Full refund if it doesn't read your statements correctly, or if QuickBooks or Quicken refuses to import the file it makes. Write to the contact email in your Payhip receipt within 14 days of purchase.
 
-## Bank stopped offering QFX or QBO downloads?
+For questions or a refund request, use the contact email already stated in your Payhip receipt or the seller information. Please do not post actual statements, account numbers, complete transaction files or other personal financial records in a public issue or send them as evidence. A description of the problem without personal information is enough to start.
 
-The converter is meant for this, but it can't be downloaded. The guide for Quicken, including the "unable to verify the financial institution" error: [docs/quicken-bank-stopped-qfx.md](docs/quicken-bank-stopped-qfx.md)
+We are sorry. In our tests, the last distributed version of BankFile Bridge could still save an incorrect file without a warning.
 
-## Check a bank CSV before you upload it
+## Download
 
-The import checker can't be downloaded either. In our own tests, it gave wrong advice about some dates and amounts. If you have a copy of `import-checker.html`, please stop using it, and compare any file you changed on its advice with your bank statement.
+There is no download. Do not use any previously obtained copy.
 
 ## Guides
 
+Earlier guides and sample files are historical records. The steps that used BankFile Bridge, QFX Repair or the import checker have been removed. The guides may still contain accounting-software steps that have not been checked against current versions. No guide is a recommendation to use these products. For current accounting-software procedures, refer to the official help for your software or ask its support team.
+
+- [My bank stopped QFX downloads: supported options in Quicken](docs/quicken-bank-stopped-qfx.md)
 - [U.S. Bank QFX won't import into Quicken ("unable to verify financial institution")](docs/us-bank-qfx-unable-to-verify.md)
 - [QuickBooks Online won't accept your bank CSV: make a clean 3-column file](docs/quickbooks-online-csv-columns.md)
 - [Your bank only gives PDF statements: get them into Quicken, QuickBooks or Xero](docs/pdf-only-bank-statement.md)
@@ -85,42 +69,23 @@ The import checker can't be downloaded either. In our own tests, it gave wrong a
 - [Bank statements from Spain or Latin America in Xero or QuickBooks Online](docs/spanish-latin-american-bank-statements.md)
 - [Polish bank statements in Xero or QuickBooks Online](docs/polish-bank-statements.md)
 
+The [fictional source statement examples](samples/README.md) are retained for format reference only. They are not import instructions.
+
 ## Where it has been tested
 
-These checks don't cover the problems at the top of this page.
+The earlier test results, including synthetic file tests, GnuCash 5.5 on Linux (v0.2.42), and Xero's demo company (v0.2.46), are historical records, not evidence of suitability for use. QuickBooks Desktop, QuickBooks Online, Quicken and Wave imports were not confirmed in those tests. They did not cover every version, accounting application, statement layout or real account. Later testing found the problems described above even in the last distributed version.
 
-| Checked | Not yet checked |
-|---|---|
-| Chrome and Edge on Windows: five published PDF samples, made-up CSV files and the page itself (v0.2.36) | Importing into Quicken (Windows or Mac) |
-| Chrome on Windows, paid and free version: made-up files, and three password-protected PDF files, which the page refused with a message (v0.2.49) | |
-| QFX, QBO and OFX output read by the ofxtools parser | Importing into QuickBooks Desktop or Online |
-| GnuCash 5.5 on Linux: made-up files imported through its own import window, then every date, amount and description compared with the original. This covered OFX, QFX and QBO, checking and card accounts, five currencies, 5,000 lines, and importing the same file twice (v0.2.42) | GnuCash on Windows or Mac, importing into Wave |
-| Xero's demo company (Global), December 24, 2026: 10 made-up transactions each as OFX, CSV, QBO and QFX, with the dates, amounts and money in and out all right (v0.2.46) | A real Xero organization or bank account, card accounts in Xero |
-| Synthetic CSV and text-PDF statements | Real statements from most banks |
-| Firefox 153 on Linux: 74 made-up CSV and PDF inputs opened and saved in all four formats, with the same results as Chrome (v0.2.42) | Safari itself, Firefox on Windows or Mac |
-| WebKit 2.52 on Linux, the browser engine that Safari is built on: the same files, with the same results (same version) | |
-| Five text-PDF sample statements published by US banks and credit unions (fictional account holders), from 2002 to 2025: dates and amounts were right on all 62 lines (v0.2.39). In one, the ending balance, the last day of the period and some descriptions were wrong; v0.2.40 changes how these are read. Two statements cover two accounts each; since v0.2.43 the page asks which account to convert | |
-| 15 other published text-PDF samples, most of them "how to read your statement" guides (v0.2.44): 8 could not be read, and the page said so. On the other 7, no wrong date or amount could be saved unless you told the page to go ahead after its question. We used these samples to fix the page, so it may do worse on your statement | Most of these layouts with a real statement |
-| We also tried 17 published PDF samples that we hadn't used while building the page (v0.2.49). 11 could not be read (5 of those were images or had no transaction table), and the other 6 stopped with a question. None was saved without asking | |
-
-If you try it somewhere in the right-hand column, please open an issue saying what worked or what failed. Don't attach a real statement.
+See [older versions](docs/older-versions.md) for recorded defects and the scope of the recent tests.
 
 ## Limits
 
-- Scanned (image) PDFs and password-protected PDFs can't be read.
-- One file holds one account. When a PDF or CSV covers several accounts and the page recognizes them, it asks which one to convert; open the file again for the next one. It doesn't recognize every such file, and then the accounts end up in one list.
-- When a statement prints no year, or its dates don't fit the transactions, the page asks for the year of the last transaction. The year in your file is then the one you gave: the page can't tell when it is wrong.
-- When the transactions in a PDF are a picture, or part of a date or amount is missing from its text, they can't be read, even if other text on the page can.
-- When a PDF's own balances, totals or dates don't fit the lines that were read, or a line with an amount was left out, the page says so and holds the download until you have checked. It can't notice every mistake, so compare the number of transactions and the total with your statement. If your bank offers a CSV, use that.
-- When a CSV doesn't show whether 03/04 is March 4 or April 3, or which amounts are money out, the page asks before you can download. Your answer stays on the page, and you can change it. The page can't tell when an answer is wrong.
-- Some CSV files list payments under Credit and deposits under Debit. The page may not notice this when the descriptions are only shop names and there is no balance column. Check in the preview that money out is negative.
-- If no amount has a sign and money in and out are mixed, the page can only go by the descriptions. It lists what it would read as money in, and you need to compare that with your statement.
-- Tested in current Chrome and Edge on Windows, and in Firefox on Linux.
-- GnuCash turns the time in the file into the time zone of your computer. The page picks a time that fits the computer you convert on, so import the file on a computer set to the same time zone.
-- On credit card PDFs, an interest line without a date is added only when the previous and new balances show that it belongs there. Otherwise the page lists it and holds the download, and you add it by hand.
-- Statement layouts vary. If yours doesn't convert correctly, please open an issue describing the layout (don't attach a real statement).
+Some bank file layouts could not be read at all; scanned and password-protected PDFs were unsupported. Reading a file, showing a preview or matching totals did not ensure that the output was correct.
 
 ## License
 
+The original license terms remain unchanged. BankFile Bridge distribution has ended. Please stop using it; the license notice is retained for historical and attribution purposes.
+
 BankFile Bridge free version: free to use; redistribution of modified copies is not permitted.
-Includes pdf.js (https://github.com/mozilla/pdf.js), Copyright Mozilla Foundation and contributors, under the Apache License 2.0. The full license text is at the end of the HTML file.
+
+This original license notice does not mean that the software is safe or available. The distribution and stop-use notice does not amend the license.
+Includes pdf.js (https://github.com/mozilla/pdf.js), Copyright Mozilla Foundation and contributors, under the Apache License 2.0. The full license text is at the end of the originally distributed HTML file (not the current static stop notice).

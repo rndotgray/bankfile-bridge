@@ -1,68 +1,25 @@
 # Which rows of your CSV will QuickBooks Online reject? A row-by-row check
 
-> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge (free and paid) sales and distribution have ended. Sales and distribution of QFX Repair and the bank CSV import checker have ended. Stop using all versions of these tools. [Check every file already made or changed](../README.md#if-you-imported-a-file-it-made), including unchecked and previously reconciled records. Do not import unchecked output.** This article discusses checks using original bank records and accounting software, not those discontinued tools.
 
-QuickBooks Online often answers a bad bank CSV with one general error, or it imports some rows and drops others without saying which. This is how to find the problem rows before you upload, using a text editor.
+## Inspect an original CSV or working copy as text
 
-The rules below come from Intuit's help article "Common errors for importing bank transactions using CSV" (the US, UK and other regional versions). Some details, such as the file size limit, appear in only some regions' versions.
+[Intuit's US upload guidance](https://quickbooks.intuit.com/learn-support/en-us/help-article/import-transactions/manually-upload-transactions-quickbooks-online/L0rE9OXBz_US_en_US) and [UK CSV formatting guide](https://quickbooks.intuit.com/learn-support/en-uk/help-article/bank-transactions/prepare-csv-file-bank-upload-quickbooks/L4BjLWckq_GB_en_GB) describe three columns (Date, Description, Amount) or four (Date, Description, Credit, Debit), a consistent date format, and leaving zero amount cells blank. The US guidance lists a 350 KB transaction-list file-size limit and up to 1,000 transactions per list upload; limits and upload screens may vary. Consult your regional official help. A spreadsheet may display a changed date or amount, so check the raw text. Keep the original file unchanged.
 
-## 1. Open the file as text
+Possible things to inspect:
 
-Open the CSV in Notepad (Windows) or TextEdit (Mac, Format > Make Plain Text), not Excel. Excel reformats dates and amounts when it opens a file, so it hides some of the problems below.
+| What to check | Example |
+|---|---|
+| Consistent date format | Avoid mixing 11/02/2026 and 2026-11-03 without checking mapping. |
+| Weekday suffix | 11/02/2026 MON may not match a date-only field. |
+| Separators and currency symbols | "$2,150.00" and 2150.00 may be represented differently. |
+| Money direction | Verify whether brackets, a minus or separate debit/credit columns indicate money out. |
+| Non-transaction summary lines | Confirm actual totals and opening/closing balances against the source; do not automatically delete rows based on a word like Total. |
+| Zero and blank amounts | Follow the official format instructions; blank is not evidence of a true zero. Keep an audit record and verify meaning against the original. |
+| Descriptions | Preserve the original descriptions. [Intuit's troubleshooting](https://quickbooks.intuit.com/learn-support/en-us/help-article/import-transactions/common-errors-importing-bank-transactions-using/L02IgW462_US_en_US) notes that some characters can impede import; no universal length limit has been confirmed. Preserve the source text. |
 
-## 2. Check the columns
+A fictional valid-looking three-column shape is Date,Description,Amount with one header, consistent dates and decimal values. Valid-looking rows are not proof that every transaction is correct or that Intuit will accept the file.
 
-QuickBooks Online accepts only these layouts, in this order:
+## If earlier upload added some rows
 
-- 3 columns: Date, Description, Amount
-- 4 columns: Date, Description, Credit, Debit
-
-Extra columns such as Balance, Reference or Category have to go. Lines above the header, such as an account name, have to go too.
-
-## 3. Check each row
-
-Go down the file and mark any row that has one of these:
-
-| Problem | Example | What to do |
-|---|---|---|
-| A weekday in the date | `11/02/2026 MON` | Remove the weekday: `11/02/2026` |
-| Dates in a different format from the rest | `2026-11-03` among `11/02/2026` | Use one format for every row, the one you choose when mapping |
-| A currency symbol or thousands separator | `"$2,150.00"` | `2150.00` |
-| Brackets for money out | `($48.17)` | `-48.17` |
-| An empty line | | Delete it |
-| A total or balance line at the end | `,Total,"$3,037.93"` | Delete it |
-| Unusual characters in the description | `GROCERY MART #0412 – PICKUP` | Try plain letters and digits if the import fails |
-
-Also check the size of the file. The limits are 1,000 rows and 350 KB for one upload. If yours is bigger, split it by date range and keep the heading row in each part.
-
-## 4. A worked example
-
-`samples/qbo-messy.csv` is a made-up file with most of these problems:
-
-```
-Account: EXAMPLE CHECKING ****0000
-Date,Description,Amount
-11/02/2026 MON,PAYROLL ACME CO,"$2,150.00"
-11/03/2026 TUE,CITY WATER UTILITY,($48.17)
-
-11/04/2026 WED,"GROCERY MART #0412 – PICKUP",-63.90
-11/05/2026 THU,TRANSFER FROM SAVINGS,"1,000.00"
-11/06/2026 FRI,CARD FEE REVERSED,0.00
-,Total,"$3,037.93"
-```
-
-Cleaned up for QuickBooks Online, it becomes:
-
-```
-Date,Description,Amount
-11/02/2026,PAYROLL ACME CO,2150.00
-11/03/2026,CITY WATER UTILITY,-48.17
-11/04/2026,GROCERY MART #0412 – PICKUP,-63.90
-11/05/2026,TRANSFER FROM SAVINGS,1000.00
-```
-
-If QuickBooks already took some rows from an earlier upload, check which ones are there before you upload the cleaned file. Leave those rows out, or you'll have them twice.
-
-The zero-amount row is dropped because there's nothing to import. Keep it if you want a record of it, but it won't change any balance.
-
-_Last checked: December 20, 2026._
+Check what actually reached the destination account before further changes. Do not remove or reimport rows automatically: same date and amount may be different transactions. Match genuine references where possible, preserve the source and make a backup. Ask Intuit support or your accountant for a supported correction if data was added or reconciled. The exact import behavior has not been tested here.

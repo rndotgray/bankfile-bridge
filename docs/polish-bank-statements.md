@@ -1,63 +1,28 @@
 # Polish bank statements in Xero or QuickBooks Online
 
-> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge (free and paid) sales and distribution have ended. Sales and distribution of QFX Repair and the bank CSV import checker have ended. Stop using all versions of these tools. [Check every file already made or changed](../README.md#if-you-imported-a-file-it-made), including unchecked and previously reconciled records. Do not import unchecked output.** This article discusses checks using original bank records and accounting software, not those discontinued tools.
 
-A statement from a Polish bank usually has four things an import screen doesn't expect: Polish column names, dates like `02.07.2026`, amounts like `2 400,00`, and often a CSV saved in Windows-1250 instead of UTF-8. This guide turns the bank's CSV or text PDF into a file Xero or QuickBooks Online can read.
+## How to read the original format
 
-## What goes wrong
+Polish statements can have dates such as 02.07.2026, amounts such as 2 400,00, and encodings such as Windows-1250 or UTF-8. Do not infer a particular encoding or currency from the language alone. Check the actual source and the currency of the account. Garbled characters may indicate incorrect decoding, not incorrect original data; preserve the unmodified original.
 
-- **Column names.** "Data operacji", "Opis operacji", "Kwota", "Obciążenia" and "Uznania" are not headings the import screens look for, so you end up mapping the columns by hand.
-- **Amounts with a space and a comma.** `2 400,00` is two thousand four hundred. Software that expects `2400.00` reads it wrong or rejects the row.
-- **Money out and money in in separate columns.** "Obciążenia" (money out) and "Uznania" (money in) say which way the money went. Xero and QuickBooks Online need one amount per row with money out as a negative number.
-- **Garbled letters.** A CSV saved in Windows-1250 opened as if it were Windows-1252 turns "KARTĄ" into "KART¥" and "Tytuł" into "Tytu³".
+Common headings can help identify what to inspect:
 
-## Steps (these need BankFile Bridge, which isn't available)
-
-1. Download the statement from your bank as CSV if you can. A PDF works too if it has selectable text (you can highlight a word in it). Scans can't be read.
-2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
-3. Under **Currency**, pick PLN.
-4. Check the **Preview**. Dates should be the right day and month, Polish letters should look right, money in positive and money out negative. If the CSV has both an operation date and a booking date, the booking date is used; change it under **If there are two dates, use**.
-5. Under **Make a file for**, choose one of these and click **Download**:
-   - **Xero, Wave, GnuCash, others (.ofx)** for Xero. If no ending balance was read, the page asks for it first. In Xero, open the bank account and import the statement file.
-   - **QuickBooks Online (3-column .csv)** for QuickBooks Online. The new file writes dates day first (DD/MM/YYYY), so pick DD/MM/YYYY when you map the columns.
-
-The new file has one header row, the same date format on every row, decimal points, and money out as negative amounts.
-
-## Column names the page reads
-
-| What the column holds | Names |
+| Possible meaning | Examples |
 |---|---|
 | Date | Data operacji, Data transakcji, Data księgowania |
 | Description | Opis operacji, Opis transakcji, Opis |
-| Memo (CSV only) | Tytuł |
+| Memo | Tytuł |
 | Money out | Obciążenia, Obciążenie |
 | Money in | Uznania, Uznanie |
-| One signed amount | Kwota (also Kwota operacji in a CSV) |
+| Amount | Kwota, Kwota operacji |
 | Balance | Saldo, Saldo po operacji |
-| Currency (CSV only) | Waluta |
+| Currency | Waluta |
 
-Headings that start with `#` (`#Data operacji`) are read the same way. In a PDF, lines such as "Saldo początkowe" and "Saldo końcowe" are not treated as transactions.
+Check whether the date means operation or booking date, whether a heading has a leading character, the meaning of each debit or credit entry, and whether a balance line is a summary or a transaction. A phrase such as Saldo początkowe or Saldo końcowe alone is insufficient to classify a row.
 
-## What we tested
+## Verify existing data
 
-We tested made-up statements, not real ones:
+Keep the original and outputs. Confirm the account and currency, dates, every amount and direction, text, identifiers, count and opening/closing balances. A matched total does not prove correctness. Do not import unchecked output. For a bank-provided export, check the [Intuit US upload guide](https://quickbooks.intuit.com/learn-support/en-us/help-article/import-transactions/manually-upload-transactions-quickbooks-online/L0rE9OXBz_US_en_US) or [Xero CSV guide](https://central.xero.com/0/article/Import-a-CSV-bank-statement) and the current official import specifications for your software and country. Xero's indexed official text was readable but its full page was not; accepted encodings and regional behavior have not been independently confirmed here. Do not manually change financial records without a backup and appropriate advice.
 
-- A CSV with `Data operacji;Data księgowania;Opis operacji;Tytuł;Kwota;Waluta;Saldo po operacji`, semicolons and `2 400,00` amounts, in UTF-8, in Windows-1250, and with `#` before each heading.
-- A CSV with `Data;Opis;Obciążenia;Uznania;Saldo`.
-- A PDF with "Data operacji", "Opis operacji", "Obciazenia", "Uznania" and "Saldo", and a "Saldo poczatkowe" line.
-
-All of them came out with the right dates and signs, and the PDF with the right closing balance. We have not imported these files into a Xero organisation or a QuickBooks Online company ourselves.
-
-## What doesn't work yet
-
-- PDFs with headings we don't know are refused with "Could not find a transaction table". Use the bank's CSV download instead.
-- A CSV with headings we don't know stops with "Could not find a date column". Open **Columns (change if something was read wrong)** and pick the date, description and amount columns by hand.
-
-If your statement doesn't convert correctly in the free version, please open an issue saying which bank format and which part went wrong (no account numbers or real amounts, please).
-
-## Notes
-
-- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file.
-
-_Last checked: December 24, 2026._
+The previous fictional tests included UTF-8 and Windows-1250, semicolons, decimal commas and sample Polish PDF layouts. They were not actual Xero or QuickBooks Online imports, and reported historical test passes do not establish that a product output is correct.

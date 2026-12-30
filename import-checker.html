@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bank CSV import checker: no download</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bank CSV import checker: sales and distribution ended</title></head>
 <body style="font:16px/1.5 sans-serif;max-width:40em;margin:3em auto;padding:0 1em">
-<h1>There is no download</h1>
-<p><b>If you already have a copy of the bank CSV import checker, please stop using it.</b></p>
-<p>In our own tests, it gave wrong advice for some bank files. It called dates that start with a two-digit year, such as 26-03-02, day first. It said the point in an amount such as 45.100 separates thousands and told you to remove it, which can make the amount 1,000 times too large. It said nothing when the amounts were in cents or when one file held more than one account.</p>
-<p>The checker never changed your file. But if you changed a file on its advice and uploaded it, compare every transaction you imported with your bank statement. What to check: <a href="https://github.com/rndotgray/bankfile-bridge#if-you-imported-a-file-it-made">https://github.com/rndotgray/bankfile-bridge</a></p>
+<h1>Sales and distribution of the bank CSV import checker have ended</h1>
+<p><b>If you have any version of the checker, please stop using it.</b></p>
+<p>In our own tests, it gave wrong advice for some bank files. It misidentified dates beginning with a two-digit year, such as 26-03-02. It treated the point in an amount such as 45.100 as a thousands separator; removing it could make the amount 1,000 times too large. It said nothing when the amounts were in cents or when one file held more than one account.</p>
+<p>The checker never changed your file itself. If you changed a file on its advice, retain both the original and the changed file and compare every transaction against the original bank statement, including unimported files and previously reconciled periods. Do not import unchecked files.</p>
+<p>What to check: <a href="https://github.com/rndotgray/bankfile-bridge#if-you-imported-a-file-it-made">Checking guidance</a></p>
 </body></html>

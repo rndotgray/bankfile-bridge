@@ -1,66 +1,26 @@
 # Bank statements from Spain or Latin America in Xero or QuickBooks Online
 
-> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge (free and paid) sales and distribution have ended. Sales and distribution of QFX Repair and the bank CSV import checker have ended. Stop using all versions of these tools. [Check every file already made or changed](../README.md#if-you-imported-a-file-it-made), including unchecked and previously reconciled records. Do not import unchecked output.** This article discusses checks using original bank records and accounting software, not those discontinued tools.
 
-Statements from Spanish-speaking banks often trip up Xero and QuickBooks Online in the same few ways. The amounts come out a thousand times too small or are refused. July 2 turns into February 7. Every transaction comes out as money in, or as money out. This guide turns the bank's CSV or text PDF into a file with plain dates, plain amounts and the right signs.
+## Check formats, not assumptions about a country
 
-## What goes wrong
+Spanish-speaking banks may use different decimal separators, date orders and headings. For example, 2.400,00 and 2,400.00 can each mean 2,400 depending on the convention. 02/07/2026 could mean July 2 or February 7. Confirm the bank's actual format from the source statement, including a date that unambiguously distinguishes month and day.
 
-- **Decimal commas.** Banks in Spain write `2.400,00` for two thousand four hundred. Software that expects a decimal point reads it as 2.4, or rejects the row. Banks in Mexico usually write `2,400.00`, so the same column name can mean different number formats.
-- **Day-first dates.** `02/07/2026` is July 2 in Spain and Latin America. Xero and QuickBooks Online can read it as February 7 when they expect month first. A date after the 12th (`15/07/2026`) is then refused.
-- **Money out and money in in separate columns.** "Cargo" and "Abono", or "Retiros" and "Depósitos", say which way the money went. QuickBooks Online and Xero need one amount per row with money out as a negative number, so the column has to become the sign.
-- **Spanish column names.** "Fecha", "Concepto" and "Importe" are not the headings an import screen looks for, so you end up mapping the columns by hand.
+Headings can help identify columns but do not prove their meaning in every bank:
 
-## Steps (these need BankFile Bridge, which isn't available)
+| Possible meaning | Examples |
+|---|---|
+| Date | Fecha, Fecha operación, Fecha valor |
+| Description | Concepto, Descripción, Detalle, Histórico |
+| Money out | Cargo, Debe, Retiros, Débito |
+| Money in | Abono, Haber, Depósitos, Crédito |
+| Amount | Importe, Monto, Valor |
+| Balance | Saldo |
 
-1. Download the statement from your bank as CSV if you can. A PDF works too if it has selectable text (you can highlight a word in it). Scans can't be read.
-2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
-3. Under **Currency**, pick your currency (MXN, COP, CLP, ARS, PEN, BRL and EUR are in the list).
-4. Check the **Preview**. Dates should be the right day and month, money in positive and money out negative. If the page asks what a date such as 03/04/2026 means, pick the answer that matches your statement. The download stays off until you do. If the dates are the wrong way round, set **Dates in the file are** to day/month/year.
-5. Under **Make a file for**, choose one of these and click **Download**:
-   - **Xero, Wave, GnuCash, others (.ofx)** for Xero. If no ending balance was read, the page asks for it first. In Xero, open the bank account and import the statement file.
-   - **QuickBooks Online (3-column .csv)** for QuickBooks Online. The new file writes dates day first (DD/MM/YYYY) when your bank does, so pick DD/MM/YYYY when you map the columns. See [QuickBooks Online shows 01/01/1970 dates](quickbooks-online-csv-1970-dates.md) if the dates still come out wrong.
+Verify transaction versus booking or value date, direction and currency for each account. A balance heading or a word like Saldo may be part of a real description or a summary; use the line's actual context, not keyword matching.
 
-The new file has one header row, the same date format on every row, decimal points, and money out as negative amounts.
+## Before any correction
 
-## Column names the page reads
+Keep the source, any existing files and accounting records. Check every transaction and account, amounts, directions, currency, dates, reference, count and balances against the statement. If anything is uncertain, do not rely on the output. Use the accounting software's official help for supported original bank-export formats. [Intuit's US guidance](https://quickbooks.intuit.com/learn-support/en-us/help-article/import-transactions/manually-upload-transactions-quickbooks-online/L0rE9OXBz_US_en_US) describes three- and four-column bank CSVs; [Xero's CSV mapping guidance](https://central.xero.com/0/article/Import-a-CSV-bank-statement) describes signed amounts in the indexed official text (full page unreadable). Regional behavior, file encodings and actual imports have not been independently verified here. For already imported data, consult support or an accountant before making changes.
 
-| What the column holds | In a CSV | In a PDF |
-|---|---|---|
-| Date | Fecha, Fecha operación, Fecha valor, Data | Fecha, Fecha operación, Fecha valor, Data |
-| Description | Concepto, Descripción, Detalle, Histórico | Concepto, Descripción, Movimiento, Histórico |
-| Money out | Cargo, Cargos, Debe, Retiros, Débito | Cargo, Cargos, Retiros, Débito |
-| Money in | Abono, Abonos, Haber, Depósitos, Crédito | Abono, Abonos, Depósitos, Crédito |
-| One signed amount | Importe, Monto, Valor | Importe, Monto, Valor |
-| Balance | Saldo | Saldo |
-
-In a PDF, lines such as "Saldo anterior" and "Suma y sigue" are not treated as transactions.
-
-When the date heading is in Spanish or Portuguese, or the currency is a Latin American one, dates that could be read either way (02/07/2026) are read day first. The page still asks you, and holds the download, when the file alone can't tell.
-
-## What we tested
-
-We tested made-up statements, not real ones:
-
-- A Spanish-style CSV with `Fecha;Concepto;Importe;Saldo`, semicolons and decimal commas.
-- Mexican-style CSVs with "Cargo" and "Abono", with "Retiros" and "Depósitos", and with one "Monto" column, all with decimal points.
-- A Brazilian-style CSV with "Data", "Histórico", "Débito" and "Crédito".
-- Spanish-style PDFs with "Cargo" and "Abono" and with one "Importe" column, a Mexican-style PDF with "Retiros" and "Depósitos", and a Brazilian-style PDF with "Débito" and "Crédito".
-
-All of them came out with the right dates and signs, and the PDFs with the right closing balance. We have not imported these files into a Xero organisation or a QuickBooks Online company ourselves.
-
-## What doesn't work yet
-
-- PDFs with headings we don't know are refused with "Could not find a transaction table". Use the bank's CSV download instead.
-- A CSV with headings we don't know stops with "Could not find a date column". Open **Columns (change if something was read wrong)** and pick the date, description and amount columns by hand.
-
-If your statement doesn't convert correctly in the free version, please open an issue saying which country and which part went wrong (no account numbers or real amounts, please).
-
-For statements from other countries where the signs come out reversed, see [Xero and a bank PDF from outside the US](xero-non-us-pdf-signs.md).
-
-## Notes
-
-- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file.
-
-_Last checked: December 24, 2026._
+Earlier fictional tests covered Spanish, Mexican and Brazilian-style examples. They were not live Xero or QuickBooks Online imports, and earlier test results cannot guarantee correct conversion. See [PDF-only statement considerations](pdf-only-bank-statement.md) and [sign checks](xero-non-us-pdf-signs.md).
