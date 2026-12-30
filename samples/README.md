@@ -1,16 +1,16 @@
-# Sample statements (fictional)
+# Sample statements (fictional historical records)
 
-BankFile Bridge can't be downloaded. The notes below about converting a file need it.
+> **BankFile Bridge sales and distribution have ended. Sales and distribution of QFX Repair and the bank CSV import checker have ended. Stop using all versions.** [Check files that these tools previously made or changed](../README.md#if-you-imported-a-file-it-made).
 
-All names, amounts and accounts are made up. Use them to check that a converted file imports into your software before trying a real statement.
+These six fictional source CSV files document examples of different date, number and column formats. All names, amounts and accounts are made up. They are not instructions to use any discontinued software or to import files into accounting records. They do not establish that a conversion or import is correct.
 
-| File | Layout | Expected result |
-|---|---|---|
-| checking-us.csv | Date, Description, Amount, Balance (US checking) | 5 transactions, ending balance 3853.43 |
-| card-positive-purchases.csv | Card export where purchases are positive (the page asks; choose "Flip the signs") | 4 transactions, purchases negative, payment +150.00 |
-| debit-credit-columns.csv | Separate Debit and Credit columns, ISO dates | 4 transactions, net -726.49 |
-| qbo-messy.csv | A messy CSV: an account line on top, weekday after the date, $ and parentheses, a total line, a zero amount (used in [docs/quickbooks-online-csv-rejected-rows.md](../docs/quickbooks-online-csv-rejected-rows.md)) | 4 transactions, 2 lines skipped, net +3037.93 |
-| xero-uk-dates.csv | UK statement, day-first dates (used in [docs/xero-csv-dates-swapped.md](../docs/xero-csv-dates-swapped.md)) | 6 transactions in November 2026, net +915.55 |
-| xero-uk-dates-ambiguous.csv | The first four rows of xero-uk-dates.csv: every day is 12 or less | 4 transactions; the page can't tell the date order, asks which date is meant, and holds the download until you answer |
+| Historical source file | Format / arithmetic observation from the source, not an import result |
+|---|---|
+| checking-us.csv | Date, Description, Amount, Balance; five rows, final balance 3853.43 |
+| card-positive-purchases.csv | Four card entries with separate transaction and posting dates; purchases printed positive, payment printed negative; direction needs verification |
+| debit-credit-columns.csv | Four entries, separate Debit and Credit, ISO dates; credit less debit = -726.49 |
+| qbo-messy.csv | Account heading, weekday text, currency symbol, brackets, total and zero row; four nonzero transaction amounts sum to 3037.93 |
+| xero-uk-dates.csv | Six day-first entries in November 2026, signed net +915.55 when interpreted as shown in the source |
+| xero-uk-dates-ambiguous.csv | First four rows of the preceding file; date components both at or below 12, so the intended order cannot be determined from those strings alone |
 
-Each `.qfx` next to a CSV (the first three) is the output of BankFile Bridge (INTU.BID 3000), parsed with ofxtools. The card and debit-credit samples have no balance, so choose "I don't know the ending balance" under **Advanced (bank IDs and balances)** to get the same file.
+These are arithmetic and format examples only. The former three QFX output examples have been removed from the current sample list. They were historical converter output, not bank-issued QFX. A parser reading them did not confirm correctness or live import compatibility. Two of those example outputs contained zero ending balances although the original source had no balance, and all three had the converter's default financial institution identifier. Do not use previously obtained copies.

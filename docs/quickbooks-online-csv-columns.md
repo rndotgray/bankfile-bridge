@@ -1,29 +1,14 @@
 # QuickBooks Online won't accept your bank CSV: make a clean 3-column file
 
-> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge (free and paid) sales and distribution have ended. Sales and distribution of QFX Repair and the bank CSV import checker have ended. Stop using all versions of these tools. [Check every file already made or changed](../README.md#if-you-imported-a-file-it-made), including unchecked and previously reconciled records. Do not import unchecked output.** This article discusses checks using original bank records and accounting software, not those discontinued tools.
 
-QuickBooks Online accepts a bank CSV with three columns (Date, Description, Amount) or four columns (Date, Description, Credit, Debit). This guide makes the 3-column file: one date format for every row, and money out as negative numbers. Most bank CSVs have extra columns, summary rows at the top, or separate debit and credit columns, and that is where uploads fail.
+## Check the format of the original CSV
 
-## Why your file is rejected
+[Intuit's US bank transaction guidance](https://quickbooks.intuit.com/learn-support/en-us/help-article/import-transactions/manually-upload-transactions-quickbooks-online/L0rE9OXBz_US_en_US) and [UK CSV formatting guide](https://quickbooks.intuit.com/learn-support/en-uk/help-article/bank-transactions/prepare-csv-file-bank-upload-quickbooks/L4BjLWckq_GB_en_GB) describe a three-column layout (Date, Description, Amount) and a four-column layout (Date, Description, Credit, Debit). Check the version for your country before preparing a file. The guidance describes consistent date formatting, no weekday text, and leaving zero amount cells blank; the UK guide also specifies Windows CSV for Mac users. Do not automatically delete real transactions just because a cell is zero or blank. The original bank statement, not the apparent CSV format, determines what actually happened.
 
-QuickBooks' own help page on formatting bank CSV files (checked December 20, 2026) asks for:
+Extra summary rows, additional header lines, thousands separators, or two date columns can make a file difficult to map. Inspect a copy as plain text because a spreadsheet can change its appearance or values.
 
-- A 3-column layout (Date, Description, Amount) or a 4-column layout (Date, Description, Credit, Debit).
-- Dates in one single format, with no weekday text such as "TUE" in the date cells.
-- No zero amounts: those cells should be blank.
-- Mac users should save the file as a Windows CSV.
-
-People on the QuickBooks Community describe hours of trying, and a "doesn't recognize the columns" or "date or amount format" error even after cutting the file down to three columns. The usual cause is something you can't see in a spreadsheet: a balance row, a second date column, a summary line above the header, or a thousands separator.
-
-## Steps (these need BankFile Bridge, which isn't available)
-
-1. Download the transactions from your bank as CSV. A text PDF statement also works (not a scan).
-2. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the file in.
-3. Check the **Preview**. If a column was read wrong, fix it under **Columns (change if something was read wrong)**. If your bank gives both a transaction date and a posted date, pick one under **If there are two dates, use**.
-4. Under **Make a file for**, choose **QuickBooks Online (3-column .csv)** and click **Download**.
-5. In QuickBooks Online, go to Banking and choose **Upload from file** (it may be under the arrow next to **Link account**). Pick the file, map Date, Description and Amount, and choose the date format that matches the file (MM/DD/YYYY for US dates).
-
-What the downloaded file looks like (made-up data):
+A fictional three-column example is:
 
 ```
 Date,Description,Amount
@@ -32,19 +17,10 @@ Date,Description,Amount
 12/04/2026,GROCERY MART 0412,-63.90
 ```
 
-There is one header row, no balance column, no thousands separators and no 0.00 rows, and descriptions with commas are quoted.
+This illustrates consistent formatting, one header, decimal amounts, quoted commas and incoming/outgoing amounts. It does not prove that an arbitrary file will import correctly.
 
-## If it still fails
+## If an upload failed
 
-- For a credit card, choose the credit card account in QuickBooks, not a bank account. Card CSVs often list purchases as positive numbers. If the preview shows purchases as positive and the page hasn't asked about it, turn on **Flip signs** before downloading.
-- If you get a date error, make sure the date format you choose in QuickBooks matches the file. Files from a non-US bank (day first) are written day first.
-- Zero amounts aren't a problem: the converter already leaves out 0.00 transactions and lists them under the preview, because QuickBooks rejects them.
+Confirm the destination account and currency, the meaning of each money-in or money-out column, and whether any transactions were already added. A card's sign convention can differ from a bank statement. Check the date format you intended, not just the appearance of it in a spreadsheet. Keep a backup before correcting accounting records. If the correct mapping or values are unknown, stop and consult Intuit's official support or your bookkeeper rather than guessing. We have not tested a QuickBooks Online import ourselves.
 
-We have not yet confirmed this upload in our own QuickBooks Online company. If it fails, please open an issue with the exact message.
-
-## Notes
-
-- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file.
-
-_Last checked: December 20, 2026._
+See [Intuit's bank upload troubleshooting](https://quickbooks.intuit.com/learn-support/en-us/help-article/bank-transactions/fix-bank-upload-errors-quickbooks-online/L6FBh3zDC_US_en_US).

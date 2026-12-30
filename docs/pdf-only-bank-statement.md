@@ -1,45 +1,18 @@
 # Your bank only gives PDF statements: get them into Quicken, QuickBooks or Xero
 
-> **BankFile Bridge can't be downloaded.** In our own tests, it saved wrong amounts or dates from some bank files, often without a warning. The steps on this page that use it don't work. If you already have a copy, please stop using it and [check any file you imported](../README.md#if-you-imported-a-file-it-made).
+> **BankFile Bridge (free and paid) sales and distribution have ended. Sales and distribution of QFX Repair and the bank CSV import checker have ended. Stop using all versions of these tools. [Check every file already made or changed](../README.md#if-you-imported-a-file-it-made), including unchecked and previously reconciled records. Do not import unchecked output.** This article discusses checks using original bank records and accounting software, not those discontinued tools.
 
-If the PDF has selectable text (you can highlight a word in it), you may be able to turn it into QFX, QBO, OFX or a QuickBooks Online CSV on your own computer, then check the result against the ending balance printed on the statement. The page reads some text PDF statements, but many layouts don't work yet. If your bank offers a CSV, use that. Scanned PDFs (pictures of paper) can't be read this way.
+## Start with the original statement
 
-The free version converts the first 10 transactions of each file. That lets you check the dates, amounts and signs of those lines, not the rest of the statement.
+A text PDF may let you select text; a scan is a picture. Neither proves that the transactions can be extracted accurately. If the PDF is password protected or otherwise restricted, ask your bank for an authorized statement in a format your accounting software supports. Do not remove protections or send bank data to unknown services. If a statement offers no suitable machine-readable option, ask your accounting software support team or bookkeeper about a supported manual workflow.
 
-## Check your PDF first
+Check the bank's available exports and your software's documented import methods before choosing a file format. [Intuit's US upload guidance](https://quickbooks.intuit.com/learn-support/en-us/help-article/import-transactions/manually-upload-transactions-quickbooks-online/L0rE9OXBz_US_en_US) also describes direct PDF and image statement uploads in English, with review of extracted fields. [Xero's PDF import guide](https://central.xero.com/0/article/Import-a-PDF-bank-statement) is indexed as describing PDF import only for US and Canadian organisations; we could read the official search excerpt but not its full text. Confirm current eligibility and supported banks with Xero. Quicken says it does not support QFX files made by third-party conversion software (see [official troubleshooting](https://www.quicken.com/support/web-connect-troubleshooting/)). Quicken's [Windows CSV guidance](https://info.quicken.com/win/import-transactions-from-csv-file) describes a separate strict-format CSV option for certain account types and warns that reimporting creates duplicates. [QuickBooks Desktop's Web Connect guide](https://quickbooks.intuit.com/learn-support/en-us/help-article/bank-connectivity/fix-web-connect-import-errors/L8o5eQjO4_US_en_US) specifies bank-provided QBO files, not arbitrary PDFs. Check eligibility, account type and version with the provider. We have not confirmed imports into QuickBooks or Quicken here. The accepted formats and exact procedure for your software/version/account should be verified with its official help.
 
-Open the statement and try to select a line of text with the mouse.
+## How to check an existing file
 
-- If the text selects, try the steps below. Not every layout can be read, so compare the result with your statement.
-- If nothing selects, or it looks like a photo, it's a scan. You'll need OCR first, or ask the bank for a CSV or a downloadable statement.
-- If the PDF asks for a password, open it in your browser, print it to a new PDF ("Save as PDF"), and use that copy.
+- Match the account and currency. Verify the statement period and intended date column, including the year in every transaction.
+- Compare each amount and direction against the source, including fees, interest and transactions listed in separate tables. Keep the original and output unchanged.
+- Compare transaction counts, opening and closing balances and totals. In a fictional example, 1,200.00 plus a net −340.25 equals 859.75. A difference can indicate a missing row, duplicated row, wrong amount or wrong balance. A matching total still cannot prove individual rows are correct.
+- Do not set an unknown balance to zero. If any field is unknown or differs, do not import the output. If already imported, back up your accounting data and ask your software's support or bookkeeper how to correct it.
 
-## Steps (these need BankFile Bridge, which isn't available)
-
-1. Open `bankfile-bridge-free.html` in Chrome or Edge and drop the PDF in. If the account isn't in US dollars, pick its currency under **Currency**.
-2. Check the **Preview**. Make sure the number of transactions and the dates match the statement. If the statement period is shown, make sure the years are right, since many statements print dates without a year.
-3. Check the total. The statement's beginning balance plus the converted transactions should equal the ending balance printed on the statement (see the example below). To have the page do the sum, open **Advanced (bank IDs and balances)** and enter the two balances in **Opening balance (optional)** and **Ending balance**. If they don't add up, the page says by how much. When the free version converts only the first 10 transactions of a file, it skips this check.
-4. If the page didn't get an ending balance, it asks for one before you can download a .qfx, .qbo or .ofx file. For a bank account, it may show the balance printed on the statement with a **Use** button: check it, then click the button. Otherwise, enter the balance and its date under **Advanced (bank IDs and balances)**. For a credit card, enter the amount you owe as a negative number. If you don't know the balance, you can choose to write 0.00.
-5. Under **Make a file for**, choose your program:
-   - **Quicken (.qfx)** for Quicken.
-   - **QuickBooks Desktop (.qbo Web Connect)** for QuickBooks Desktop.
-   - **QuickBooks Online (3-column .csv)** for QuickBooks Online.
-   - **Xero, Wave, GnuCash, others (.ofx)** for most other programs.
-6. Click **Download** and import the file the usual way in your program. Import into a new test account first. We haven't tried importing into Quicken or QuickBooks yet.
-
-A quick way to check the result (made-up numbers): if the statement's beginning balance is 1,200.00 and the converted transactions add up to −340.25, the ending balance should be 859.75. If it isn't, a line was missed or read twice.
-
-## If the result looks wrong
-
-- If some transactions are missing: statements sometimes put checks, fees or interest in separate tables. Look at the count in the preview and compare it table by table.
-- If signs are reversed (common on credit cards), turn on **Flip signs**.
-- If a December–January statement shows the wrong years, check the **Statement period** shown in the preview. If the years are wrong, please open an issue so we can fix the reading.
-
-We have tested the PDF reading on made-up statements and on sample statements that banks publish, not on every bank's layout. If yours doesn't convert correctly in the free version, please open an issue saying which bank and which part went wrong (no account numbers or real amounts, please).
-
-## Notes
-
-- The page has no code that uploads your statement, and its Content-Security-Policy blocks background network requests.
-- The free version converts the first 10 transactions of each file.
-
-_Last checked: December 24, 2026._
+Historical PDF tests used fictional files and selected published bank samples, not all real bank layouts. Later tests identified incorrect outputs in the discontinued converter. A successful preview or reading of some rows is no guarantee of correctness.
